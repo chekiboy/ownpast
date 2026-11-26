@@ -214,6 +214,22 @@ def test_a_copy_that_cannot_be_swapped_in_keeps_the_old_plugin_and_says_so(
     assert "kept the plugin" in caplog.text
 
 
+def test_a_checkout_never_copies_over_its_own_connector(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings, tmp_path: Path
+) -> None:
+    connector = tmp_path / "checkout" / "connectors" / "claude_code"
+    write_manifest(connector, "ownpast")
+    marker = connector / "marker"
+    marker.write_text("")
+    inode = marker.stat().st_ino
+    monkeypatch.setattr(agent, "IN_CHECKOUT", True)
+    monkeypatch.setattr(agent, "CONNECTOR", connector)
+
+    assert refresh_plugin(settings, force=True) == connector
+    assert marker.stat().st_ino == inode
+    assert sorted(path.name for path in connector.parent.iterdir()) == ["claude_code"]
+
+
 def test_a_package_without_its_plugin_copies_nothing(
     monkeypatch: pytest.MonkeyPatch, settings: Settings, tmp_path: Path
 ) -> None:
@@ -238,8 +254,25 @@ def test_connect_says_why_the_plugin_could_not_run_and_still_connects(
     assert "the plugin cannot run: do this" in result.output
 
 
-def test_a_checkouts_plugin_has_no_problem() -> None:
+def test_a_checkouts_plugin_has_no_problem_even_without_uvs_tool_install(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    uv_tool_dir(monkeypatch, tmp_path / "empty-uv-tools")
+
     assert plugin_problem() is None
+
+
+def test_an_install_without_uv_is_told_to_install_uv(installed: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def no_uv(argv: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        raise FileNotFoundError(argv[0])
+
+    monkeypatch.setattr(agent.subprocess, "run", no_uv)
+    problem = None
+
+    with contextlib.suppress(OSError):
+        problem = plugin_problem()
+
+    assert problem is not None and "install uv" in problem
 
 
 def test_a_package_without_its_plugin_is_named_with_the_build_that_adds_it(
