@@ -34,7 +34,7 @@ A release is a `v<version>` tag; `.github/workflows/release.yml` builds the pack
 2. Build the package and install it as a user would: `scripts/build-dist`, then `scripts/install-test server/dist/ownpast-<version>-py3-none-any.whl`. A plain `uv build` leaves out the UI and the plugin.
 3. Push the tag.
 
-The workflow needs the GitHub environments `testpypi` and `pypi`, and on test.pypi.org and pypi.org a trusted publisher for this repository's `release.yml` with that environment. An index refuses a version it already has, so pushing the same tag again stops at TestPyPI; rerunning only a run's failed jobs works.
+The workflow needs the GitHub environments `testpypi` and `pypi`, with a required reviewer on `pypi`, and on test.pypi.org and pypi.org a trusted publisher for this repository's `release.yml` with that environment. After the tag, TestPyPI publishes first, then the PyPI job waits until the reviewer approves it. An index refuses a version it already has, so pushing the same tag again stops at TestPyPI; rerunning only a run's failed jobs works.
 
 ## Access
 
