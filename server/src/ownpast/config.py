@@ -169,7 +169,7 @@ def load_settings(settings_file: Path | None = None) -> Settings:
     def lookup(name: str) -> str | None:
         return os.environ.get(name) or settings_env.get(name)
 
-    def found(name: str) -> tuple[str, str] | None:
+    def prefixed_setting(name: str) -> tuple[str, str] | None:
         """The prefix and value of a setting: the process env before settings.json, within each the current name
         first."""
         for source in (os.environ, settings_env):
@@ -179,18 +179,17 @@ def load_settings(settings_file: Path | None = None) -> Settings:
         return None
 
     def setting(name: str) -> str | None:
-        hit = found(name)
+        hit = prefixed_setting(name)
         return hit[1] if hit else None
 
     default_identity = setting("DEFAULT_IDENTITY") or DEFAULT_IDENTITY
     identities = _identities(setting("IDENTITIES"))
     instance = setting("INSTANCE") or LIVE_INSTANCE
     live = instance == LIVE_INSTANCE
-    custom_state_dir = found("STATE_DIR")
+    custom_state_dir = prefixed_setting("STATE_DIR")
     suffix = "" if live else f"-{instance}"
     instance_state_dir = Path(custom_state_dir[1]).expanduser() if custom_state_dir else state_dir(suffix)
-    # browser storage is per origin, so an install from before 0.6 keeps its hostname: one that kept its whaat state
-    # folder, or names its folder in WHAAT_STATE_DIR
+    # browser storage is per origin, so an install from before 0.6 keeps its hostname
     from_before_0_6 = (
         custom_state_dir[0] == "WHAAT_" if custom_state_dir else instance_state_dir.name == LEGACY_APP_NAME + suffix
     )

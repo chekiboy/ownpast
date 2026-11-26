@@ -70,25 +70,27 @@ def test_an_instance_gets_its_own_port_name_and_state_dir_unless_overridden(
 @pytest.mark.parametrize(
     ("old_folder", "env", "hostname"),
     [
-        (True, {}, "whaat.localhost"),
-        (False, {}, "ownpast.localhost"),
-        (True, {"OWNPAST_HOSTNAME": "mine.localhost"}, "mine.localhost"),
-        (False, {"WHAAT_STATE_DIR": "{tmp}/mine"}, "whaat.localhost"),
-        (False, {"OWNPAST_STATE_DIR": "{tmp}/mine"}, "ownpast.localhost"),
-        (False, {"WHAAT_STATE_DIR": "{tmp}/mine", "WHAAT_HOSTNAME": "mine.localhost"}, "mine.localhost"),
+        ("whaat", {}, "whaat.localhost"),
+        (None, {}, "ownpast.localhost"),
+        ("whaat-dev", {"OWNPAST_INSTANCE": "dev"}, "dev.whaat.localhost"),
+        ("whaat", {"OWNPAST_HOSTNAME": "mine.localhost"}, "mine.localhost"),
+        (None, {"WHAAT_STATE_DIR": "{tmp}/mine"}, "whaat.localhost"),
+        (None, {"OWNPAST_STATE_DIR": "{tmp}/mine"}, "ownpast.localhost"),
+        (None, {"WHAAT_STATE_DIR": "{tmp}/mine", "WHAAT_HOSTNAME": "mine.localhost"}, "mine.localhost"),
     ],
 )
 def test_an_install_from_before_0_6_keeps_its_hostname_unless_one_is_set(
-    old_folder: bool, env: dict[str, str], hostname: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    old_folder: str | None, env: dict[str, str], hostname: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(paths, "system", lambda: "macos")
     for prefix in SETTING_PREFIXES:
         for name in ("INSTANCE", "HOSTNAME", "STATE_DIR"):
             monkeypatch.delenv(prefix + name, raising=False)
     for name, value in env.items():
         monkeypatch.setenv(name, value.format(tmp=tmp_path))
     if old_folder:
-        (paths.state_dir().parent / "whaat").mkdir(parents=True)
+        (tmp_path / "Library/Application Support" / old_folder).mkdir(parents=True)
 
     assert load_settings(tmp_path / "no-settings.json").hostname == hostname
 
