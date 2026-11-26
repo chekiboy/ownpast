@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from ownpast.config import REPO_UI_DIR
+from ownpast.config import DEFAULT_UI_DIR, IN_CHECKOUT
 
 BUILD_TIMEOUT_SECONDS = 300
 # where pnpm usually is when the server's PATH lacks it: an app started from the Finder gets only
@@ -58,8 +58,13 @@ def find_pnpm() -> str | None:
 
 
 def build_ui(ui_dir: Path | None, run: Runner = _run, pnpm: str | None = None) -> UiBuild:
-    sources = REPO_UI_DIR.parent
-    if ui_dir is None or ui_dir.resolve() != REPO_UI_DIR.resolve() or not (sources / "package.json").is_file():
+    sources = DEFAULT_UI_DIR.parent
+    if (
+        not IN_CHECKOUT
+        or ui_dir is None
+        or ui_dir.resolve() != DEFAULT_UI_DIR.resolve()
+        or not (sources / "package.json").is_file()
+    ):
         return UiBuild(built=False)
     pnpm = pnpm or find_pnpm()
     if pnpm is None:

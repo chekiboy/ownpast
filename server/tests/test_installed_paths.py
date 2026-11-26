@@ -9,11 +9,11 @@ import pytest
 
 SOURCE = Path(__file__).resolve().parents[1] / "src" / "ownpast"
 PRINT_LOOKUPS = """
-import json, pathlib, ownpast, ownpast.agent, ownpast.config, ownpast.memory.curation_brief as brief
+import json, pathlib, ownpast, ownpast.config, ownpast.memory.curation_brief as brief
 print(json.dumps({
     "package": ownpast.__file__,
     "ui": str(ownpast.config.load_settings(pathlib.Path("no-settings.json")).ui_dir),
-    "connector": str(ownpast.agent.CONNECTOR),
+    "connector": str(ownpast.config.CONNECTOR),
     "curation skill": str(brief.SKILL_DIR),
     "curation cli": str(brief.CLI),
 }))

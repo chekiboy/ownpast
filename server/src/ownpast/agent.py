@@ -13,10 +13,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ownpast.config import IN_CHECKOUT, SETTING_PREFIXES, Settings, checkout_or_package
+from ownpast.config import CONNECTOR, IN_CHECKOUT, SETTING_PREFIXES, Settings
 from ownpast.platform.files import write_private
 
-CONNECTOR = checkout_or_package("connectors/claude_code", "connector")
 RULE_BEGIN = "<memory_handling>"
 RULE_END = "</memory_handling>"
 RECALL_RULE = f"""{RULE_BEGIN}
@@ -90,8 +89,10 @@ def plugin_dir(settings: Settings) -> Path:
 def refresh_plugin(settings: Settings) -> Path:
     """Copies the package's connector into the state folder when the copy there is missing or from another version,
     so the plugin always comes with the installed server."""
+    if IN_CHECKOUT:
+        return CONNECTOR
     target = plugin_dir(settings)
-    if target == CONNECTOR or _manifest(target).get("version") == _manifest(CONNECTOR).get("version"):
+    if _manifest(target).get("version") == _manifest(CONNECTOR).get("version"):
         return target
     part = target.with_name(target.name + ".part")
     shutil.rmtree(part, ignore_errors=True)

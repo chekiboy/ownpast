@@ -6,7 +6,7 @@ import json
 import os
 from typing import Any
 
-from ownpast.agent import CONNECTOR
+from ownpast.config import CONNECTOR
 from ownpast.memory.lint import Scan
 
 INDEX_LINE_LIMIT = 150

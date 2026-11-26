@@ -35,7 +35,6 @@ SHARED_REPORTS_SHAPE = (
 IDENTITY_ID = re.compile(r"^[A-Za-z][A-Za-z0-9-]{0,31}$")
 INSTANCE_ID = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 REPO_ROOT = Path(__file__).resolve().parents[3]
-REPO_UI_DIR = REPO_ROOT / "ui" / "dist"
 IN_CHECKOUT = (REPO_ROOT / "server" / "pyproject.toml").is_file()
 
 
@@ -48,6 +47,7 @@ def checkout_or_package(in_checkout: str, in_package: str) -> Path:
 
 
 DEFAULT_UI_DIR = checkout_or_package("ui/dist", "ui_dist")
+CONNECTOR = checkout_or_package("connectors/claude_code", "connector")
 
 
 class IdentityConfigError(ValueError):
