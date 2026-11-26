@@ -192,15 +192,17 @@ def test_the_server_start_keeps_a_copy_of_the_same_version(installed: Path, sett
     assert copy.read_text() == "copied earlier"
 
 
+@pytest.mark.parametrize("step", ["os.replace", "shutil.copytree"])
 def test_a_refresh_that_fails_says_so_in_one_line_and_raises_nothing(
-    installed: Path, settings: Settings, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    installed: Path, settings: Settings, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, step: str
 ) -> None:
     plugin = refresh_plugin(settings)
 
-    def the_swap_fails(src: Path, dst: Path) -> None:
+    def the_step_fails(*_: object, **__: object) -> None:
         raise OSError(66, "Directory not empty")
 
-    monkeypatch.setattr(agent.os, "replace", the_swap_fails)
+    module, name = step.split(".")
+    monkeypatch.setattr(getattr(agent, module), name, the_step_fails)
     returned = None
 
     with contextlib.suppress(OSError):
@@ -209,6 +211,7 @@ def test_a_refresh_that_fails_says_so_in_one_line_and_raises_nothing(
     assert returned == plugin
     assert "could not be refreshed" in caplog.text and "run `ownpast connect` again" in caplog.text
     assert not plugin.with_name("connector.part").exists()
+    assert [record.exc_info for record in caplog.records] == [None]
 
 
 def test_a_checkout_never_copies_over_its_own_connector(
@@ -280,7 +283,7 @@ def test_a_package_without_its_plugin_is_named_with_the_build_that_adds_it(
 
     problem = plugin_problem()
 
-    assert problem is not None and "scripts/build-dist" in problem
+    assert problem is not None and "scripts/build-dist" in problem and "an earlier ownpast plugin, or none" in problem
 
 
 def uv_tool_dir(monkeypatch: pytest.MonkeyPatch, tools: Path) -> Path:

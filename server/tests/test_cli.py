@@ -167,8 +167,7 @@ def executable(path: Path, text: str) -> None:
 
 
 def run_plugin_script(script: Path, tmp_path: Path, installed_as: str | None = "bin/ownpast") -> str:
-    """The plugin's CLI script, with a uv that names `tmp_path/tools` as its tool folder and echoes anything else; its
-    output, else its error."""
+    """The plugin's CLI script, with a uv that names `tmp_path/tools` as its tool folder and echoes anything else."""
     tools = tmp_path / "tools"
     executable(
         tmp_path / "bin" / "uv",
