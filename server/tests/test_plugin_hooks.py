@@ -1,5 +1,10 @@
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
+
+import pytest
 
 PLUGIN = Path(__file__).resolve().parents[2] / "connectors" / "claude_code"
 
@@ -16,3 +21,36 @@ def test_every_hook_runs_its_script_through_uv_without_the_session_repo_s_python
         )
         script = hook["args"][5].replace("${CLAUDE_PLUGIN_ROOT}", str(PLUGIN))
         assert Path(script).is_file(), script
+
+
+SESSION_START = Path(__file__).resolve().parents[2] / "connectors" / "claude_code" / "hooks" / "session-start"
+
+
+@pytest.mark.parametrize(
+    ("where", "rule", "noted"),
+    [
+        ("config", "Recall through the whaat:memory-recall skill.", True),
+        ("project", "Recall through the whaat:memory-recall skill.", True),
+        ("config", "Recall through the ownpast:memory-recall skill.", False),
+    ],
+)
+def test_a_session_whose_claude_md_names_the_old_skill_is_told_the_new_name(
+    tmp_path: Path, where: str, rule: str, noted: bool
+) -> None:
+    config, project = tmp_path / "config", tmp_path / "project" / "sub"
+    config.mkdir()
+    project.mkdir(parents=True)
+    (config if where == "config" else project.parent).joinpath("CLAUDE.md").write_text(rule, encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("OWNPAST_", "WHAAT_"))}
+
+    out = subprocess.run(
+        [sys.executable, str(SESSION_START), "--context", "map", "1/1"],
+        input=json.dumps({"cwd": str(project), "session_id": "s"}),
+        capture_output=True,
+        text=True,
+        env={**env, "CLAUDE_CONFIG_DIR": str(config)},
+        check=True,
+    ).stdout
+
+    assert ("use `ownpast:<name>`" in out) is noted
+    assert (str(config / "CLAUDE.md") in out or str(project.parent / "CLAUDE.md") in out) is noted

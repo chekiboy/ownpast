@@ -4,7 +4,8 @@
     session-start --context index N/M                 part N of the index memory-recall gives, logged under this
                                                       session, so a recall with its digest as known= answers in one
                                                       line; the last hook names the next part when there are more
-    session-start --context map 1/1                   the memory map, printed as is
+    session-start --context map 1/1                   the memory map, printed as is, after a note on any CLAUDE.md that
+                                                      still names a skill under the plugin's old name
     session-start --context personal N/M              part N of M of the personal core, as additionalContext
     session-start --context compact 1/1               PreCompact of the main agent: logs the compaction before the
                                                       SessionStart that follows it, and prints nothing; a compaction
@@ -24,6 +25,9 @@ import sys
 import ownpast_hook
 
 LEVELS = ("map", "personal", "index", "compact")
+# the plugin's name before 0.6; a CLAUDE.md written then names its skills this way
+OLD_SKILL_PREFIX = "whaat:"
+CLAUDE_MD_NAMES = ("CLAUDE.md", "CLAUDE.local.md", os.path.join(".claude", "CLAUDE.md"))
 
 
 def main():
@@ -41,6 +45,8 @@ def main():
     if args[1] == "index":
         print_index_part(event, cwd, part, parts)
         return
+    if args[1] == "map":
+        print_old_skill_names(cwd)
     payload = {
         "level": args[1],
         "part": part,
@@ -64,6 +70,37 @@ def main():
                          ensure_ascii=False))
     else:
         print(text)
+
+
+def claude_md_files(cwd):
+    """The CLAUDE.md files a session in cwd loads: the config's own, then each folder's from cwd up to the root."""
+    config = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
+    found = [os.path.join(os.path.expanduser(config), "CLAUDE.md")]
+    folder = os.path.abspath(cwd)
+    while True:
+        found += [os.path.join(folder, name) for name in CLAUDE_MD_NAMES]
+        parent = os.path.dirname(folder)
+        if parent == folder:
+            return found
+        folder = parent
+
+
+def print_old_skill_names(cwd):
+    """A CLAUDE.md from before 0.6 names the skills `whaat:<name>`; tell the agent their current names."""
+    named = []
+    for path in claude_md_files(cwd):
+        try:
+            with open(path, encoding="utf-8") as handle:
+                if OLD_SKILL_PREFIX in handle.read():
+                    named.append(path)
+        except (OSError, UnicodeDecodeError):
+            continue
+    if named:
+        print(
+            f"The plugin whaat is now ownpast. Where {', '.join(named)} names a skill `whaat:<name>`, use "
+            "`ownpast:<name>`: the memory-recall rule's skill is `ownpast:memory-recall`. `ownpast connect` rewrites "
+            "the rule; every other line stays the user's to change.\n"
+        )
 
 
 def print_index_part(event, cwd, part, hooks):
