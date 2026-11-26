@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.routing import APIRoute
 
 from ownpast import __version__
-from ownpast.agent import launch_for
+from ownpast.agent import launch_for, refresh_plugin
 from ownpast.config import Settings
 from ownpast.curation.router import router as curation_router
 from ownpast.git import GitCommitter
@@ -40,6 +40,7 @@ def create_app(settings: Settings, token: str) -> FastAPI:
         generate_unique_id_function=_operation_id,
     )
     code_commit()
+    refresh_plugin(settings)
     app.state.settings = settings
     app.state.token = token
     app.state.started = int(time.time())

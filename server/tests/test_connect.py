@@ -7,6 +7,7 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
+from ownpast import agent
 from ownpast.agent import (
     CONNECTOR,
     RECALL_RULE,
@@ -15,6 +16,8 @@ from ownpast.agent import (
     add_recall_rule,
     check_claude_md,
     launch_for,
+    plugin_dir,
+    refresh_plugin,
     with_connector,
 )
 from ownpast.cli import main as cli
@@ -22,14 +25,15 @@ from ownpast.cli.main import _connect_token, claude_settings_file
 from ownpast.config import Settings
 from ownpast.git import GitCommitter
 from ownpast.identities.registry import IdentityRegistry
+from ownpast.main import create_app
 from ownpast.security import load_or_create_token
 
 
 def test_the_connector_joins_the_other_plugin_folders_once_and_last() -> None:
-    joined = with_connector(os.pathsep.join(["/opt/one", "/opt/two"]))
+    joined = with_connector(os.pathsep.join(["/opt/one", "/opt/two"]), CONNECTOR)
 
     assert joined.split(os.pathsep) == ["/opt/one", "/opt/two", str(CONNECTOR)]
-    assert with_connector(joined) == joined
+    assert with_connector(joined, CONNECTOR) == joined
 
 
 def test_another_checkouts_connector_under_either_name_is_replaced_and_other_plugins_stay(tmp_path: Path) -> None:
@@ -38,21 +42,21 @@ def test_another_checkouts_connector_under_either_name_is_replaced_and_other_plu
     write_manifest(new_name, "ownpast")
     write_manifest(other_plugin, "notes")
 
-    joined = with_connector(os.pathsep.join([str(old_name), str(new_name), str(other_plugin)]))
+    joined = with_connector(os.pathsep.join([str(old_name), str(new_name), str(other_plugin)]), CONNECTOR)
 
     assert joined.split(os.pathsep) == [str(other_plugin), str(CONNECTOR)]
 
 
-def write_manifest(folder: Path, name: str) -> None:
-    (folder / ".claude-plugin").mkdir(parents=True)
-    (folder / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": name}))
+def write_manifest(folder: Path, name: str, version: str = "0.6.0") -> None:
+    (folder / ".claude-plugin").mkdir(parents=True, exist_ok=True)
+    (folder / ".claude-plugin" / "plugin.json").write_text(json.dumps({"name": name, "version": version}))
 
 
 def test_the_connector_goes_into_the_settings_and_keeps_the_rest(tmp_path: Path) -> None:
     target = tmp_path / "settings.json"
     target.write_text(json.dumps({"model": "opus", "env": {"OTHER": "kept", "CLAUDE_CODE_PLUGIN_DIRS": "/opt/one"}}))
 
-    add_connector(target)
+    add_connector(target, CONNECTOR)
 
     data = json.loads(target.read_text())
     assert data["model"] == "opus"
@@ -102,6 +106,76 @@ def test_a_project_holds_the_identity_and_the_user_settings_the_plugin(connectin
     assert json.loads(user_file.read_text())["env"] == {"CLAUDE_CODE_PLUGIN_DIRS": str(CONNECTOR)}
     assert (user_file.parent / "CLAUDE.md").read_text() == RECALL_RULE
     assert "the-token" not in result.output
+
+
+@pytest.fixture
+def installed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """An installed package: no checkout, and the connector at the package's own path, which names a Python version."""
+    packaged = tmp_path / "tool" / "lib" / "python3.11" / "site-packages" / "ownpast" / "connector"
+    write_manifest(packaged, "ownpast")
+    (packaged / "scripts").mkdir()
+    (packaged / "scripts" / "ownpast").write_text("packaged")
+    monkeypatch.setattr(agent, "IN_CHECKOUT", False)
+    monkeypatch.setattr(agent, "CONNECTOR", packaged)
+    return packaged
+
+
+def test_a_checkout_registers_its_own_connector_and_copies_nothing(settings: Settings) -> None:
+    assert (plugin_dir(settings), refresh_plugin(settings)) == (CONNECTOR, CONNECTOR)
+    assert not (settings.state_dir / "connector").exists()
+
+
+def test_an_installed_package_registers_a_copy_of_its_connector_in_the_state_folder(
+    installed: Path, settings: Settings
+) -> None:
+    plugin = refresh_plugin(settings)
+
+    assert plugin == plugin_dir(settings) == settings.state_dir / "connector"
+    assert (plugin / "scripts" / "ownpast").read_text() == "packaged"
+
+
+def test_the_copy_stays_while_its_version_matches_and_is_replaced_by_another_version(
+    installed: Path, settings: Settings
+) -> None:
+    plugin = refresh_plugin(settings)
+    (plugin / "scripts" / "ownpast").write_text("copied earlier")
+    refresh_plugin(settings)
+    same_version = (plugin / "scripts" / "ownpast").read_text()
+    write_manifest(installed, "ownpast", "0.7.0")
+
+    refresh_plugin(settings)
+
+    assert (same_version, (plugin / "scripts" / "ownpast").read_text()) == ("copied earlier", "packaged")
+
+
+def test_connect_on_an_installed_package_registers_the_state_folders_copy(
+    installed: Path, connecting: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _, user_file = connecting
+    monkeypatch.setenv("OWNPAST_STATE_DIR", str(tmp_path / "state"))
+
+    result = CliRunner().invoke(cli.app, ["connect", "agent"])
+
+    assert result.exit_code == 0, result.output
+    plugin = tmp_path / "state" / "connector"
+    assert json.loads(user_file.read_text())["env"] == {"CLAUDE_CODE_PLUGIN_DIRS": str(plugin)}
+    assert (plugin / "scripts" / "ownpast").read_text() == "packaged"
+
+
+def test_an_identitys_session_on_an_installed_package_loads_the_state_folders_copy(
+    installed: Path, settings: Settings, tmp_path: Path
+) -> None:
+    launch = launch_for("agent", str(tmp_path / "config"), settings, lambda identity: "the-token")
+
+    assert launch is not None
+    assert launch.argv == ["claude", "--plugin-dir", str(settings.state_dir / "connector")]
+
+
+def test_the_server_start_copies_an_installed_packages_connector(installed: Path, settings: Settings) -> None:
+    create_app(settings, "token")
+
+    copied = settings.state_dir / "connector" / "scripts" / "ownpast"
+    assert copied.is_file() and copied.read_text() == "packaged"
 
 
 def test_the_recall_rule_heads_a_users_claude_md_once_and_keeps_the_rest(tmp_path: Path) -> None:

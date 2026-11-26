@@ -7,12 +7,13 @@ import json
 import logging
 import os
 import re
+import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ownpast.config import SETTING_PREFIXES, Settings, checkout_or_package
+from ownpast.config import IN_CHECKOUT, SETTING_PREFIXES, Settings, checkout_or_package
 from ownpast.platform.files import write_private
 
 CONNECTOR = checkout_or_package("connectors/claude_code", "connector")
@@ -66,28 +67,50 @@ def agent_env(token: str, settings: Settings) -> dict[str, str]:
 PLUGIN_NAMES = ("ownpast", "whaat")
 
 
+def _manifest(folder: Path) -> dict[str, Any]:
+    try:
+        manifest = json.loads((folder / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return manifest if isinstance(manifest, dict) else {}
+
+
 def _is_ownpast_plugin(folder: str) -> bool:
     """A plugin folder whose manifest names it as ours: another checkout's connector, which would load beside this
     one."""
-    try:
-        manifest = json.loads(
-            (Path(folder).expanduser() / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
-        )
-    except (OSError, ValueError):
-        return False
-    return isinstance(manifest, dict) and manifest.get("name") in PLUGIN_NAMES
+    return _manifest(Path(folder).expanduser()).get("name") in PLUGIN_NAMES
 
 
-def with_connector(plugin_dirs: object) -> str:
-    """Claude Code's plugin folders with this checkout's ownpast connector in place of any other ownpast connector,
-    once; the other plugins stay, in their order."""
+def plugin_dir(settings: Settings) -> Path:
+    """The plugin folder Claude Code loads: a checkout's own connector, or for an installed package its copy in the
+    state folder, since the package's own path names a Python version that a later upgrade can change."""
+    return CONNECTOR if IN_CHECKOUT else settings.state_dir / "connector"
+
+
+def refresh_plugin(settings: Settings) -> Path:
+    """Copies the package's connector into the state folder when the copy there is missing or from another version,
+    so the plugin always comes with the installed server."""
+    target = plugin_dir(settings)
+    if target == CONNECTOR or _manifest(target).get("version") == _manifest(CONNECTOR).get("version"):
+        return target
+    part = target.with_name(target.name + ".part")
+    shutil.rmtree(part, ignore_errors=True)
+    shutil.copytree(CONNECTOR, part, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.rmtree(target, ignore_errors=True)
+    os.replace(part, target)
+    return target
+
+
+def with_connector(plugin_dirs: object, plugin: Path) -> str:
+    """Claude Code's plugin folders with this ownpast plugin in place of any other ownpast connector, once; the other
+    plugins stay, in their order."""
     dirs = [part.strip() for part in plugin_dirs.split(os.pathsep)] if isinstance(plugin_dirs, str) else []
     kept = [
         part
         for part in dirs
-        if part and Path(part).expanduser().resolve() != CONNECTOR and not _is_ownpast_plugin(part)
+        if part and Path(part).expanduser().resolve() != plugin.resolve() and not _is_ownpast_plugin(part)
     ]
-    return os.pathsep.join([*kept, str(CONNECTOR)])
+    return os.pathsep.join([*kept, str(plugin)])
 
 
 class SettingsUnreadableError(RuntimeError):
@@ -108,11 +131,11 @@ def _parsed(settings_file: Path) -> object:
         return None
 
 
-def add_connector(settings_file: Path) -> None:
+def add_connector(settings_file: Path, plugin: Path) -> None:
     """Load ownpast's plugin in every session that reads this settings file; Claude Code takes the plugin folders from
     the user's settings only, not from a project's."""
     current = _env_of(_read_settings(settings_file)).get(PLUGIN_DIRS)
-    write_agent_env(settings_file, {PLUGIN_DIRS: with_connector(current)})
+    write_agent_env(settings_file, {PLUGIN_DIRS: with_connector(current, plugin)})
 
 
 class ClaudeMdUnusableError(RuntimeError):
@@ -184,4 +207,4 @@ def launch_for(
         add_recall_rule(Path(config_dir) / "CLAUDE.md")
     except ClaudeMdUnusableError as err:
         logging.getLogger(__name__).warning("recall rule not written: %s", err)
-    return Launch(argv=["claude", "--plugin-dir", str(CONNECTOR)], env={"CLAUDE_CONFIG_DIR": config_dir})
+    return Launch(argv=["claude", "--plugin-dir", str(plugin_dir(settings))], env={"CLAUDE_CONFIG_DIR": config_dir})

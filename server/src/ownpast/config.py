@@ -36,12 +36,13 @@ IDENTITY_ID = re.compile(r"^[A-Za-z][A-Za-z0-9-]{0,31}$")
 INSTANCE_ID = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 REPO_ROOT = Path(__file__).resolve().parents[3]
 REPO_UI_DIR = REPO_ROOT / "ui" / "dist"
+IN_CHECKOUT = (REPO_ROOT / "server" / "pyproject.toml").is_file()
 
 
 def checkout_or_package(in_checkout: str, in_package: str) -> Path:
     """A folder of the git checkout this code runs from; an installed package has none, so it gets the copy the build
     put into the package."""
-    if (REPO_ROOT / "server" / "pyproject.toml").is_file():
+    if IN_CHECKOUT:
         return REPO_ROOT / in_checkout
     return Path(__file__).resolve().parent / in_package
 

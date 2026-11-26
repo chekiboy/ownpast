@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Installs a built wheel the way a user does, with uv alone, and runs a user's first steps against it in a scratch
-# home: start, the UI with no node, health, connect, the plugin's CLI script, and the SessionStart hook starting the
-# server. Nothing outside the scratch folder is read or written, apart from uv's cache and its Python installs.
+# home: start, the UI with no node, health, connect, the plugin's CLI script, the SessionStart hook starting
+# the server, and an upgrade onto another Python version. Nothing outside the scratch folder is read or written, apart
+# from uv's cache and its Python installs.
 #
 #   scripts/install-test server/dist/ownpast-<version>-py3-none-any.whl [port]
 set -euo pipefail
@@ -53,6 +54,16 @@ PY
 
 status() { http GET "$URL$1" | head -n 1; }
 
+# runs the SessionStart hook as hooks.json does, with the server stopped first, and checks that it started it
+start_by_hook() {
+  stop_server || fail "the server did not stop"
+  local output
+  output="$(cd "$SCRATCH/project" && echo '{"session_id":"install-test","hook_event_name":"SessionStart","source":"startup","cwd":"'"$SCRATCH/project"'"}' |
+    run env OWNPAST_TOKEN="$TOKEN" uv run --no-project --no-config --quiet python "$PLUGIN/hooks/session-start" --context index 1/7)"
+  [ "$(status /api/v1/health)" = 200 ] || fail "the SessionStart hook did not start the server"
+  [ -n "$output" ] || fail "the SessionStart hook printed nothing"
+}
+
 stop_server() {
   if [ -f "$SCRATCH/state/token" ]; then
     http POST "$URL/api/v1/health/stop" "$(cat "$SCRATCH/state/token")" > /dev/null
@@ -87,10 +98,8 @@ ok "health: $(echo "$HEALTH" | tail -n 1)"
 PLUGIN="$(run "$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["env"]["CLAUDE_CODE_PLUGIN_DIRS"])' \
   "$SCRATCH/claude/settings.json")"
 [ -f "$PLUGIN/.claude-plugin/plugin.json" ] || fail "connect registered $PLUGIN, which holds no plugin"
-case "$PLUGIN" in
-  "$SCRATCH/tools/ownpast/"*) ok "connect registered the installed plugin $PLUGIN" ;;
-  *) fail "connect registered $PLUGIN, outside the tool install" ;;
-esac
+[ "$PLUGIN" = "$SCRATCH/state/connector" ] || fail "connect registered $PLUGIN, not the state folder's copy"
+ok "connect registered the plugin's copy in the state folder"
 TOKEN="$(run "$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["env"]["OWNPAST_TOKEN"])' \
   "$SCRATCH/project/.claude/settings.local.json")"
 
@@ -98,12 +107,17 @@ TOKEN="$(run "$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["env
   fail "the plugin's CLI script did not run the installed ownpast"
 ok "the plugin's CLI script runs the installed ownpast"
 
-stop_server || fail "the server did not stop"
-HOOK_OUTPUT="$(cd "$SCRATCH/project" && echo '{"session_id":"install-test","hook_event_name":"SessionStart","source":"startup","cwd":"'"$SCRATCH/project"'"}' |
-  run env OWNPAST_TOKEN="$TOKEN" uv run --no-project --no-config --quiet python "$PLUGIN/hooks/session-start" --context index 1/7)"
-[ "$(status /api/v1/health)" = 200 ] || fail "the SessionStart hook did not start the server"
-[ -n "$HOOK_OUTPUT" ] || fail "the SessionStart hook printed nothing"
+start_by_hook
 ok "the SessionStart hook started the server and printed the index"
+
+FROM="$(ls "$SCRATCH/tools/ownpast/lib")"
+TO=3.11
+if [ "$FROM" = python3.11 ]; then TO=3.12; fi
+run uv tool upgrade --python "$TO" ownpast > /dev/null 2>&1 || fail "uv tool upgrade --python $TO ownpast"
+[ "$(ls "$SCRATCH/tools/ownpast/lib")" = "python$TO" ] || fail "the upgrade kept $FROM"
+[ -f "$PLUGIN/.claude-plugin/plugin.json" ] || fail "the registered plugin folder is gone after the upgrade"
+start_by_hook
+ok "after an upgrade from $FROM to python$TO the registered plugin is there and its hook starts the server"
 
 stop_server || fail "the server did not stop"
 ok "the server stopped"
