@@ -1,12 +1,12 @@
 """memory-where's SessionStart blocks on one identity's memory: index parts, the personal core, the load log lines.
 
-The live system puts the global index, the `reach: every-agent` core files and the memory map in through CLAUDE.md
-imports; ownpast has none, so the global index and the map are SessionStart levels of their own, the every-agent files
-stay in the core block of the main session, and a subagent gets the global index, them and the map from a
-SubagentStart hook (subagent_core). Measured 2026-11-04 on Claude Code 2.1.318: a subagent and an in-process teammate
-run SubagentStart and no SessionStart, a teammate in its own tmux pane runs SessionStart and no SubagentStart, so
-each agent gets the text once. Each hook's output is capped
-at 10,000 characters, so an index or the core is split across several hook commands (part N of M).
+A setup without ownpast can put the global index, the `reach: every-agent` core files and the memory map in through
+CLAUDE.md imports; ownpast writes no imports, so the global index and the map are SessionStart levels of their own,
+the every-agent files stay in the core block of the main session, and a subagent gets the global index, them and the
+map from a SubagentStart hook (subagent_core). Measured 2026-11-04 on Claude Code 2.1.318: a subagent and an
+in-process teammate run SubagentStart and no SessionStart, a teammate in its own tmux pane runs SessionStart and no
+SubagentStart, so each agent gets the text once. Each hook's output is capped at 10,000 characters, so an index or the
+core is split across several hook commands (part N of M).
 """
 
 import datetime
