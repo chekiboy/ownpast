@@ -209,6 +209,8 @@ def connect(
     agent.add_recall_rule(plugin_file.parent / "CLAUDE.md")
     if not global_:
         _warn_unless_ignored(identity_file)
+    if problem := agent.plugin_problem():
+        typer.echo(problem, err=True)
     typer.echo(f"connected: sessions reading {identity_file} work as {identity} on ownpast {settings.instance}")
     typer.echo(f"ownpast's plugin loads from {plugin_file}")
     typer.echo(f"ownpast's recall rule is in {plugin_file.parent / 'CLAUDE.md'}")

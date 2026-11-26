@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import shutil
+import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -101,6 +102,27 @@ def refresh_plugin(settings: Settings, always: bool = False) -> Path:
     shutil.rmtree(target, ignore_errors=True)
     os.replace(part, target)
     return target
+
+
+def plugin_problem() -> str | None:
+    """Why the registered plugin could not run ownpast, with the fix; None when it can."""
+    if not _manifest(CONNECTOR):
+        return (
+            f"this ownpast carries no Claude Code plugin ({CONNECTOR} is missing): build the package with"
+            " scripts/build-dist, or install it with `uv tool install ownpast`"
+        )
+    if IN_CHECKOUT:
+        return None
+    try:
+        tools = subprocess.run(["uv", "tool", "dir"], capture_output=True, text=True, timeout=10, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return (
+            "the plugin runs ownpast through uv, which does not answer here: install uv, then `uv tool install ownpast`"
+        )
+    cli = Path(tools.strip()) / "ownpast" / ("Scripts/ownpast.exe" if os.name == "nt" else "bin/ownpast")
+    if not cli.is_file():
+        return f"the plugin runs ownpast as uv's tool install, and {cli} does not exist: run `uv tool install ownpast`"
+    return None
 
 
 def with_connector(plugin_dirs: object, plugin: Path) -> str:

@@ -2,6 +2,7 @@ import contextlib
 import json
 import os
 import stat
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,7 @@ from ownpast.agent import (
     check_claude_md,
     launch_for,
     plugin_dir,
+    plugin_problem,
     refresh_plugin,
     with_connector,
 )
@@ -198,6 +200,57 @@ def test_a_package_without_its_plugin_copies_nothing(
         plugin = refresh_plugin(settings, always=True)
 
     assert plugin == settings.state_dir / "connector" and not plugin.exists()
+
+
+def test_connect_says_why_the_plugin_could_not_run_and_still_connects(
+    connecting: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(agent, "plugin_problem", lambda: "the plugin cannot run: do this")
+
+    result = CliRunner().invoke(cli.app, ["connect", "agent"])
+
+    assert result.exit_code == 0, result.output
+    assert "the plugin cannot run: do this" in result.output
+
+
+def test_a_checkouts_plugin_has_no_problem() -> None:
+    assert plugin_problem() is None
+
+
+def test_a_package_without_its_plugin_is_named_with_the_build_that_adds_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(agent, "IN_CHECKOUT", False)
+    monkeypatch.setattr(agent, "CONNECTOR", tmp_path / "no-connector")
+
+    problem = plugin_problem()
+
+    assert problem is not None and "scripts/build-dist" in problem
+
+
+def uv_tool_dir(monkeypatch: pytest.MonkeyPatch, tools: Path) -> Path:
+    monkeypatch.setattr(
+        agent.subprocess, "run", lambda argv, **_: subprocess.CompletedProcess(argv, 0, stdout=f"{tools}\n")
+    )
+    return tools / "ownpast" / "bin" / "ownpast"
+
+
+def test_an_install_that_is_not_uvs_tool_install_is_named_with_the_fix(
+    installed: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    cli_path = uv_tool_dir(monkeypatch, tmp_path / "uv-tools")
+
+    problem = plugin_problem()
+
+    assert problem is not None and str(cli_path) in problem and "uv tool install ownpast" in problem
+
+
+def test_uvs_tool_install_has_no_problem(installed: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    cli_path = uv_tool_dir(monkeypatch, tmp_path / "uv-tools")
+    cli_path.parent.mkdir(parents=True)
+    cli_path.write_text("")
+
+    assert plugin_problem() is None
 
 
 def test_an_identitys_session_on_an_installed_package_loads_the_state_folders_copy(
