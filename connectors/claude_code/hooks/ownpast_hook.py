@@ -123,8 +123,10 @@ def repo_key(start):
 
 
 def ownpast_command():
-    in_checkout = os.path.basename(os.path.dirname(PLUGIN)) == "connectors"
-    if in_checkout and os.path.isfile(os.path.join(SERVER, "pyproject.toml")):
+    in_checkout = os.path.basename(os.path.dirname(PLUGIN)) == "connectors" and os.path.isfile(
+        os.path.join(SERVER, "pyproject.toml")
+    )
+    if in_checkout:
         return ["uv", "run", "--quiet", "--project", SERVER, "ownpast"]
     tools = subprocess.run(["uv", "tool", "dir"], capture_output=True, text=True, timeout=10, check=True).stdout.strip()
     return [os.path.join(tools, "ownpast", "Scripts" if WINDOWS else "bin", "ownpast")]
