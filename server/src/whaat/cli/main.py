@@ -18,6 +18,7 @@ from whaat import agent
 from whaat.config import Settings, load_settings
 from whaat.git import GitCommitter
 from whaat.handoff.store import WAIT_SECONDS
+from whaat.health.router import APP_NAMES
 from whaat.identities.registry import IdentityRegistry
 from whaat.main import create_app
 from whaat.memory import migration_summary
@@ -60,7 +61,7 @@ def _probe(settings: Settings) -> dict[str, object] | None:
             health = json.load(response)
     except (urllib.error.URLError, OSError, ValueError):
         return None
-    return health if isinstance(health, dict) and health.get("app") == "whaat" else None
+    return health if isinstance(health, dict) and health.get("app") in APP_NAMES else None
 
 
 class ForeignInstanceError(Exception):

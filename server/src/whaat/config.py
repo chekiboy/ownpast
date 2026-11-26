@@ -10,7 +10,9 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 1111
 LIVE_INSTANCE = "live"
 OTHER_INSTANCE_PORT = 1112
-HOSTNAME_SUFFIX = "whaat.localhost"
+HOSTNAME_SUFFIX = "ownpast.localhost"
+# each setting is OWNPAST_<name>; WHAAT_<name>, its name before 0.6, is still read until 1.0
+SETTING_PREFIXES = ("OWNPAST_", "WHAAT_")
 DEFAULT_IDENTITY = "wHaat"
 # the older name of WHAAT_LIVE_IDENTITIES: CLAUDE_PRIVATE_ARCHIVE is this identity's folder on the live instance
 ARCHIVE_IDENTITY = "claude"
@@ -166,40 +168,48 @@ def load_settings(settings_file: Path | None = None) -> Settings:
     def lookup(name: str) -> str | None:
         return os.environ.get(name) or settings_env.get(name)
 
-    default_identity = lookup("WHAAT_DEFAULT_IDENTITY") or DEFAULT_IDENTITY
-    identities = _identities(lookup("WHAAT_IDENTITIES"))
-    instance = lookup("WHAAT_INSTANCE") or LIVE_INSTANCE
+    def setting(name: str) -> str | None:
+        """The process env before settings.json, as for every setting; within each, the current name first."""
+        for source in (os.environ, settings_env):
+            for prefix in SETTING_PREFIXES:
+                if value := source.get(prefix + name):
+                    return value
+        return None
+
+    default_identity = setting("DEFAULT_IDENTITY") or DEFAULT_IDENTITY
+    identities = _identities(setting("IDENTITIES"))
+    instance = setting("INSTANCE") or LIVE_INSTANCE
     live = instance == LIVE_INSTANCE
-    custom_state_dir = lookup("WHAAT_STATE_DIR")
+    custom_state_dir = setting("STATE_DIR")
     instance_state_dir = (
         Path(custom_state_dir).expanduser() if custom_state_dir else state_dir("" if live else f"-{instance}")
     )
     if live:
-        live_identities = _live_identities(lookup("WHAAT_LIVE_IDENTITIES"))
+        live_identities = _live_identities(setting("LIVE_IDENTITIES"))
         if not live_identities and (archive := lookup("CLAUDE_PRIVATE_ARCHIVE")):
             live_identities = {ARCHIVE_IDENTITY: Path(archive).expanduser()}
         identities = {**live_identities, **identities}
-    shared = _shared_reports(lookup("WHAAT_SHARED_REPORTS")) or {
+    shared = _shared_reports(setting("SHARED_REPORTS")) or {
         key: (Path(value).expanduser(), dirs)
         for key, (name, dirs) in LEGACY_SHARED_ROOTS.items()
         if (value := lookup(name))
     }
     if not any(same_identity(default_identity, identity) for identity in identities):
         identities[default_identity] = instance_identity_folder(instance_state_dir, default_identity)
-    custom_ui_dir = lookup("WHAAT_UI_DIR")
+    custom_ui_dir = setting("UI_DIR")
     return Settings(
         shared_roots={key: path for key, (path, _) in shared.items()},
         shared_report_dirs={key: dirs for key, (_, dirs) in shared.items()},
         identities=identities,
         state_dir=instance_state_dir,
         default_identity=default_identity,
-        host=lookup("WHAAT_HOST") or DEFAULT_HOST,
-        port=int(lookup("WHAAT_PORT") or (DEFAULT_PORT if live else OTHER_INSTANCE_PORT)),
+        host=setting("HOST") or DEFAULT_HOST,
+        port=int(setting("PORT") or (DEFAULT_PORT if live else OTHER_INSTANCE_PORT)),
         instance=instance,
-        hostname=lookup("WHAAT_HOSTNAME") or (HOSTNAME_SUFFIX if live else f"{instance}.{HOSTNAME_SUFFIX}"),
+        hostname=setting("HOSTNAME") or (HOSTNAME_SUFFIX if live else f"{instance}.{HOSTNAME_SUFFIX}"),
         ui_dir=Path(custom_ui_dir).expanduser() if custom_ui_dir else REPO_UI_DIR,
-        browser=lookup("WHAAT_BROWSER") or lookup("CLAUDE_REPORT_BROWSER"),
-        agent_token=lookup("WHAAT_TOKEN"),
+        browser=setting("BROWSER") or lookup("CLAUDE_REPORT_BROWSER"),
+        agent_token=setting("TOKEN"),
         memory_repo_roots=tuple(
             Path(root).expanduser()
             for root in (lookup("MEMORY_REPO_ROOTS") or DEFAULT_MEMORY_REPO_ROOTS).split(os.pathsep)

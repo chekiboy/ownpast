@@ -73,7 +73,7 @@ def post_tool_use(event):
 
 
 def user_prompt_submit(event):
-    if not whaat_hook.lookup("WHAAT_TOKEN"):
+    if not whaat_hook.lookup("TOKEN"):
         return None
     return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": (
         "Memory: before you reply, run memory-recall index task=\"<what this message asks for>\" and open each "

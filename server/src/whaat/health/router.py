@@ -12,6 +12,9 @@ from whaat.security import require_admin
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 
+# the name a server answers its health with; "whaat" is how a server before 0.6 answers
+APP_NAMES = ("ownpast", "whaat")
+
 router = APIRouter(prefix="/api/v1/health", tags=["health"])
 
 
@@ -45,7 +48,7 @@ def code_commit() -> str | None:
 def get_health(request: Request) -> Health:
     return Health(
         status="ok",
-        app="whaat",
+        app=APP_NAMES[0],
         version=__version__,
         commit=code_commit(),
         instance=request.app.state.settings.instance,

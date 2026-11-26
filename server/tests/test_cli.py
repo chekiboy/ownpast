@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -116,3 +117,22 @@ def test_a_move_posts_its_paths_target_and_reason(monkeypatch: pytest.MonkeyPatc
             {"paths": ["acme/shop/feedback_x.md", "acme/shop/reference_y.md"], "to": "", "reason": "global"},
         )
     ]
+
+
+@pytest.mark.parametrize(("app", "found"), [("ownpast", True), ("whaat", True), ("something-else", False)])
+def test_a_server_answering_under_either_name_counts_as_running(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, app: str, found: bool
+) -> None:
+    class Answer:
+        def __enter__(self) -> "Answer":
+            return self
+
+        def __exit__(self, *exc: object) -> None:
+            return None
+
+        def read(self) -> bytes:
+            return json.dumps({"app": app}).encode()
+
+    monkeypatch.setattr(cli.urllib.request, "urlopen", lambda url, timeout: Answer())
+
+    assert (cli._probe(Settings(shared_roots={}, identities={}, state_dir=tmp_path)) is not None) is found

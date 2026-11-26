@@ -4,7 +4,8 @@ from fastapi import APIRouter, HTTPException, Request, status
 from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 
 UI_PREFIX = "/ui"
-TOKEN_PLACEHOLDER = "%WHAAT_TOKEN%"
+# the token's placeholder in index.html; a UI built before 0.6 has the old one
+TOKEN_PLACEHOLDERS = ("%OWNPAST_TOKEN%", "%WHAAT_TOKEN%")
 ASSETS_DIR = "assets"
 NOT_BUILT = "the UI is not built; run `pnpm --dir ui build` in the whaat repo"
 
@@ -34,5 +35,7 @@ def get_ui_file(path: str, request: Request) -> Response:
         return FileResponse(candidate)
     if path.split("/", 1)[0] == ASSETS_DIR:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"no UI file {path!r}")
-    html = index.read_text(encoding="utf-8").replace(TOKEN_PLACEHOLDER, request.app.state.token)
+    html = index.read_text(encoding="utf-8")
+    for placeholder in TOKEN_PLACEHOLDERS:
+        html = html.replace(placeholder, request.app.state.token)
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})

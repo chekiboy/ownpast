@@ -36,14 +36,26 @@ def _settings_env() -> dict[str, str]:
     return {str(k): str(v) for k, v in env.items()} if isinstance(env, dict) else {}
 
 
+# each setting is OWNPAST_<name>; WHAAT_<name>, its name before 0.6, is still read until 1.0
+SETTING_PREFIXES = ("OWNPAST_", "WHAAT_")
+
+
 def lookup(name: str) -> str | None:
-    return os.environ.get(name) or _settings_env().get(name)
+    """A setting, as the server's config reads it: the process env before settings.json, the current name first."""
+    for prefix in SETTING_PREFIXES:
+        if value := os.environ.get(prefix + name):
+            return value
+    settings_env = _settings_env()
+    for prefix in SETTING_PREFIXES:
+        if value := settings_env.get(prefix + name):
+            return value
+    return None
 
 
 def base_url() -> str:
-    instance = lookup("WHAAT_INSTANCE") or LIVE_INSTANCE
-    port = lookup("WHAAT_PORT") or (DEFAULT_PORT if instance == LIVE_INSTANCE else OTHER_INSTANCE_PORT)
-    return f"http://{lookup('WHAAT_HOST') or DEFAULT_HOST}:{port}"
+    instance = lookup("INSTANCE") or LIVE_INSTANCE
+    port = lookup("PORT") or (DEFAULT_PORT if instance == LIVE_INSTANCE else OTHER_INSTANCE_PORT)
+    return f"http://{lookup('HOST') or DEFAULT_HOST}:{port}"
 
 
 def call(
@@ -51,7 +63,7 @@ def call(
 ) -> dict[str, object] | None:
     """POST payload (GET without one) with this identity's token; None when there is no token, no server or an error,
     so a hook that cannot ask says nothing rather than blocking the call."""
-    token = lookup("WHAAT_TOKEN")
+    token = lookup("TOKEN")
     if not token:
         return None
     data = None if payload is None else json.dumps(payload).encode("utf-8")

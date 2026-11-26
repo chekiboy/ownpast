@@ -101,7 +101,7 @@ def runs_recall(words):
         words = words[1:]
     if words and re.fullmatch(r"python3?(\.\d+)?", os.path.basename(words[0])):
         words = [w for w in words[1:] if not w.startswith("-")]
-    return bool(words) and os.path.basename(words[0]) == "whaat"
+    return bool(words) and os.path.basename(words[0]) in ("ownpast", "whaat")
 
 
 def expand(word, env):

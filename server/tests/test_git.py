@@ -55,7 +55,7 @@ def commit_a_note(folder: Path) -> None:
     GitCommitter().commit(folder, [note], "note")
 
 
-def test_a_commit_without_a_git_user_is_authored_by_whaat(no_git_user: Path) -> None:
+def test_a_commit_without_a_git_user_is_authored_by_ownpast(no_git_user: Path) -> None:
     folder = no_git_user
     committer = GitCommitter()
     note = folder / "memory/note.md"
@@ -65,7 +65,7 @@ def test_a_commit_without_a_git_user_is_authored_by_whaat(no_git_user: Path) -> 
     moved = committer.move(folder, [(note, folder / "memory/moved.md")], "move")
     reverted = committer.revert(folder, [moved], "memory")
 
-    assert (author(folder), len(reverted)) == ("whaat <whaat@localhost>", 1)
+    assert (author(folder), len(reverted)) == ("ownpast <ownpast@localhost>", 1)
 
 
 def test_a_configured_git_user_is_kept(no_git_user: Path) -> None:
@@ -82,7 +82,7 @@ def test_only_the_missing_part_of_a_git_user_is_filled_in(no_git_user: Path) -> 
 
     commit_a_note(no_git_user)
 
-    assert author(no_git_user) == "Ada <whaat@localhost>"
+    assert author(no_git_user) == "Ada <ownpast@localhost>"
 
 
 def test_an_author_git_can_work_out_itself_is_kept(
@@ -105,4 +105,4 @@ def test_a_committer_from_the_environment_does_not_hide_a_missing_author(
 
     commit_a_note(no_git_user)
 
-    assert author(no_git_user) == "whaat <whaat@localhost>"
+    assert author(no_git_user) == "ownpast <ownpast@localhost>"

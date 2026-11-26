@@ -2,7 +2,7 @@ import subprocess
 import threading
 from pathlib import Path
 
-FALLBACK_GIT_USER = (("user.name", "whaat"), ("user.email", "whaat@localhost"))
+FALLBACK_GIT_USER = (("user.name", "ownpast"), ("user.email", "ownpast@localhost"))
 _folder_locks: dict[Path, threading.Lock] = {}
 _folder_locks_guard = threading.Lock()
 

@@ -1,5 +1,7 @@
 import importlib.util
+import json
 import subprocess
+import sys
 from pathlib import Path
 from types import ModuleType
 
@@ -39,3 +41,52 @@ def test_the_hook_reads_a_drive_path_as_a_local_folder_only_on_windows(
     monkeypatch.setattr(module, "WINDOWS", windows)
 
     assert module._remote_path("x:/org/repo.git", str(tmp_path)) == expected
+
+
+@pytest.mark.parametrize(
+    ("environ", "in_settings", "token"),
+    [
+        ({}, {"WHAAT_TOKEN": "old"}, "old"),
+        ({}, {"WHAAT_TOKEN": "old", "OWNPAST_TOKEN": "new"}, "new"),
+        ({"WHAAT_TOKEN": "old", "OWNPAST_TOKEN": "new"}, {}, "new"),
+        ({"WHAAT_TOKEN": "old"}, {"OWNPAST_TOKEN": "new"}, "old"),
+    ],
+    ids=["old-in-settings", "new-beats-old-in-settings", "new-beats-old-in-env", "env-beats-settings"],
+)
+def test_the_hooks_read_a_setting_as_the_server_does(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, environ: dict[str, str], in_settings: dict[str, str], token: str
+) -> None:
+    module = hook()
+    (tmp_path / "settings.json").write_text(json.dumps({"env": in_settings}), encoding="utf-8")
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
+    for name in ("OWNPAST_TOKEN", "WHAAT_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in environ.items():
+        monkeypatch.setenv(name, value)
+
+    assert module.lookup("TOKEN") == token
+
+
+GUARD = HOOK.parent / "recall-guard"
+
+
+@pytest.mark.parametrize(
+    ("command", "runs"),
+    [
+        ("whaat memory open file=x.md", True),
+        ("ownpast memory open file=x.md", True),
+        ("/opt/plugin/scripts/whaat memory dump dir=acme", True),
+        ("/opt/plugin/scripts/ownpast memory dump dir=acme", True),
+        ("cat acme/x.md", False),
+    ],
+)
+def test_the_recall_guard_lets_the_cli_through_under_either_name(command: str, runs: bool) -> None:
+    sys.path.insert(0, str(HOOK.parent))
+    try:
+        module = ModuleType("recall_guard")
+        module.__file__ = str(GUARD)
+        exec(compile(GUARD.read_text(encoding="utf-8"), str(GUARD), "exec"), module.__dict__)
+    finally:
+        sys.path.remove(str(HOOK.parent))
+
+    assert module.runs_recall(command.split()) is runs

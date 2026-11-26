@@ -54,7 +54,7 @@ def main():
     started = whaat_hook.call("/api/v1/memory/recall/start", payload)
     if args[1] == "compact" and started is not None:
         return
-    if started is None and whaat_hook.lookup("WHAAT_TOKEN") and whaat_hook.ensure_server():
+    if started is None and whaat_hook.lookup("TOKEN") and whaat_hook.ensure_server():
         started = whaat_hook.call("/api/v1/memory/recall/start", payload)
     text = started and started.get("text")
     if args[1] == "compact" or not text:
@@ -71,7 +71,7 @@ def print_index_part(event, cwd, part, hooks):
     body = {"session": event.get("session_id") or "", "task": "session start: the index of this repo", "cwd": cwd,
             "key": whaat_hook.repo_key(cwd), "part": part}
     found = whaat_hook.call("/api/v1/memory/recall/index", body, refused={})
-    if found is None and whaat_hook.lookup("WHAAT_TOKEN") and whaat_hook.ensure_server():
+    if found is None and whaat_hook.lookup("TOKEN") and whaat_hook.ensure_server():
         found = whaat_hook.call("/api/v1/memory/recall/index", body, refused={})
     if not found or not found.get("text"):
         return

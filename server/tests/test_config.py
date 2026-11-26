@@ -1,9 +1,11 @@
+import json
 import os
 from pathlib import Path
 
 import pytest
 
 from whaat.config import (
+    SETTING_PREFIXES,
     IdentityConfigError,
     Settings,
     SharedReportsConfigError,
@@ -43,16 +45,19 @@ def test_a_separate_claude_config_dir_is_read_instead_of_the_home_one(
 @pytest.mark.parametrize(
     ("env", "expected"),
     [
-        ({}, ("live", 1111, "whaat.localhost", "whaat")),
-        ({"WHAAT_INSTANCE": "dev"}, ("dev", 1112, "dev.whaat.localhost", "whaat-dev")),
-        ({"WHAAT_INSTANCE": "dev", "WHAAT_PORT": "1111"}, ("dev", 1111, "dev.whaat.localhost", "whaat-dev")),
+        ({}, ("live", 1111, "ownpast.localhost", "ownpast")),
+        ({"OWNPAST_INSTANCE": "dev"}, ("dev", 1112, "dev.ownpast.localhost", "ownpast-dev")),
+        ({"OWNPAST_INSTANCE": "dev", "OWNPAST_PORT": "1111"}, ("dev", 1111, "dev.ownpast.localhost", "ownpast-dev")),
+        ({"WHAAT_INSTANCE": "dev", "WHAAT_PORT": "1111"}, ("dev", 1111, "dev.ownpast.localhost", "ownpast-dev")),
     ],
 )
 def test_an_instance_gets_its_own_port_name_and_state_dir_unless_overridden(
     env: dict[str, str], expected: tuple[str, int, str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    for name in ("WHAAT_INSTANCE", "WHAAT_PORT", "WHAAT_HOSTNAME", "WHAAT_STATE_DIR"):
-        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    for prefix in SETTING_PREFIXES:
+        for name in ("INSTANCE", "PORT", "HOSTNAME", "STATE_DIR"):
+            monkeypatch.delenv(prefix + name, raising=False)
     for name, value in env.items():
         monkeypatch.setenv(name, value)
 
@@ -190,3 +195,31 @@ def test_the_memory_repo_roots_are_split_with_the_system_s_path_separator(
     settings = load_settings(tmp_path / "no-settings.json")
 
     assert [root.as_posix() for root in settings.memory_repo_roots] == ["C:/repos", "D:/more"]
+
+
+@pytest.mark.parametrize(
+    ("environ", "in_settings", "port"),
+    [
+        ({}, {"WHAAT_PORT": "1201"}, 1201),
+        ({"WHAAT_PORT": "1201"}, {}, 1201),
+        ({}, {"WHAAT_PORT": "1201", "OWNPAST_PORT": "1202"}, 1202),
+        ({"WHAAT_PORT": "1201", "OWNPAST_PORT": "1202"}, {}, 1202),
+        ({"WHAAT_PORT": "1201"}, {"OWNPAST_PORT": "1202"}, 1201),
+    ],
+    ids=["old-in-settings", "old-in-env", "new-beats-old-in-settings", "new-beats-old-in-env", "env-beats-settings"],
+)
+def test_a_setting_under_its_old_name_is_read_and_the_env_still_comes_before_settings_json(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    environ: dict[str, str],
+    in_settings: dict[str, str],
+    port: int,
+) -> None:
+    for prefix in SETTING_PREFIXES:
+        monkeypatch.delenv(prefix + "PORT", raising=False)
+    for name, value in environ.items():
+        monkeypatch.setenv(name, value)
+    settings_file = tmp_path / "settings.json"
+    settings_file.write_text(json.dumps({"env": in_settings}), encoding="utf-8")
+
+    assert load_settings(settings_file).port == port

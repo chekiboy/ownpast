@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from whaat.config import Settings
+from whaat.config import SETTING_PREFIXES, Settings
 from whaat.platform.files import write_private
 
 CONNECTOR = Path(__file__).resolve().parents[3] / "connectors" / "claude_code"
@@ -58,21 +58,24 @@ def _env_of(data: dict[str, Any]) -> dict[str, Any]:
 
 def agent_env(token: str, settings: Settings) -> dict[str, str]:
     """What an agent needs to call this instance as its identity."""
-    return {"WHAAT_TOKEN": token, "WHAAT_INSTANCE": settings.instance, "WHAAT_PORT": str(settings.port)}
+    values = {"TOKEN": token, "INSTANCE": settings.instance, "PORT": str(settings.port)}
+    return {prefix + name: value for prefix in SETTING_PREFIXES for name, value in values.items()}
 
 
-PLUGIN_NAME = "whaat"
+# the connector's plugin name, then its name before 0.6: another checkout's connector under either would load twice
+PLUGIN_NAMES = ("ownpast", "whaat")
 
 
 def _is_whaat_plugin(folder: str) -> bool:
-    """A plugin folder whose manifest names it whaat: another checkout's connector, which would load beside this one."""
+    """A plugin folder whose manifest names it as ours: another checkout's connector, which would load beside this
+    one."""
     try:
         manifest = json.loads(
             (Path(folder).expanduser() / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8")
         )
     except (OSError, ValueError):
         return False
-    return isinstance(manifest, dict) and manifest.get("name") == PLUGIN_NAME
+    return isinstance(manifest, dict) and manifest.get("name") in PLUGIN_NAMES
 
 
 def with_connector(plugin_dirs: object) -> str:
@@ -115,7 +118,8 @@ class ClaudeMdUnusableError(RuntimeError):
         super().__init__(f"{claude_md} {why}: fix it first, whaat leaves it as it is")
 
 
-RULE_MARK = "whaat:memory-recall"
+# the recall rule names its skill; a rule written before 0.6 names it under the plugin's old name
+RULE_MARKS = ("ownpast:memory-recall", "whaat:memory-recall")
 
 
 def check_claude_md(claude_md: Path) -> None:
@@ -139,7 +143,7 @@ def add_recall_rule(claude_md: Path) -> None:
     old = target.read_text(encoding="utf-8") if target.exists() else ""
     text = old
     for block in re.findall(rf"{re.escape(RULE_BEGIN)}.*?{re.escape(RULE_END)}\n?", old, re.S):
-        if RULE_MARK in block:
+        if any(mark in block for mark in RULE_MARKS):
             text = text.replace(block, "", 1)
     rest = text.lstrip("\n")
     text = RECALL_RULE + ("\n" + rest if rest else "")

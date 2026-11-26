@@ -9,7 +9,7 @@ def test_health_needs_no_token(client: TestClient) -> None:
     response = client.get("/api/v1/health")
 
     assert response.status_code == 200
-    assert response.json()["app"] == "whaat"
+    assert response.json()["app"] == "ownpast"
 
 
 def test_reports_and_identities_need_the_token(client: TestClient) -> None:

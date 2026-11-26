@@ -32,12 +32,13 @@ def test_the_connector_joins_the_other_plugin_folders_once_and_last() -> None:
     assert with_connector(joined) == joined
 
 
-def test_another_checkouts_whaat_connector_is_replaced_and_other_plugins_stay(tmp_path: Path) -> None:
-    other_whaat, other_plugin = tmp_path / "old-whaat", tmp_path / "other"
-    write_manifest(other_whaat, "whaat")
+def test_another_checkouts_connector_under_either_name_is_replaced_and_other_plugins_stay(tmp_path: Path) -> None:
+    old_name, new_name, other_plugin = tmp_path / "old-whaat", tmp_path / "other-ownpast", tmp_path / "other"
+    write_manifest(old_name, "whaat")
+    write_manifest(new_name, "ownpast")
     write_manifest(other_plugin, "notes")
 
-    joined = with_connector(os.pathsep.join([str(other_whaat), str(other_plugin)]))
+    joined = with_connector(os.pathsep.join([str(old_name), str(new_name), str(other_plugin)]))
 
     assert joined.split(os.pathsep) == [str(other_plugin), str(CONNECTOR)]
 
@@ -95,7 +96,9 @@ def test_a_project_holds_the_identity_and_the_user_settings_the_plugin(connectin
     result = CliRunner().invoke(cli.app, ["connect", "agent"])
 
     assert result.exit_code == 0, result.output
-    assert set(json.loads(project_file.read_text())["env"]) == {"WHAAT_TOKEN", "WHAAT_INSTANCE", "WHAAT_PORT"}
+    env = json.loads(project_file.read_text())["env"]
+    assert set(env) == {prefix + name for prefix in ("OWNPAST_", "WHAAT_") for name in ("TOKEN", "INSTANCE", "PORT")}
+    assert env["OWNPAST_TOKEN"] == env["WHAAT_TOKEN"] and env["OWNPAST_PORT"] == env["WHAAT_PORT"]
     assert json.loads(user_file.read_text())["env"] == {"CLAUDE_CODE_PLUGIN_DIRS": str(CONNECTOR)}
     assert (user_file.parent / "CLAUDE.md").read_text() == RECALL_RULE
     assert "the-token" not in result.output
@@ -189,3 +192,15 @@ def test_a_read_only_claude_md_in_a_writable_folder_is_refused(tmp_path: Path) -
             check_claude_md(claude_md)
     finally:
         claude_md.chmod(0o644)
+
+
+@pytest.mark.parametrize("skill", ["whaat:memory-recall", "ownpast:memory-recall"])
+def test_a_rule_naming_the_skill_under_either_plugin_name_is_replaced_by_the_current_one(
+    tmp_path: Path, skill: str
+) -> None:
+    claude_md = tmp_path / "CLAUDE.md"
+    claude_md.write_text(f"<memory_handling>\nRecall through the {skill} skill.\n</memory_handling>\n\n# Mine\n")
+
+    add_recall_rule(claude_md)
+
+    assert claude_md.read_text() == RECALL_RULE + "\n# Mine\n"
