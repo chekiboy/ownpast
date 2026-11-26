@@ -12,6 +12,7 @@ from ownpast.config import (
     claude_settings_file,
     load_settings,
 )
+from ownpast.platform import paths
 
 
 @pytest.mark.parametrize(
@@ -64,6 +65,29 @@ def test_an_instance_gets_its_own_port_name_and_state_dir_unless_overridden(
     settings = load_settings(tmp_path / "no-settings.json")
 
     assert (settings.instance, settings.port, settings.hostname, settings.state_dir.name) == expected
+
+
+@pytest.mark.parametrize(
+    ("old_folder", "env", "hostname"),
+    [
+        (True, {}, "whaat.localhost"),
+        (False, {}, "ownpast.localhost"),
+        (True, {"OWNPAST_HOSTNAME": "mine.localhost"}, "mine.localhost"),
+    ],
+)
+def test_an_install_that_kept_its_whaat_state_folder_keeps_its_hostname_unless_one_is_set(
+    old_folder: bool, env: dict[str, str], hostname: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    for prefix in SETTING_PREFIXES:
+        for name in ("INSTANCE", "HOSTNAME", "STATE_DIR"):
+            monkeypatch.delenv(prefix + name, raising=False)
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    if old_folder:
+        (paths.state_dir().parent / "whaat").mkdir(parents=True)
+
+    assert load_settings(tmp_path / "no-settings.json").hostname == hostname
 
 
 @pytest.mark.parametrize(

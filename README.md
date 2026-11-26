@@ -191,7 +191,7 @@ Ownpast was called Whaat before 0.6, and an install from that time keeps working
 - The `whaat` command still works as a second name for `ownpast`.
 - Every `WHAAT_*` setting is still read when its `OWNPAST_*` name is not set, until 1.0. Rename them when it suits you.
 - An existing state folder named `whaat` (macOS `~/Library/Application Support/whaat`, Linux `~/.local/share/whaat`, also `whaat-<instance>`) stays in use. Only a new install starts in an `ownpast` folder.
-- `whaat.localhost` still reaches the server, and the app opened there keeps its language, panel widths and unsent curation drafts. At `ownpast.localhost` the browser keeps these apart, so choose the language once more there.
+- An install that keeps its `whaat` state folder also keeps opening at `whaat.localhost`, so the panel widths and unsent curation drafts the browser kept there stay. A new install opens at `ownpast.localhost`.
 - A `CLAUDE.md` that still names `whaat:memory-recall` keeps working: at session start the plugin tells the agent the new skill names, and `ownpast connect` rewrites the rule.
 
 A Claude Code session that was running during the update loaded the plugin under its old name: start it again.

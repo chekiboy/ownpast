@@ -4,13 +4,14 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ownpast.platform.paths import state_dir
+from ownpast.platform.paths import LEGACY_APP_NAME, state_dir
 
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 1111
 LIVE_INSTANCE = "live"
 OTHER_INSTANCE_PORT = 1112
 HOSTNAME_SUFFIX = "ownpast.localhost"
+LEGACY_HOSTNAME_SUFFIX = "whaat.localhost"
 # each setting is OWNPAST_<name>; WHAAT_<name>, its name before 0.6, is still read until 1.0
 SETTING_PREFIXES = ("OWNPAST_", "WHAAT_")
 DEFAULT_IDENTITY = "wHaat"
@@ -181,9 +182,11 @@ def load_settings(settings_file: Path | None = None) -> Settings:
     instance = setting("INSTANCE") or LIVE_INSTANCE
     live = instance == LIVE_INSTANCE
     custom_state_dir = setting("STATE_DIR")
-    instance_state_dir = (
-        Path(custom_state_dir).expanduser() if custom_state_dir else state_dir("" if live else f"-{instance}")
-    )
+    suffix = "" if live else f"-{instance}"
+    instance_state_dir = Path(custom_state_dir).expanduser() if custom_state_dir else state_dir(suffix)
+    # browser storage is per origin, so an install that kept its whaat state folder keeps its hostname too
+    kept_old_folder = not custom_state_dir and instance_state_dir.name == LEGACY_APP_NAME + suffix
+    hostname_suffix = LEGACY_HOSTNAME_SUFFIX if kept_old_folder else HOSTNAME_SUFFIX
     if live:
         live_identities = _live_identities(setting("LIVE_IDENTITIES"))
         if not live_identities and (archive := lookup("CLAUDE_PRIVATE_ARCHIVE")):
@@ -206,7 +209,7 @@ def load_settings(settings_file: Path | None = None) -> Settings:
         host=setting("HOST") or DEFAULT_HOST,
         port=int(setting("PORT") or (DEFAULT_PORT if live else OTHER_INSTANCE_PORT)),
         instance=instance,
-        hostname=setting("HOSTNAME") or (HOSTNAME_SUFFIX if live else f"{instance}.{HOSTNAME_SUFFIX}"),
+        hostname=setting("HOSTNAME") or (hostname_suffix if live else f"{instance}.{hostname_suffix}"),
         ui_dir=Path(custom_ui_dir).expanduser() if custom_ui_dir else REPO_UI_DIR,
         browser=setting("BROWSER") or lookup("CLAUDE_REPORT_BROWSER"),
         agent_token=setting("TOKEN"),
