@@ -1,0 +1,22 @@
+{
+  "name": "ownpast",
+  "version": "0.5.0",
+  "description": "Ownpast: not just an agent, an agent with a past. Installs the ownpast CLI with uv and runs it.",
+  "license": "BUSL-1.1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chekiboy/ownpast.git"
+  },
+  "bin": {
+    "ownpast": "ownpast.js"
+  },
+  "files": [
+    "ownpast.js"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

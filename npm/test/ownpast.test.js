@@ -1,0 +1,95 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const test = require("node:test");
+const { version } = require("../package.json");
+
+const SHIM = path.join(__dirname, "..", "ownpast.js");
+
+// A fake uv answers `tool list` from FAKE_INSTALLED, fails `tool install` with FAKE_INSTALL_STATUS and logs every call.
+const FAKE_UV = `#!/bin/sh
+echo "$*" >> "$FAKE_LOG"
+case "$1 $2" in
+  "tool list") if [ -n "$FAKE_INSTALLED" ]; then printf 'ownpast v%s\\n- ownpast\\n' "$FAKE_INSTALLED"; else echo "No tools installed" >&2; fi ;;
+  "tool install") echo "Installed 1 executable: ownpast"; exit "\${FAKE_INSTALL_STATUS:-0}" ;;
+  "tool dir") echo "$FAKE_TOOL_DIR" ;;
+esac
+`;
+
+const FAKE_OWNPAST = `#!/bin/sh
+echo "ownpast ran" >> "$FAKE_LOG"
+for arg in "$@"; do echo "arg: $arg"; done
+if [ -n "$FAKE_SIGNAL" ]; then kill -"$FAKE_SIGNAL" $$; fi
+exit "\${FAKE_OWNPAST_STATUS:-0}"
+`;
+
+function writeScript(file, text) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, text, { mode: 0o755 });
+}
+
+function shim(args, env, { withUv = true } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ownpast-npm-"));
+  if (withUv) writeScript(path.join(dir, "bin", "uv"), FAKE_UV);
+  writeScript(path.join(dir, "tools", "ownpast", "bin", "ownpast"), FAKE_OWNPAST);
+  const log = path.join(dir, "log");
+  fs.writeFileSync(log, "");
+  const result = spawnSync(process.execPath, [SHIM, ...args], {
+    encoding: "utf8",
+    env: { PATH: path.join(dir, "bin"), FAKE_LOG: log, FAKE_TOOL_DIR: path.join(dir, "tools"), ...env },
+  });
+  const calls = fs.readFileSync(log, "utf8").trim().split("\n");
+  fs.rmSync(dir, { recursive: true });
+  return { ...result, calls };
+}
+
+test("without uv it prints how to install uv and fails", () => {
+  const result = shim(["--help"], {}, { withUv: false });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /curl -LsSf https:\/\/astral\.sh\/uv\/install\.sh \| sh/);
+  assert.match(result.stderr, /irm https:\/\/astral\.sh\/uv\/install\.ps1 \| iex/);
+  assert.match(result.stderr, /run this command again\.\n$/);
+});
+
+test("installs its own version when ownpast is not installed, then runs it", () => {
+  const result = shim(["--help"], { FAKE_INSTALLED: "" });
+  assert.deepEqual(result.calls, ["tool list", `tool install ownpast==${version}`, "tool dir", "ownpast ran"]);
+  assert.equal(result.status, 0);
+});
+
+test("does not install again when its version is installed", () => {
+  const result = shim(["--help"], { FAKE_INSTALLED: version });
+  assert.deepEqual(result.calls, ["tool list", "tool dir", "ownpast ran"]);
+});
+
+test("installs its own version over another installed version", () => {
+  const result = shim(["--help"], { FAKE_INSTALLED: `${version}.1` });
+  assert.deepEqual(result.calls, ["tool list", `tool install ownpast==${version}`, "tool dir", "ownpast ran"]);
+});
+
+test("a failed install ends with uv's exit code and runs nothing", () => {
+  const result = shim(["--help"], { FAKE_INSTALLED: "", FAKE_INSTALL_STATUS: "2" });
+  assert.equal(result.status, 2);
+  assert.deepEqual(result.calls, ["tool list", `tool install ownpast==${version}`]);
+});
+
+test("uv's install output goes to stderr and its tool listing nowhere, so stdout holds only ownpast's", () => {
+  const result = shim([], { FAKE_INSTALLED: "" });
+  assert.equal(result.stdout, "");
+  assert.equal(result.stderr, "Installed 1 executable: ownpast\n");
+});
+
+test("passes the arguments as they are and ownpast's exit code back", () => {
+  const result = shim(["connect", "my project", '--name="x y"'], { FAKE_INSTALLED: version, FAKE_OWNPAST_STATUS: "7" });
+  assert.equal(result.stdout, 'arg: connect\narg: my project\narg: --name="x y"\n');
+  assert.equal(result.status, 7);
+});
+
+test("ownpast killed by a signal ends the shim with 128 plus the signal number", () => {
+  const result = shim([], { FAKE_INSTALLED: version, FAKE_SIGNAL: "TERM" });
+  assert.equal(result.status, 128 + os.constants.signals.SIGTERM);
+});
