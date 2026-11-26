@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.config import Settings
+from ownpast.main import create_app
 from tests.conftest import CLAUDE_TOKEN, TOKEN, write
-from whaat.config import Settings
-from whaat.main import create_app
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 CLAUDE = {"Authorization": f"Bearer {CLAUDE_TOKEN}"}
@@ -43,7 +43,7 @@ def row(n: int, file: str, action: str, target: str | None = None, applied: str 
 
 
 def waiting_session(client: TestClient, report_id: str) -> None:
-    """The curation session's `whaat wait curation --report` asks once, so the page hands its clicks over."""
+    """The curation session's `ownpast wait curation --report` asks once, so the page hands its clicks over."""
     body = {"kind": "curation", "work": report_id}
     assert client.post("/api/v1/handoff/next", json=body, headers=CLAUDE).json()["call"] is None
 

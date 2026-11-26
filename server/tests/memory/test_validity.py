@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.memory.validity import OUTCOMES_LOG, anchor_day, recall_outcomes, source_weight
 from tests.conftest import TOKEN, write
-from whaat.memory.validity import OUTCOMES_LOG, anchor_day, recall_outcomes, source_weight
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 TODAY = datetime.date.today()

@@ -223,7 +223,7 @@ export const restartServerMutation = (options?: Partial<Options<RestartServerDat
  * Stop Server
  *
  * Stop the server a moment after this answer, as Ctrl-C would; it starts again only from outside (the app or
- * `whaat serve`).
+ * `ownpast serve`).
  */
 export const stopServerMutation = (options?: Partial<Options<StopServerData>>): UseMutationOptions<unknown, DefaultError, Options<StopServerData>> => {
     const mutationOptions: UseMutationOptions<unknown, DefaultError, Options<StopServerData>> = {
@@ -756,7 +756,7 @@ export const migrationPlanGetOptions = (options: Options<MigrationPlanGetData>) 
  * Migration Plan Decide
  *
  * Save the user's choice from the page into the plan, then hand the import call to the identity's migration
- * session waiting through `whaat wait migration`; without one, the answer carries the call to paste.
+ * session waiting through `ownpast wait migration`; without one, the answer carries the call to paste.
  */
 export const migrationPlanDecideMutation = (options?: Partial<Options<MigrationPlanDecideData>>): UseMutationOptions<MigrationPlanDecideResponse, MigrationPlanDecideError, Options<MigrationPlanDecideData>> => {
     const mutationOptions: UseMutationOptions<MigrationPlanDecideResponse, MigrationPlanDecideError, Options<MigrationPlanDecideData>> = {

@@ -10,11 +10,11 @@ from fastapi.testclient import TestClient
 from mcp.client import Client
 from mcp.server.mcpserver.exceptions import ToolError
 
+from ownpast.config import Settings
+from ownpast.mcp_server import IDENTITY_FIRST, INSTRUCTIONS, INSTRUCTIONS_BUDGET, build
 from tests.conftest import TOKEN, write
 from tests.journal.samples import BLOCK
 from tests.journal.samples import REPORT as SESSION_REPORT
-from whaat.config import Settings
-from whaat.mcp_server import IDENTITY_FIRST, INSTRUCTIONS, INSTRUCTIONS_BUDGET, build
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 SESSION = "0123abcd"
@@ -103,7 +103,7 @@ def test_a_saved_memory_is_indexed_and_every_recall_open_returns_its_text_under_
     listing = index.content[0].text
     assert "## repo: acme/shop/\n- acme/shop/feedback_x.md — When x\n" in listing
     assert "Open a memory only through the memory_open tool" in listing
-    assert "whaat memory open" not in listing
+    assert "ownpast memory open" not in listing
     assert listing.endswith("That was the last part (1 of 1).\n")
     assert first.content[0].text.startswith("Memory: acme/shop/feedback_x.md")
     assert "Do x." in first.content[0].text
@@ -318,8 +318,8 @@ def test_a_curation_brief_over_mcp_tells_its_agent_to_read_the_dir_with_the_mcp_
 
     for brief in (judge.content[0].text, refuter.content[0].text):
         assert 'memory_dump(dir="acme/shop", purpose="curate"' in brief
-        assert "scripts/whaat" not in brief
-    assert "scripts/whaat memory dump dir=acme/shop" in cli.json()["text"]
+        assert "scripts/ownpast" not in brief
+    assert "scripts/ownpast memory dump dir=acme/shop" in cli.json()["text"]
 
 
 def test_the_token_alone_decides_whose_core_is_loaded(client: TestClient, settings: Settings, token: str) -> None:
@@ -415,21 +415,21 @@ def test_without_a_core_or_a_server_the_instructions_say_so_and_nothing_breaks(
     client: TestClient, settings: Settings, token: str
 ) -> None:
     def down(*_: Any) -> tuple[int, bytes]:
-        raise ToolError("whaat does not answer")
+        raise ToolError("ownpast does not answer")
 
     async def instructions(send: Any) -> str:
         async with Client(build(settings, token, ENV, send)) as mcp:
             return mcp.instructions or ""
 
     assert "(this identity keeps no personal core yet)" in anyio.run(instructions, direct(client))
-    assert "could not be read at connect: whaat does not answer" in anyio.run(instructions, down)
+    assert "could not be read at connect: ownpast does not answer" in anyio.run(instructions, down)
 
 
 def test_the_purposes_the_tools_take_are_the_ones_recall_knows() -> None:
     import typing
 
-    from whaat.mcp_server import DumpPurpose, Purpose
-    from whaat.memory.recall import DUMP_PURPOSES, PURPOSES
+    from ownpast.mcp_server import DumpPurpose, Purpose
+    from ownpast.memory.recall import DUMP_PURPOSES, PURPOSES
 
     assert set(typing.get_args(Purpose)) == set(PURPOSES) - {"load"}
     assert set(typing.get_args(DumpPurpose)) == set(DUMP_PURPOSES)

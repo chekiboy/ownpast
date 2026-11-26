@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import sys
 
-import whaat_hook
+import ownpast_hook
 
 CAP = 9500
 
@@ -35,7 +35,7 @@ def main():
         part, total = (int(n) for n in sys.argv[1].split("/"))
     except (IndexError, ValueError):
         return
-    core = whaat_hook.call("/api/v1/memory/recall/subagent-core")
+    core = ownpast_hook.call("/api/v1/memory/recall/subagent-core")
     text = core and core.get("text")
     if not text:
         return

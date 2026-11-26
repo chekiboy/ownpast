@@ -24,7 +24,7 @@ noted again.
 
 1. Collect this session's notes: the calls of this skill with `note` args. After a compaction they may be gone
    from the context: search the transcript (`<config dir>/projects/*/<session id>.jsonl`) for `Skill` tool calls
-   whose `skill` is `whaat:skill-proposals` and whose `args` start with `note `. Then check the whole session
+   whose `skill` is `ownpast:skill-proposals` and whose `args` start with `note `. Then check the whole session
    against the question above for a candidate no note caught. Leave out a candidate the user already decided on
    in this session.
 2. For each candidate left, propose, in the reply, a new skill or an addition to the skill that already covers

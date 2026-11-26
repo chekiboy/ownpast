@@ -1,6 +1,6 @@
 import pytest
 
-from whaat.platform import process
+from ownpast.platform import process
 
 
 @pytest.mark.parametrize(

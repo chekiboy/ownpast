@@ -3,7 +3,7 @@ import { getHealth, restartServer, stopServer } from "@/client";
 
 export type StopState = "idle" | "stopping" | "stopped" | "failed";
 
-/** Stop the server and say so once it no longer answers. It starts again only from outside: the app or `whaat serve`. */
+/** Stop the server and say so once it no longer answers. It starts again only from outside: the app or `ownpast serve`. */
 export function useStop(): { state: StopState; stop: () => Promise<void> } {
   const [state, setState] = useState<StopState>("idle");
   const stop = async () => {

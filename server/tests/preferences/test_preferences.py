@@ -2,9 +2,9 @@ import json
 
 from fastapi.testclient import TestClient
 
+from ownpast.config import Settings
+from ownpast.main import create_app
 from tests.conftest import CLAUDE_TOKEN, TOKEN
-from whaat.config import Settings
-from whaat.main import create_app
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 URL = "/api/v1/preferences"

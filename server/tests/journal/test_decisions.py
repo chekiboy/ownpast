@@ -10,10 +10,10 @@ import pytest
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
+from ownpast.cli import main as cli
+from ownpast.config import Settings
+from ownpast.reports.types.decisions import DecisionsBodyIn
 from tests.conftest import CLAUDE_TOKEN, TOKEN, write
-from whaat.cli import main as cli
-from whaat.config import Settings
-from whaat.reports.types.decisions import DecisionsBodyIn
 
 AUTH = {"Authorization": f"Bearer {CLAUDE_TOKEN}"}
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}

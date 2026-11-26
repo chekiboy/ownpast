@@ -143,7 +143,7 @@ export const restartServer = <ThrowOnError extends boolean = false>(options?: Op
  * Stop Server
  *
  * Stop the server a moment after this answer, as Ctrl-C would; it starts again only from outside (the app or
- * `whaat serve`).
+ * `ownpast serve`).
  */
 export const stopServer = <ThrowOnError extends boolean = false>(options?: Options<StopServerData, ThrowOnError>): RequestResult<StopServerResponses, unknown, ThrowOnError> => (options?.client ?? client).post<StopServerResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -517,7 +517,7 @@ export const migrationPlanGet = <ThrowOnError extends boolean = false>(options: 
  * Migration Plan Decide
  *
  * Save the user's choice from the page into the plan, then hand the import call to the identity's migration
- * session waiting through `whaat wait migration`; without one, the answer carries the call to paste.
+ * session waiting through `ownpast wait migration`; without one, the answer carries the call to paste.
  */
 export const migrationPlanDecide = <ThrowOnError extends boolean = false>(options: Options<MigrationPlanDecideData, ThrowOnError>): RequestResult<MigrationPlanDecideResponses, MigrationPlanDecideErrors, ThrowOnError> => (options.client ?? client).post<MigrationPlanDecideResponses, MigrationPlanDecideErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

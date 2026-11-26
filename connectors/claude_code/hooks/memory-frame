@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Hook companion of whaat:memory-recall: frames what a recall reads, so a memory arrives as the user's rule.
+"""Hook companion of ownpast:memory-recall: frames what a recall reads, so a memory arrives as the user's rule.
 
-    PostToolUse (Bash)     after a `whaat memory open` for a recall or load (which prints only one line) whaat puts
+    PostToolUse (Bash)     after a `ownpast memory open` for a recall or load (which prints only one line) ownpast puts
                            the memory itself into the context as a `Memory: <file>` note, once per agent: what this
                            agent's context already holds (an earlier put-in, or the main session's core since the last
                            compaction) is named, not repeated; force=1 repeats it. Curate, review and save reads stay in
                            the tool result as data. After an index answer it checks the parts against what this
                            agent itself read (a subagent shares its session) and adds a line when they differ
     UserPromptSubmit       one line: every message gets a memory-recall index before the reply; nothing
-                           in a session with no whaat token, where the plugin is loaded but not connected
+                           in a session with no ownpast token, where the plugin is loaded but not connected
 
 A tool result reaches the model as data; hook context arrives as a separate note from the harness. The note only names
 the memory; the rules for using one live in the skill. Only an `opened: <file> -> <path>` line or an index answer's
@@ -21,7 +21,7 @@ import json
 import re
 import sys
 
-import whaat_hook
+import ownpast_hook
 
 OPENED = re.compile(r"^opened: (\S+) -> (/.+\.md)$", re.M)
 PART = re.compile(r"^index ([0-9a-f]{12}) part (\d+)/(\d+)\b", re.M)
@@ -34,7 +34,7 @@ def index_notes(event, stdout):
     answers += [(m.group(1), None, int(m.group(2)), True) for m in UNCHANGED.finditer(stdout)]
     notes = []
     for digest, part, parts, unchanged in answers:
-        checked = whaat_hook.call(
+        checked = ownpast_hook.call(
             "/api/v1/memory/recall/seen",
             {
                 "session": event.get("session_id") or "",
@@ -52,12 +52,12 @@ def index_notes(event, stdout):
 
 def post_tool_use(event):
     # The acknowledgement lines decide, not the command text: a call through a variable or a loop names no
-    # `whaat memory open` at all.
+    # `ownpast memory open` at all.
     response = event.get("tool_response")
     stdout = response.get("stdout", "") if isinstance(response, dict) else str(response or "")
     notes = index_notes(event, stdout)
     opened = OPENED.findall(stdout)
-    framed = opened and whaat_hook.call(
+    framed = opened and ownpast_hook.call(
         "/api/v1/memory/recall/frame",
         {
             "session": event.get("session_id") or "",
@@ -73,7 +73,7 @@ def post_tool_use(event):
 
 
 def user_prompt_submit(event):
-    if not whaat_hook.lookup("TOKEN"):
+    if not ownpast_hook.lookup("TOKEN"):
         return None
     return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": (
         "Memory: before you reply, run memory-recall index task=\"<what this message asks for>\" and open each "

@@ -67,7 +67,7 @@ export type ConvertedFile = {
     /**
      * Changes
      *
-     * What was changed to bring it into whaat's form.
+     * What was changed to bring it into ownpast's form.
      */
     changes: Array<string>;
     /**
@@ -105,7 +105,7 @@ export type CreatedIdentity = {
     /**
      * Token
      *
-     * The identity's token. whaat checks requests against its hash and keeps the token itself in the state folder (owner-only), so it can later write it into the identity's agent config.
+     * The identity's token. ownpast checks requests against its hash and keeps the token itself in the state folder (owner-only), so it can later write it into the identity's agent config.
      */
     token: string;
     /**
@@ -353,7 +353,7 @@ export type CurationRow = {
     /**
      * Sent At
      *
-     * Set by whaat, never by the agent: when the apply call carrying this row was typed into the session (YYYY-MM-DD HH:MM); emptied when a revert of the row is sent.
+     * Set by ownpast, never by the agent: when the apply call carrying this row was typed into the session (YYYY-MM-DD HH:MM); emptied when a revert of the row is sent.
      */
     sent_at?: string | null;
     /**
@@ -509,7 +509,7 @@ export type DecisionRow = {
     /**
      * Choice
      *
-     * Set by whaat: the chosen option's value, or 'discuss' to talk it over first.
+     * Set by ownpast: the chosen option's value, or 'discuss' to talk it over first.
      */
     choice?: string | null;
     /**
@@ -527,7 +527,7 @@ export type DecisionRow = {
     /**
      * Note
      *
-     * Set by whaat: the user's note on the row.
+     * Set by ownpast: the user's note on the row.
      */
     note?: string | null;
     /**
@@ -595,7 +595,7 @@ export type DecisionsBody = {
     /**
      * Sent At
      *
-     * Set by whaat: when the user sent the answer.
+     * Set by ownpast: when the user sent the answer.
      */
     sent_at?: string | null;
     /**
@@ -1183,7 +1183,7 @@ export type Handed = {
     /**
      * Call
      *
-     * The call to run now, composed by whaat from the user's click; null: none yet.
+     * The call to run now, composed by ownpast from the user's click; null: none yet.
      */
     call: string | null;
 };
@@ -1321,7 +1321,7 @@ export type IdentityPreferences = {
     /**
      * Agents
      *
-     * An identity's own Claude Code config dir: a session of that identity starts claude with it, whaat's plugin and the identity's token.
+     * An identity's own Claude Code config dir: a session of that identity starts claude with it, ownpast's plugin and the identity's token.
      */
     agents?: {
         [key: string]: string;
@@ -1417,7 +1417,7 @@ export type JournalBlock = {
     /**
      * At
      *
-     * When whaat saved the block; null for an older block whose time zone is not known.
+     * When ownpast saved the block; null for an older block whose time zone is not known.
      */
     at: string | null;
     /**
@@ -1910,7 +1910,7 @@ export type MigrationGroup = {
     /**
      * Converted
      *
-     * Files of a loose group (Claude Code's own memory) brought into whaat's form on the way.
+     * Files of a loose group (Claude Code's own memory) brought into ownpast's form on the way.
      */
     converted: Array<ConvertedFile>;
     /**
@@ -1986,7 +1986,7 @@ export type MigrationImported = {
     /**
      * Core Defaults
      *
-     * whaat's default core files added because the core had none of that name.
+     * ownpast's default core files added because the core had none of that name.
      */
     core_defaults?: Array<string>;
     /**
@@ -2145,7 +2145,7 @@ export type MigrationPlanView = {
     /**
      * Instance
      *
-     * The whaat instance that holds it: live, dev or a trial.
+     * The ownpast instance that holds it: live, dev or a trial.
      */
     instance: string;
     /**
@@ -3338,7 +3338,7 @@ export type StartCall = {
     /**
      * Cli
      *
-     * The plugin's whaat CLI path, for the open commands of a core over the hooks.
+     * The plugin's ownpast CLI path, for the open commands of a core over the hooks.
      */
     cli: string;
     /**

@@ -4,9 +4,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.config import Settings
 from tests.conftest import CLAUDE_TOKEN, write
 from tests.journal.test_api import git, isolated_git  # noqa: F401
-from whaat.config import Settings
 
 AUTH = {"Authorization": f"Bearer {CLAUDE_TOKEN}"}
 FILE = "memory-curation/2026/11/2026-11-05_memory-curation.json"

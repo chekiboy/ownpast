@@ -7,11 +7,11 @@ from types import ModuleType
 
 import pytest
 
-HOOK = Path(__file__).resolve().parents[2] / "connectors" / "claude_code" / "hooks" / "whaat_hook.py"
+HOOK = Path(__file__).resolve().parents[2] / "connectors" / "claude_code" / "hooks" / "ownpast_hook.py"
 
 
 def hook() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("whaat_hook", HOOK)
+    spec = importlib.util.spec_from_file_location("ownpast_hook", HOOK)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -29,7 +29,7 @@ def test_the_hook_starts_the_server_through_uv_not_the_bash_launcher(monkeypatch
     monkeypatch.setattr(module.subprocess, "run", run)
 
     assert module.ensure_server() is True
-    assert ran == [["uv", "run", "--quiet", "--project", module.SERVER, "whaat", "ensure"]]
+    assert ran == [["uv", "run", "--quiet", "--project", module.SERVER, "ownpast", "ensure"]]
     assert (Path(module.SERVER) / "pyproject.toml").is_file()
 
 

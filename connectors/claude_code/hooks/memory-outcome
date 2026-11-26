@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """PostToolUse (Read) hook: a Read of a memory is logged, and a history, uncertain or stale memory is named.
 
-whaat logs the read in the identity's memory-reads.log and scores it from memory-validity.json; the note says to check
+ownpast logs the read in the identity's memory-reads.log and scores it from memory-validity.json; the note says to check
 the memory before acting on it, or never to act on a superseded one. Index files and personal memories are not logged.
 A Read of any file that is no `.md` costs no request.
 """
@@ -12,7 +12,7 @@ import json
 import os
 import sys
 
-import whaat_hook
+import ownpast_hook
 
 
 def main():
@@ -25,7 +25,7 @@ def main():
         return
     cwd = event.get("cwd") or os.getcwd()
     absolute = os.path.realpath(os.path.join(cwd, os.path.expanduser(path)))
-    found = whaat_hook.call("/api/v1/memory/outcome/read",
+    found = ownpast_hook.call("/api/v1/memory/outcome/read",
                             {"session": str(event.get("session_id", "")), "path": absolute})
     note = found and found.get("text")
     if note:

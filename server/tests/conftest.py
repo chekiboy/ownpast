@@ -4,8 +4,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from whaat.config import Settings
-from whaat.main import create_app
+from ownpast.config import Settings
+from ownpast.main import create_app
 
 TOKEN = "test-token"
 CLAUDE_TOKEN = "claude-test-token"

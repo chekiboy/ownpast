@@ -32,11 +32,11 @@ export const en = {
     buildFailedShort: "build failed",
     stop: "Stop the server",
     stopShort: "stop",
-    stopConfirm: "Stop the server? It starts again only from the Whaat app or with `whaat serve`.",
+    stopConfirm: "Stop the server? It starts again only from the Whaat app or with `ownpast serve`.",
     stopping: "stopping…",
     stopFailed: "stop failed",
     stopped: "The server has stopped.",
-    stoppedHint: "Start it again from the Whaat app or with `whaat serve`, then reload this page.",
+    stoppedHint: "Start it again from the Whaat app or with `ownpast serve`, then reload this page.",
     kindServer: "server",
     switchLanguage: "Switch the language to {{name}}",
   },
@@ -470,7 +470,7 @@ export const en = {
       "{{rows}}: a note goes with an option. Pick one (the note wins over it), choose Let's discuss it, or clear the note.",
     sendFailedUnknown: "the server did not say why",
     noReportHint:
-      "No report: the session ended without one, or is still running. In that session, /whaat:journal write-session-report writes it; a session that has ended can have it written from another session, from its transcript.",
+      "No report: the session ended without one, or is still running. In that session, /ownpast:journal write-session-report writes it; a session that has ended can have it written from another session, from its transcript.",
     sendFailed: "Could not send: {{error}}",
   },
   reports: {
@@ -533,7 +533,7 @@ export const en = {
   identities: {
     firstTitle: "No identity yet",
     firstNote:
-      "whaat keeps an agent's past per identity. Name the first one; it gets its own private folder and token.",
+      "ownpast keeps an agent's past per identity. Name the first one; it gets its own private folder and token.",
     openWith: "Opens with",
     openWithNote:
       "The app does not ask at the start: it opens with this identity. Switch any time with the name in the module bar or P.",
@@ -554,14 +554,14 @@ export const en = {
     create: "Create",
     created: "{{name}} created",
     tokenNote:
-      "This is the only time the token is shown here. whaat keeps it, so it can later write it into the identity's agent config; until then it goes into that agent's settings.json as WHAAT_TOKEN.",
+      "This is the only time the token is shown here. ownpast keeps it, so it can later write it into the identity's agent config; until then it goes into that agent's settings.json as WHAAT_TOKEN.",
     regenerate: "new token",
     issue: "token",
     regenerateConfirm:
       "Give {{name}} a new token? The old one stops working at once; an agent that uses it has to get the new one.",
     regenerated: "{{name}}: new token",
     regeneratedNote:
-      "The old token no longer works. This is the only time the new one is shown here; whaat keeps it, so it can later write it into the identity's agent config. Until then it replaces WHAAT_TOKEN in that agent's settings.json.",
+      "The old token no longer works. This is the only time the new one is shown here; ownpast keeps it, so it can later write it into the identity's agent config. Until then it replaces WHAAT_TOKEN in that agent's settings.json.",
     agentConfig: "Agent config",
     agentConfigPlaceholder: "Claude config folder (needed for curation and migration)",
     agentConfigFailed: "No such folder; the agent config was not saved.",
@@ -605,7 +605,7 @@ export const en = {
     conflicts: "Conflicts · stay as they are",
     notCarried: "Index lines not carried",
     needs: "Needs a decision",
-    changes: "Brought into whaat's form",
+    changes: "Brought into ownpast's form",
     files: "Files · {{n}}",
     inPlace: "Already in this identity's memory: nothing left to import",
     importedHere: "Imported with this plan",

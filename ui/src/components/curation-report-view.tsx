@@ -17,8 +17,8 @@ import "@/styles/curation.css";
 
 /* The curation report page: the memory map, the
    proposals as cards with their diagrams, the filter and selection toolbar, Send / Revert / Done handed to the
-   curation session that waits for this page (`whaat wait curation`), or shown to paste when none waits. Two things
-   are whaat's own: a row can be discarded, and the user's word per row is kept in the report's JSON instead of side
+   curation session that waits for this page (`ownpast wait curation`), or shown to paste when none waits. Two things
+   are ownpast's own: a row can be discarded, and the user's word per row is kept in the report's JSON instead of side
    files. */
 
 const RISKY = new Set(["delete", "merge", "move"]);
@@ -48,7 +48,7 @@ export function CurationReportView({
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const storageKey = `whaat-curation:${reportId}`;
+  const storageKey = `ownpast-curation:${reportId}`;
   const view = useQuery(curationPageOptions({ query: { report_id: reportId } }));
 
   const [draft, setDraft] = useState<Draft>(() => loadDraft(storageKey));
@@ -174,7 +174,7 @@ export function CurationReportView({
       return;
     }
     const risky = apply.filter((row) => row.actions.some((action) => RISKY.has(action))).length;
-    const call = `/whaat:memory-curation apply-rows report=${reportId} confirmed=report-page`;
+    const call = `/ownpast:memory-curation apply-rows report=${reportId} confirmed=report-page`;
     const note = (row: CurationRow) => draft.notes[row.n]?.trim() || null;
     const body = {
       report_id: reportId,
@@ -228,7 +228,7 @@ export function CurationReportView({
   };
 
   const askRevert = (row: CurationRow) => {
-    const call = `/whaat:memory-curation revert-applied-rows report=${reportId} rows=${row.n} confirmed=report-page`;
+    const call = `/ownpast:memory-curation revert-applied-rows report=${reportId} rows=${row.n} confirmed=report-page`;
     setModal(
       <ConfirmModal
         kicker={kicker}
@@ -314,7 +314,7 @@ export function CurationReportView({
       >
         <p>{t("curation.modal.doneText")}</p>
         {unsent > 0 && <p className="cur-warn">{t("curation.modal.doneUnsent", { count: unsent })}</p>}
-        <pre>/whaat:session-end steps=none confirmed=report-page</pre>
+        <pre>/ownpast:session-end steps=none confirmed=report-page</pre>
       </ConfirmModal>,
     );
   };

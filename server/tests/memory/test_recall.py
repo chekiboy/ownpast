@@ -5,8 +5,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.config import Settings
 from tests.conftest import TOKEN, write
-from whaat.config import Settings
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 
@@ -85,7 +85,7 @@ def test_index_lists_each_layer_with_its_prefix_and_logs_the_task(
 def test_a_long_index_comes_in_parts_and_counts_as_known_only_once_every_part_was_read(
     client: TestClient, settings: Settings, trial: dict[str, str], memory: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from whaat.memory import recall
+    from ownpast.memory import recall
 
     write(memory / "MEMORY.md", "".join(f"- feedback_g{n}.md — When g{n} happens\n" for n in range(6)))
     monkeypatch.setattr(recall, "PART_BUDGET", 80)
@@ -103,7 +103,7 @@ def test_a_long_index_comes_in_parts_and_counts_as_known_only_once_every_part_wa
     assert files == [f"feedback_g{n}.md" for n in range(6)] + ["personal:core/claude_self.md", "personal:user_x.md"]
     assert early["sections"] is not None
     assert first["text"].startswith(f"store {memory.resolve()}\nindex {digest} part 1/{parts} ")
-    assert "Open a memory only through: whaat memory open" in first["text"]
+    assert "Open a memory only through: ownpast memory open" in first["text"]
     assert first["footer"] == f"Part 1 of {parts}: run index again with part=2 for the next part.\n"
     assert skipped["footer"].startswith("Not complete yet: this session has not read part 2,")
     assert rest[-1]["footer"] == f"That was the last part ({parts} of {parts}).\n"
@@ -385,7 +385,7 @@ def test_a_linked_memory_shows_its_trust_only_where_it_is_weak(
 def test_an_index_answer_is_corrected_for_an_agent_that_did_not_read_the_parts_itself(
     client: TestClient, trial: dict[str, str], memory: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from whaat.memory import recall
+    from ownpast.memory import recall
 
     write(memory / "MEMORY.md", "".join(f"- feedback_g{n}.md — When g{n} happens\n" for n in range(6)))
     monkeypatch.setattr(recall, "PART_BUDGET", 80)

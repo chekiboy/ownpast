@@ -7,11 +7,11 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.config import Settings
+from ownpast.memory import service as service_module
+from ownpast.memory.validity import commit_times
 from tests.conftest import write
 from tests.memory.test_save import ADMIN, CONTENT, PATH, git, root, save
-from whaat.config import Settings
-from whaat.memory import service as service_module
-from whaat.memory.validity import commit_times
 
 OLD = "2026-01-05T10:00:00+00:00"
 OLD_DAY = OLD[:10]

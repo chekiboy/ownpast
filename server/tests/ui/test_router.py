@@ -4,17 +4,17 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.cli.main import report_url
+from ownpast.config import Settings
+from ownpast.main import create_app
+from ownpast.reports.store import report_key
 from tests.conftest import TOKEN, write
-from whaat.cli.main import report_url
-from whaat.config import Settings
-from whaat.main import create_app
-from whaat.reports.store import report_key
 
 
 @pytest.fixture
 def built(settings: Settings, tmp_path: Path) -> TestClient:
     dist = tmp_path / "dist"
-    write(dist / "index.html", '<meta name="whaat-token" content="%WHAAT_TOKEN%" /><div id="root"></div>')
+    write(dist / "index.html", '<meta name="ownpast-token" content="%WHAAT_TOKEN%" /><div id="root"></div>')
     write(dist / "assets/index-abc.js", "console.log(1)")
     write(tmp_path / "secret.txt", "outside")
     return TestClient(create_app(replace(settings, ui_dir=dist), TOKEN))

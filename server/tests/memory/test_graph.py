@@ -5,9 +5,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.config import Settings
+from ownpast.memory import brain, rings
 from tests.conftest import TOKEN, write
-from whaat.config import Settings
-from whaat.memory import brain, rings
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 

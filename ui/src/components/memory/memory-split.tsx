@@ -14,7 +14,7 @@ import "@/styles/memory.css";
 
 export type Placed = MemoryCard & { layer: string; dir: string };
 
-const WIDTH_KEY = "whaat-detail-width";
+const WIDTH_KEY = "ownpast-detail-width";
 const MIN_DETAIL = 320;
 const MIN_LIST = 380;
 

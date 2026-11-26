@@ -6,19 +6,19 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 
+from ownpast.config import Settings
+from ownpast.git import GitCommitter
+from ownpast.journal.schemas import SessionReport
+from ownpast.journal.service import JournalService
+from ownpast.journal.store import FileJournalStore
+from ownpast.reports.store import roots_from
 from tests.conftest import CLAUDE_TOKEN, TOKEN
 from tests.journal.samples import BLOCK, REPORT
 from tests.journal.test_api import git, isolated_git  # noqa: F401
-from whaat.config import Settings
-from whaat.git import GitCommitter
-from whaat.journal.schemas import SessionReport
-from whaat.journal.service import JournalService
-from whaat.journal.store import FileJournalStore
-from whaat.reports.store import roots_from
 
 AUTH = {"Authorization": f"Bearer {CLAUDE_TOKEN}"}
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
-FIRST = "session-reports/2026/10/2026-10-29_session-report_c08cba1f_whaat-journal.json"
+FIRST = "session-reports/2026/10/2026-10-29_session-report_c08cba1f_ownpast-journal.json"
 
 
 def save(client: TestClient, **report: object) -> dict[str, object]:
@@ -35,7 +35,7 @@ def stored(settings: Settings, rel: str = FIRST) -> Any:
 
 def test_the_report_is_stored_as_sent_and_comes_back_typed(client: TestClient, settings: Settings) -> None:
     saved = save(
-        client, session="c08cba1f", slug="whaat-journal", entry_date="2026-10-29", report=REPORT, tags=["whaat"]
+        client, session="c08cba1f", slug="ownpast-journal", entry_date="2026-10-29", report=REPORT, tags=["ownpast"]
     )
 
     body = stored(settings)["body"]
@@ -48,9 +48,9 @@ def test_the_report_is_stored_as_sent_and_comes_back_typed(client: TestClient, s
 
 
 def test_a_later_save_in_another_month_replaces_the_first_file(client: TestClient, settings: Settings) -> None:
-    final = {**REPORT, "topic": "Design patterns and the whaat journal, final"}
+    final = {**REPORT, "topic": "Design patterns and the ownpast journal, final"}
     first = save(
-        client, session="c08cba1f", slug="whaat-journal", entry_date="2026-10-29", report=REPORT, tags=["whaat"]
+        client, session="c08cba1f", slug="ownpast-journal", entry_date="2026-10-29", report=REPORT, tags=["ownpast"]
     )
     second = save(client, session="c08cba1f", slug="other", entry_date="2026-11-02", report=final, tags=["reports"])
 
@@ -60,7 +60,7 @@ def test_a_later_save_in_another_month_replaces_the_first_file(client: TestClien
     )
     assert files == [FIRST]
     assert stored(settings)["body"]["topic"] == final["topic"]
-    assert stored(settings)["envelope"]["tags"] == ["whaat", "reports"]
+    assert stored(settings)["envelope"]["tags"] == ["ownpast", "reports"]
     assert stored(settings)["envelope"]["created_date"] == "2026-10-29"
     assert (first["replaced"], second["replaced"]) == (False, True)
 
@@ -70,7 +70,7 @@ def test_created_at_stays_the_first_save(settings: Settings) -> None:
         [datetime(2026, 10, 29, 14, 5, tzinfo=timezone(timedelta(hours=1))), datetime(2026, 10, 29, 15, 0, tzinfo=UTC)]
     )
     service = JournalService(FileJournalStore(), lambda _: roots_from(settings), GitCommitter(), lambda: next(times))
-    payload = {"session": "c08cba1f", "slug": "whaat-journal", "report": REPORT}
+    payload = {"session": "c08cba1f", "slug": "ownpast-journal", "report": REPORT}
 
     service.save_session_report(SessionReport.model_validate(payload), "claude")
     service.save_session_report(SessionReport.model_validate(payload), "claude")
@@ -86,7 +86,7 @@ def test_a_git_folder_gets_a_commit_of_the_report(
     folder: Path = settings.identities["claude"]
     git(folder, "init", "--quiet")
 
-    saved = save(client, session="c08cba1f", slug="whaat-journal", entry_date="2026-10-29", report=REPORT)
+    saved = save(client, session="c08cba1f", slug="ownpast-journal", entry_date="2026-10-29", report=REPORT)
 
     assert git(folder, "log", "-1", "--format=%s") == "journal: session c08cba1f report\n"
     assert saved["commit"] == git(folder, "rev-parse", "HEAD").strip()

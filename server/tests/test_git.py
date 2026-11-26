@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from whaat.git import GitCommitter
+from ownpast.git import GitCommitter
 
 
 def test_committers_sharing_a_folder_commit_every_file_when_they_run_at_once(tmp_path: Path) -> None:

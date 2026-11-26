@@ -1,5 +1,5 @@
 [project]
-name = "whaat"
+name = "ownpast"
 version = "0.5.0"
 description = "Whaat?! Not just an agent. An agent with a past."
 readme = "README.md"
@@ -17,7 +17,9 @@ dependencies = [
 ]
 
 [project.scripts]
-whaat = "whaat:main"
+ownpast = "ownpast:main"
+# the command's name before 0.6, kept until 1.0
+whaat = "ownpast:main"
 
 [build-system]
 requires = ["uv_build>=0.11.3,<0.12.0"]

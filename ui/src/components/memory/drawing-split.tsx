@@ -22,7 +22,7 @@ export function DrawingSplit({
     resetWidth,
     detail: width,
   } = useDetailWidth(host, {
-    key: "whaat-drawing-detail-width",
+    key: "ownpast-drawing-detail-width",
     share: 35,
   });
   const open = detail != null;

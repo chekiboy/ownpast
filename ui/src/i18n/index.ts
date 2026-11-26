@@ -6,7 +6,7 @@ import { hu } from "./hu";
 
 export const LANGUAGES = ["en", "hu"] as const;
 export type Language = (typeof LANGUAGES)[number];
-const KEY = "whaat-lang";
+const KEY = "ownpast-lang";
 
 declare module "i18next" {
   interface CustomTypeOptions {

@@ -278,20 +278,20 @@ function BrainView({
   const [spin, setSpin] = useState(true);
   useEffect(() => {
     const listen = (ev: MessageEvent) => {
-      if (ev.source !== frame.current?.contentWindow || !ev.data?.whaat) return;
-      if (ev.data.whaat === "ready") setReady(ev.data as BrainReady);
-      if (ev.data.whaat === "select") pick.current(ev.data.id ?? null);
+      if (ev.source !== frame.current?.contentWindow || !ev.data?.ownpast) return;
+      if (ev.data.ownpast === "ready") setReady(ev.data as BrainReady);
+      if (ev.data.ownpast === "select") pick.current(ev.data.id ?? null);
     };
     window.addEventListener("message", listen);
     return () => window.removeEventListener("message", listen);
   }, [frame]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: post reads the frame ref, which never changes
   useEffect(() => {
-    if (ready) post({ whaat: "filter", hiddenTypes: [...hidden], query });
+    if (ready) post({ ownpast: "filter", hiddenTypes: [...hidden], query });
   }, [ready, hidden, query]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: post reads the frame ref, which never changes
   useEffect(() => {
-    if (ready) post({ whaat: "select", id: selected });
+    if (ready) post({ ownpast: "select", id: selected });
   }, [ready, selected]);
   const choose = onSelect;
   const types = ready ? Object.entries(ready.types).filter(([key]) => ready.counts[key]) : [];
@@ -365,7 +365,7 @@ function BrainView({
               className={`dv-btn${spin ? " on" : ""}`}
               onClick={() => {
                 setSpin(!spin);
-                post({ whaat: "spin", on: !spin });
+                post({ ownpast: "spin", on: !spin });
               }}
             >
               {t("memory.page.spin")}
@@ -533,20 +533,20 @@ function RingsView({
   const [when, setWhen] = useState<string | null>(null);
   useEffect(() => {
     const listen = (ev: MessageEvent) => {
-      if (ev.source !== frame.current?.contentWindow || !ev.data?.whaat) return;
-      if (ev.data.whaat === "ready") setReady(ev.data as RingsReady);
-      if (ev.data.whaat === "select") pick.current(ev.data.id ?? null);
+      if (ev.source !== frame.current?.contentWindow || !ev.data?.ownpast) return;
+      if (ev.data.ownpast === "ready") setReady(ev.data as RingsReady);
+      if (ev.data.ownpast === "select") pick.current(ev.data.id ?? null);
     };
     window.addEventListener("message", listen);
     return () => window.removeEventListener("message", listen);
   }, [frame]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: post reads the frame ref, which never changes
   useEffect(() => {
-    if (ready) post({ whaat: "filter", hiddenLevels: [...hidden], when });
+    if (ready) post({ ownpast: "filter", hiddenLevels: [...hidden], when });
   }, [ready, hidden, when]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: post reads the frame ref, which never changes
   useEffect(() => {
-    if (ready) post({ whaat: "select", id: selected });
+    if (ready) post({ ownpast: "select", id: selected });
   }, [ready, selected]);
   const choose = onSelect;
   if (failed) return <p className="font-mono text-destructive">{t("memory.page.ringsError", { error: failed })}</p>;
@@ -597,7 +597,7 @@ function RingsView({
               {when ? t("memory.page.ringsWhen", { when }) : ""}
             </span>
             <span className="grow" />
-            <button type="button" className="dv-btn" onClick={() => post({ whaat: "open", all: true })}>
+            <button type="button" className="dv-btn" onClick={() => post({ ownpast: "open", all: true })}>
               {t("memory.page.openAll")}
             </button>
             <button
@@ -605,7 +605,7 @@ function RingsView({
               className="dv-btn"
               onClick={() => {
                 setWhen(null);
-                post({ whaat: "open", all: false });
+                post({ ownpast: "open", all: false });
               }}
             >
               {t("memory.page.closeAll")}

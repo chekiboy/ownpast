@@ -22,7 +22,7 @@ BLOCK = {
 }
 
 REPORT = {
-    "topic": "Design patterns, then the whaat journal",
+    "topic": "Design patterns, then the ownpast journal",
     "outcome": {"status": "done", "line": "The summary and both saves are done.", "summary": "A summary exists."},
     "repo": None,
     "branch": None,

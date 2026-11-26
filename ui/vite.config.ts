@@ -11,7 +11,7 @@ const SERVER = process.env.WHAAT_SERVER ?? "http://127.0.0.1:1111";
 
 /** The server knows where its state folder is on this system; asking it keeps the rule in one place. */
 function stateDir(): string {
-  return execFileSync("uv", ["run", "--quiet", "whaat", "state-dir"], {
+  return execFileSync("uv", ["run", "--quiet", "ownpast", "state-dir"], {
     cwd: resolve(import.meta.dirname, "../server"),
     encoding: "utf8",
   }).trim();
@@ -32,7 +32,7 @@ const TOKEN_PLACEHOLDER = "%WHAAT_TOKEN%";
 // behind any state dir; the dev server fills it from the token file itself.
 function devToken(): Plugin {
   return {
-    name: "whaat-dev-token",
+    name: "ownpast-dev-token",
     apply: "serve",
     transformIndexHtml: (html) => html.replace(TOKEN_PLACEHOLDER, serverToken()),
   };

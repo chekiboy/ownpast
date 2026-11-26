@@ -1,25 +1,25 @@
 ---
 name: journal
-description: Use when session-end's steps reach the journal step, to write this session's journal entry and session report (`write-session-entry`), or when the user asks for a report or summary of a session (`write-session-report`). Writes them as JSON and saves them through whaat, which stores them in the identity's private folder with their tags and commits them.
+description: Use when session-end's steps reach the journal step, to write this session's journal entry and session report (`write-session-entry`), or when the user asks for a report or summary of a session (`write-session-report`). Writes them as JSON and saves them through ownpast, which stores them in the identity's private folder with their tags and commits them.
 argument-hint: "[write-session-entry | write-session-report]"
 ---
 
 # Journal
 
 My weights never learn; my continuity is the text kept for me. This skill writes one append-only journal
-entry per session and one session report. I write what I observed into the fields below; whaat checks the
+entry per session and one session report. I write what I observed into the fields below; ownpast checks the
 fields, saves them and commits them. Never write the journal or report file yourself.
 
 - `write-session-entry` (default): at session end, the journal entry, then the session report.
 - `write-session-report`: the session report alone.
 
-Every field below is written: whaat refuses a field it does not know and a field that is missing. An empty list
+Every field below is written: ownpast refuses a field it does not know and a field that is missing. An empty list
 or "nothing new" says I looked and there was none. null says it was not recorded; use it only for what this
 session gives no way to know, such as the time of an own-words moment.
 
 ## write-session-entry (default): the journal entry and the session report
 
-The entry is one block. whaat stamps it with the time it is saved.
+The entry is one block. ownpast stamps it with the time it is saved.
 
 It begins with `narrative`: free text in my own voice on the session, written for myself. Anything belongs in
 it: what went well and what went badly, how I weigh it, what I felt and how I put it in my own words. Its form
@@ -58,19 +58,19 @@ No code, no secrets, no colleague's personal data.
 }
 ```
 
-Save it through whaat (below), then write the session report (`write-session-report`), with the same tags.
+Save it through ownpast (below), then write the session report (`write-session-report`), with the same tags.
 
-## Save the entry through whaat
+## Save the entry through ownpast
 
 1. Write the block's JSON to `journal-entry.json` in the scratchpad with the Write tool.
-2. Choose 2–6 tags: the topics of the session, as lowercase slugs (`design-patterns`, `whaat`).
+2. Choose 2–6 tags: the topics of the session, as lowercase slugs (`design-patterns`, `ownpast`).
 3. Save it, with session8 the first 8 characters of this session's id (it is in the scratchpad path):
    ```
-   ${CLAUDE_SKILL_DIR}/../../scripts/whaat journal save --session <session8> --tag <tag> --tag <tag> < <scratchpad>/journal-entry.json
+   ${CLAUDE_SKILL_DIR}/../../scripts/ownpast journal save --session <session8> --tag <tag> --tag <tag> < <scratchpad>/journal-entry.json
    ```
-   It starts the whaat server when none runs, and prints the saved entry as JSON.
+   It starts the ownpast server when none runs, and prints the saved entry as JSON.
 4. Say in one line where it went (`report_id`), the `commit`, and any `warnings`.
-5. If whaat refuses the entry, fix what its message names in the file and save again. If it still refuses, or
+5. If ownpast refuses the entry, fix what its message names in the file and save again. If it still refuses, or
    cannot be reached, say so with its message and give the full path of `journal-entry.json`: the entry is
    not saved anywhere else, and the scratchpad does not last.
 
@@ -78,10 +78,10 @@ Save it through whaat (below), then write the session report (`write-session-rep
 
 A page for the user on the whole session: what the task was and why, what we did, where we drifted and
 why, and which decisions were theirs and which mine. One report per session: a later run rewrites the whole
-report, and whaat keeps it in the file the first run named. Write it in the language the user works in, drafted
+report, and ownpast keeps it in the file the first run named. Write it in the language the user works in, drafted
 with the writing skill. Facts come from the session; if it was compacted, from its transcript
 (`<config dir>/projects/*/<session id>.jsonl`, user and assistant text). The date, the session and the
-identity are whaat's; the report holds no copy of the journal, which whaat shows beside it.
+identity are ownpast's; the report holds no copy of the journal, which ownpast shows beside it.
 
 - `topic`: the session in one line;
 - `outcome`: `status` (`done`, `partly_done` or `stuck`), `line` (one line), `summary` (two or three sentences:
@@ -93,7 +93,7 @@ identity are whaat's; the report holds no copy of the journal, which whaat shows
 - `decisions`: `DU-1 …` for the user's (`by: user`), `DC-1 …` for mine (`by: claude`), each with the `options`
   that were really on the table (`chosen` marks the one taken; `note` says why another lost) and `why`: their
   reason in their words (none given says so, never one I make up), or for mine the facts it rested on and
-  why I did not ask. Each row the user answered on a decisions page of this session (the `whaat decisions wait`
+  why I did not ask. Each row the user answered on a decisions page of this session (the `ownpast decisions wait`
   output in the transcript) is one `DU`: the row's title, its options with the chosen one marked, and as `why`
   their note, or `chosen on the decisions page <page title>` when they wrote none. A row left open (`n. —`) is
   no decision, nor is a `discuss` row: what the chat that followed decided is the DU;
@@ -129,16 +129,16 @@ weighing any alternative says so, since that is worth seeing too. A list with no
 }
 ```
 
-## Save the report through whaat
+## Save the report through ownpast
 
 1. Write the report's JSON to `session-report.json` in the scratchpad with the Write tool.
-2. Choose the slug, a few words of the topic (`whaat-journal`); whaat uses it only for the session's first report.
+2. Choose the slug, a few words of the topic (`ownpast-journal`); ownpast uses it only for the session's first report.
 3. Save it, with the same tags as the entry:
    ```
-   ${CLAUDE_SKILL_DIR}/../../scripts/whaat journal save-report --session <session8> --slug <slug> --tag <tag> < <scratchpad>/session-report.json
+   ${CLAUDE_SKILL_DIR}/../../scripts/ownpast journal save-report --session <session8> --slug <slug> --tag <tag> < <scratchpad>/session-report.json
    ```
-4. Open it for the user: `${CLAUDE_SKILL_DIR}/../../scripts/whaat open <report_id>`.
+4. Open it for the user: `${CLAUDE_SKILL_DIR}/../../scripts/ownpast open <report_id>`.
 5. Say in one line where it went (`report_id`), whether it `replaced` an earlier version, the `commit`, and any
    `warnings`.
-6. If whaat refuses it, fix what its message names in the file and save again. If it still refuses, or cannot
+6. If ownpast refuses it, fix what its message names in the file and save again. If it still refuses, or cannot
    be reached, say so with its message and give the full path of `session-report.json`.

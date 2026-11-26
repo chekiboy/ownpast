@@ -12,7 +12,7 @@ type RowAnswer = { choice?: string; note?: string };
 type Tile = "q" | "du" | "df" | "all";
 type Kind = Exclude<Tile, "all">;
 
-/** The option whaat adds to every row: talk it over before anything is decided. */
+/** The option ownpast adds to every row: talk it over before anything is decided. */
 const DISCUSS = "discuss";
 
 /** A row's state: open (a row put to discussion too), decided as recommended (a row with no recommendation counts

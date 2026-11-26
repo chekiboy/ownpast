@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from whaat.platform import system
+from ownpast.platform import system
 
 
 @pytest.mark.parametrize(

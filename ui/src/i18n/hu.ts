@@ -35,11 +35,11 @@ export const hu = {
     buildFailedShort: "a build nem sikerült",
     stop: "A szerver leállítása",
     stopShort: "leállítás",
-    stopConfirm: "Leállítod a szervert? Újra csak a Whaat appból vagy a `whaat serve` paranccsal indul.",
+    stopConfirm: "Leállítod a szervert? Újra csak a Whaat appból vagy a `ownpast serve` paranccsal indul.",
     stopping: "leáll…",
     stopFailed: "a leállítás nem sikerült",
     stopped: "A szerver leállt.",
-    stoppedHint: "Indítsd újra a Whaat appból vagy a `whaat serve` paranccsal, aztán töltsd újra az oldalt.",
+    stoppedHint: "Indítsd újra a Whaat appból vagy a `ownpast serve` paranccsal, aztán töltsd újra az oldalt.",
     kindServer: "szerver",
     switchLanguage: "Nyelv váltása: {{name}}",
   },
@@ -474,7 +474,7 @@ export const hu = {
       "{{rows}}: a megjegyzés egy opcióhoz tartozik. Válassz egyet (a megjegyzés felülírja), válaszd a Beszéljük meg-et, vagy töröld a megjegyzést.",
     sendFailedUnknown: "a szerver nem mondta meg, miért",
     noReportHint:
-      "Nincs riport: a session riport nélkül ért véget, vagy még fut. Abban a sessionben a /whaat:journal write-session-report megírja; egy véget ért session riportját egy másik session is megírhatja a transcriptjéből.",
+      "Nincs riport: a session riport nélkül ért véget, vagy még fut. Abban a sessionben a /ownpast:journal write-session-report megírja; egy véget ért session riportját egy másik session is megírhatja a transcriptjéből.",
     sendFailed: "Nem sikerült elküldeni: {{error}}",
   },
   reports: {
@@ -537,7 +537,7 @@ export const hu = {
   identities: {
     firstTitle: "Még nincs identitás",
     firstNote:
-      "A whaat identitásonként őrzi egy ügynök múltját. Nevezd el az elsőt; saját privát mappát és tokent kap.",
+      "A ownpast identitásonként őrzi egy ügynök múltját. Nevezd el az elsőt; saját privát mappát és tokent kap.",
     openWith: "Indításkor megnyílik",
     openWithNote:
       "Az app induláskor nem kérdez: ezzel az identitással nyílik meg. Váltani bármikor lehet a modul-sáv fejlécében lévő névvel vagy a P billentyűvel.",
@@ -558,14 +558,14 @@ export const hu = {
     create: "Létrehozás",
     created: "{{name}} létrejött",
     tokenNote:
-      "A token itt csak most látszik. A whaat megőrzi, hogy később maga írja be az identitás ügynökének konfigjába; addig az ügynök settings.json-jába kerül, WHAAT_TOKEN néven.",
+      "A token itt csak most látszik. A ownpast megőrzi, hogy később maga írja be az identitás ügynökének konfigjába; addig az ügynök settings.json-jába kerül, WHAAT_TOKEN néven.",
     regenerate: "új token",
     issue: "token",
     regenerateConfirm:
       "Új tokent adsz ennek: {{name}}? A régi azonnal megszűnik; az ügynöknek, amelyik használja, az újat kell megkapnia.",
     regenerated: "{{name}}: új token",
     regeneratedNote:
-      "A régi token már nem működik. Az új csak most látszik itt; a whaat megőrzi, hogy később maga írja be az identitás ügynökének konfigjába. Addig ez lép a WHAAT_TOKEN helyére az ügynök settings.json-jában.",
+      "A régi token már nem működik. Az új csak most látszik itt; a ownpast megőrzi, hogy később maga írja be az identitás ügynökének konfigjába. Addig ez lép a WHAAT_TOKEN helyére az ügynök settings.json-jában.",
     agentConfig: "Agent-config",
     agentConfigPlaceholder: "Claude-config mappa (a kuráláshoz és a migrációhoz kell)",
     agentConfigFailed: "Nincs ilyen mappa; az agent-config nem mentődött.",
@@ -615,7 +615,7 @@ export const hu = {
     conflicts: "Ütközések · maradnak, ahogy vannak",
     notCarried: "Át nem vitt indexsorok",
     needs: "Döntésre vár",
-    changes: "A whaat formájára hozva",
+    changes: "A ownpast formájára hozva",
     files: "Fájlok · {{n}}",
     inPlace: "Már bent van az identitás memóriájában: nincs mit importálni",
     importedHere: "Ezzel a tervvel importálva",

@@ -7,7 +7,7 @@ import pytest
 import typer
 from typer.testing import CliRunner
 
-from whaat.agent import (
+from ownpast.agent import (
     CONNECTOR,
     RECALL_RULE,
     ClaudeMdUnusableError,
@@ -17,12 +17,12 @@ from whaat.agent import (
     launch_for,
     with_connector,
 )
-from whaat.cli import main as cli
-from whaat.cli.main import _connect_token, claude_settings_file
-from whaat.config import Settings
-from whaat.git import GitCommitter
-from whaat.identities.registry import IdentityRegistry
-from whaat.security import load_or_create_token
+from ownpast.cli import main as cli
+from ownpast.cli.main import _connect_token, claude_settings_file
+from ownpast.config import Settings
+from ownpast.git import GitCommitter
+from ownpast.identities.registry import IdentityRegistry
+from ownpast.security import load_or_create_token
 
 
 def test_the_connector_joins_the_other_plugin_folders_once_and_last() -> None:
@@ -141,7 +141,7 @@ def test_a_users_own_memory_handling_block_stays(tmp_path: Path) -> None:
 
     text = claude_md.read_text()
     assert text.startswith(RECALL_RULE)
-    assert text.count("whaat:memory-recall") == 1
+    assert text.count("ownpast:memory-recall") == 1
     assert "My own rule: never store secrets." in text
 
 

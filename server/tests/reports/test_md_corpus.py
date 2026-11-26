@@ -3,10 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from whaat.config import Settings
-from whaat.reports.schemas import ReportBody
-from whaat.reports.service import ReportService
-from whaat.reports.store import FileReportStore, roots_from
+from ownpast.config import Settings
+from ownpast.reports.schemas import ReportBody
+from ownpast.reports.service import ReportService
+from ownpast.reports.store import FileReportStore, roots_from
 
 CORPUS = os.environ.get("WHAAT_MD_CORPUS")
 

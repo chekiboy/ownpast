@@ -1,7 +1,7 @@
 {
-  "name": "whaat",
+  "name": "ownpast",
   "version": "0.5.0",
-  "description": "Whaat?! connector for Claude Code: the agent writes, whaat saves.",
+  "description": "Whaat?! connector for Claude Code: the agent writes, ownpast saves.",
   "author": {
     "name": "robert.kovacs"
   }

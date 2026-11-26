@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from whaat.platform import paths
+from ownpast.platform import paths
 
 
 def test_the_state_dir_is_where_the_system_keeps_app_data(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -36,7 +36,7 @@ def test_the_state_dir_is_where_the_system_keeps_app_data(monkeypatch: pytest.Mo
 
 
 def test_a_new_state_dir_is_the_owner_s_only_and_an_existing_one_is_left_as_it_is(tmp_path: Path) -> None:
-    new, existing = tmp_path / "a" / "whaat", tmp_path / "old"
+    new, existing = tmp_path / "a" / "ownpast", tmp_path / "old"
     existing.mkdir(mode=0o755)
     existing.chmod(0o755)
 

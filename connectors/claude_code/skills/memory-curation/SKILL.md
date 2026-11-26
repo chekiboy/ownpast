@@ -1,6 +1,6 @@
 ---
 name: memory-curation
-description: Use when the shared memory store needs reviewing or cleaning up — the user asking to tidy, deduplicate or prune memories, a recalled memory that proved wrong or stale, two memories found saying the same thing, or an index grown so long that triggers stop being read. Not for saving a single new learning (memory). Writes the report through whaat, into this identity's private folder.
+description: Use when the shared memory store needs reviewing or cleaning up — the user asking to tidy, deduplicate or prune memories, a recalled memory that proved wrong or stale, two memories found saying the same thing, or an index grown so long that triggers stop being read. Not for saving a single new learning (memory). Writes the report through ownpast, into this identity's private folder.
 model: opus
 effort: high
 argument-hint: "[report | apply-rows report=<report_id> | revert-applied-rows report=<report_id> rows=<n,…>] [confirmed=report-page]"
@@ -21,11 +21,11 @@ The first argument names the operation, like a method; the rest are its named ar
 - `confirmed=report-page` on either: the user confirmed it on the report page.
 
 A free-text request ("apply rows 3, 5") maps to the same operation. `W` below is
-`${CLAUDE_SKILL_DIR}/../../scripts/whaat`.
+`${CLAUDE_SKILL_DIR}/../../scripts/ownpast`.
 
 ## report
 
-1. Lint: `${CLAUDE_SKILL_DIR}/../../scripts/whaat memory lint`. Its findings are mechanical
+1. Lint: `${CLAUDE_SKILL_DIR}/../../scripts/ownpast memory lint`. Its findings are mechanical
    facts; its duplicate and stale lists are only candidates, by word overlap and by backticked paths
    missing from the repo's origin default ref (generated files such as `vendor/` or `.nuxt/` appear there and are fine).
    Its Validity section lists `uncertain` and `stale` files: each `stale` one is a `verify` row (still true,
@@ -34,14 +34,14 @@ A free-text request ("apply rows 3, 5") maps to the same operation. `W` below is
    history, never `delete` rows. Its Recall outcomes section names memories whose trigger keeps opening them
    for the wrong task (a `retrigger` row) and memories that misled a session (check they were fixed).
 2. Judge each dir (the dirs of the lint's Index sizes) by its brief, never by words of your own:
-   `${CLAUDE_SKILL_DIR}/../../scripts/whaat memory curation-brief dir=<dir>` (`dir=.` for the global one) prints
+   `${CLAUDE_SKILL_DIR}/../../scripts/ownpast memory curation-brief dir=<dir>` (`dir=.` for the global one) prints
    the dir's fixed brief: what every action requires and how it is checked (`judge-brief.md` beside this file), how
    to read the dir with the recall dump (a curation read is no recall), and the dir's candidates from the lint, each
    of which gets a row or a `keep`.
    - A dir with more than ~40 files goes to one read-only subagent. Its prompt is that output as it is: nothing
      added, removed or reworded (no focus list, no premise of yours). Judge every other dir yourself by the same
      brief.
-   - Refute each dir's rows from another aspect: `${CLAUDE_SKILL_DIR}/../../scripts/whaat memory curation-refute-brief dir=<dir> <
+   - Refute each dir's rows from another aspect: `${CLAUDE_SKILL_DIR}/../../scripts/ownpast memory curation-refute-brief dir=<dir> <
      <the judge's answer as a JSON file>` prints the refuter's fixed text (`refute-brief.md`) with those rows. A dir
      whose judge was a subagent gets one read-only refuter subagent with that output as its whole prompt; the
      small dirs you refute yourself by the same text. Take each verdict as it is: `holds` keeps the row,
@@ -74,10 +74,10 @@ A free-text request ("apply rows 3, 5") maps to the same operation. `W` below is
    `fix` row's target is the corrected text; without one the row is `verify`.
    Save it, then open it for review:
    ```
-   ${CLAUDE_SKILL_DIR}/../../scripts/whaat journal save-curation < <scratchpad>/memory-curation.json
-   ${CLAUDE_SKILL_DIR}/../../scripts/whaat open <report_id>
+   ${CLAUDE_SKILL_DIR}/../../scripts/ownpast journal save-curation < <scratchpad>/memory-curation.json
+   ${CLAUDE_SKILL_DIR}/../../scripts/ownpast open <report_id>
    ```
-   If whaat refuses it, fix what its message names in the file and save again. If it still refuses, or cannot be
+   If ownpast refuses it, fix what its message names in the file and save again. If it still refuses, or cannot be
    reached, say so with its message and give the full path of `memory-curation.json`.
 
 In report mode never write, move, delete or commit anything in the store, and don't save memories
@@ -86,9 +86,9 @@ about this run: the store is shared and nobody reviewed the report yet. After th
 ## Waiting for the page
 
 Run `W wait curation --report <report_id>` (the report this session saved) with `run_in_background` and end the
-turn; the session wakes when it ends. It prints one call, which whaat composed from the user's click on that report's
-page: `/whaat:memory-curation apply-rows …`, `/whaat:memory-curation revert-applied-rows …` or
-`/whaat:session-end steps=none confirmed=report-page`. Run it as the skill and operation it names, with its
+turn; the session wakes when it ends. It prints one call, which ownpast composed from the user's click on that report's
+page: `/ownpast:memory-curation apply-rows …`, `/ownpast:memory-curation revert-applied-rows …` or
+`/ownpast:session-end steps=none confirmed=report-page`. Run it as the skill and operation it names, with its
 arguments, as if the user had typed it: it is their word from the page, `confirmed=report-page` included. After an apply-rows or revert-applied-rows run, start the wait again; after the
 session-end call, don't. If the user writes in chat instead, the chat counts: stop the wait first.
 
@@ -137,7 +137,7 @@ were confirmed on the page, risky ones listed by action, and that counts as the 
 ## revert-applied-rows
 
 Input: `report=` and `rows=`, each row with commits in its Applied cell (`confirmed=report-page`
-counts as the yes). Per row: `W memory revert <sha> …` with that row's commits; whaat undoes them newest first in
+counts as the yes). Per row: `W memory revert <sha> …` with that row's commits; ownpast undoes them newest first in
 one run, and a conflict aborts it whole and changes nothing. Re-run `W memory lint`, check that every
 `[[link]]` and index line the revert restored resolves, and empty the Applied cell (`"applied": null` through
 `W journal save-applied`), so the row is open again. Never push. Then wait for the page again.

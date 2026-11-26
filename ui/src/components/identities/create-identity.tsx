@@ -10,7 +10,7 @@ import { useTranslation } from "@/i18n";
 import { IDENTITY_ID } from "@/lib/identities";
 
 /** Adding an identity: a name, then its token, shown once with a copy button (here, or by the caller that takes
-    `onCreated`). The server keeps the token too, so whaat can later write it into the identity's agent config. */
+    `onCreated`). The server keeps the token too, so ownpast can later write it into the identity's agent config. */
 export function CreateIdentity({ onCreated }: { onCreated?: (identity: CreatedIdentity) => void }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();

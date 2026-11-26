@@ -5,8 +5,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.config import Settings
 from tests.conftest import TOKEN, write
-from whaat.config import Settings
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 EVERY_AGENT = "---\nname: watch_list\nreach: every-agent\n---\nWatch.\n"
@@ -31,7 +31,7 @@ def folder(settings: Settings) -> Path:
 
 
 def start(client: TestClient, auth: dict[str, str], level: str, part: int, parts: int, **body: Any) -> Any:
-    payload = {"level": level, "part": part, "parts": parts, "session": "abcd1234ef", "cli": "/p/whaat", **body}
+    payload = {"level": level, "part": part, "parts": parts, "session": "abcd1234ef", "cli": "/p/ownpast", **body}
     return client.post("/api/v1/memory/recall/start", json=payload, headers=auth).json()
 
 
@@ -53,7 +53,7 @@ def test_project_and_repo_parts_name_the_store_and_split_the_index(
 
     assert project["text"].splitlines() == [
         f"[memory] store {memory.resolve()} — global index via the global SessionStart hook;"
-        " save/update/delete → whaat:memory skill",
+        " save/update/delete → ownpast:memory skill",
         f"[memory] project acme dir {memory.resolve()}/acme — no memories yet",
     ]
     assert project["additional_context"] is False
@@ -124,8 +124,8 @@ def test_a_core_over_the_hooks_ends_with_the_open_commands(
     assert "# personal:core/a.md" in text
     assert text.endswith(
         "[memory] core continues beyond the hooks; before your first reply, open:\n"
-        '  "/p/whaat" memory open file=personal:core/b.md because="session start: core" purpose=load\n'
-        '  "/p/whaat" memory open file=personal:core/c.md because="session start: core" purpose=load'
+        '  "/p/ownpast" memory open file=personal:core/b.md because="session start: core" purpose=load\n'
+        '  "/p/ownpast" memory open file=personal:core/c.md because="session start: core" purpose=load'
     )
     assert [e["file"] for e in logged(folder)] == ["personal:core/a.md"]
 
@@ -183,6 +183,6 @@ def test_the_memory_map_lists_each_indexed_dir_below_the_root_with_its_count_and
         ' doing>" repo=<dir>.',
     ]
     assert shown["text"].startswith(
-        "## Memory map\nBuilt by whaat when a session or a subagent starts; there is no file to edit."
+        "## Memory map\nBuilt by ownpast when a session or a subagent starts; there is no file to edit."
     )
     assert start(client, trial, "map", 2, 2)["text"] is None

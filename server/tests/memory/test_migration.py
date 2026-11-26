@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.agent import Launch
+from ownpast.config import Settings
 from tests.conftest import CLAUDE_TOKEN, TOKEN, write
-from whaat.agent import Launch
-from whaat.config import Settings
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 CLAUDE = {"Authorization": f"Bearer {CLAUDE_TOKEN}"}
@@ -147,7 +147,7 @@ def factory(name: str, kind: str, description: str, body: str) -> str:
     )
 
 
-def test_claude_codes_own_memory_comes_in_whaats_form_and_recall_finds_it(
+def test_claude_codes_own_memory_comes_in_ownpasts_form_and_recall_finds_it(
     client: TestClient, settings: Settings, trial: dict[str, str], tmp_path: Path
 ) -> None:
     auto = tmp_path / "projects/-x/memory"
@@ -333,7 +333,7 @@ def test_a_plan_is_chosen_on_the_page_and_imported_as_chosen(
     assert hidden.status_code == 404
     assert early.status_code == 409
     assert wrong_target.status_code == 422
-    assert (sent["handed"], sent["command"]) == (False, f"/whaat:memory-migrate import plan={plan_id}")
+    assert (sent["handed"], sent["command"]) == (False, f"/ownpast:memory-migrate import plan={plan_id}")
     assert [g["id"] for g in imported["groups"]] == ["1:.", "2:acme/shop"]
     root = trial_root(settings) / "memory"
     personal_files = [p for p in (root / "personal").glob("*.md") if p.name != "MEMORY.md"]
@@ -364,7 +364,7 @@ def test_a_decision_naming_an_unknown_group_changes_nothing(
 def test_the_summary_counts_every_list_so_the_agent_counts_nothing(
     client: TestClient, trial: dict[str, str], store: Path
 ) -> None:
-    from whaat.memory import migration_summary
+    from ownpast.memory import migration_summary
 
     view = client.post(
         "/api/v1/memory/migration/plans", json={"sources": [{"path": str(store), "kind": "store"}]}, headers=trial
@@ -477,7 +477,7 @@ def test_the_import_call_is_handed_to_the_migration_session_waiting_for_the_page
     taken = client.post("/api/v1/handoff/next", json=ask, headers=trial).json()
     curation = client.post("/api/v1/handoff/next", json={**ask, "kind": "curation"}, headers=trial).json()
 
-    call = f"/whaat:memory-migrate import plan={plan_id}"
+    call = f"/ownpast:memory-migrate import plan={plan_id}"
     assert (asked["call"], sent["handed"], sent["command"]) == (None, True, call)
     assert (taken["call"], curation["call"]) == (call, None)
 
@@ -499,7 +499,7 @@ def test_the_migration_line_starts_in_the_agent_config_unless_a_folder_is_given(
 
     assert started == {
         "command": f"cd {config} && CLAUDE_CONFIG_DIR={config} claude --plugin-dir /c/claude_code"
-        " /whaat:memory-migrate",
+        " /ownpast:memory-migrate",
         "waiting": False,
     }
     assert chosen["command"].startswith(f"cd {project} && ")

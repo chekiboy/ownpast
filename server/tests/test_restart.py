@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.config import REPO_UI_DIR
+from ownpast.ui_build import UiBuild, build_ui
 from tests.conftest import CLAUDE_TOKEN, TOKEN
-from whaat.config import REPO_UI_DIR
-from whaat.ui_build import UiBuild, build_ui
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 
@@ -77,7 +77,7 @@ def test_a_failed_build_reports_the_end_of_its_output() -> None:
 def test_pnpm_is_found_where_it_is_installed_when_the_path_lacks_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from whaat import ui_build
+    from ownpast import ui_build
 
     pnpm = tmp_path / "pnpm"
     pnpm.write_text("#!/bin/sh\n")
@@ -89,7 +89,7 @@ def test_pnpm_is_found_where_it_is_installed_when_the_path_lacks_it(
 
 
 def test_the_build_runs_with_pnpms_folder_first_on_the_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from whaat import ui_build
+    from ownpast import ui_build
 
     pnpm = tmp_path / "bin" / "pnpm"
     pnpm.parent.mkdir()

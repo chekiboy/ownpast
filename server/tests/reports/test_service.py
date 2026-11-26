@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
+from ownpast.config import Settings
+from ownpast.reports.exceptions import ReportNotFoundError
+from ownpast.reports.schemas import ReportBody, ReportSummary
+from ownpast.reports.service import MISSING_MARKER_WARNING, ReportService
+from ownpast.reports.store import FileReportStore, roots_from
 from tests.conftest import write
-from whaat.config import Settings
-from whaat.reports.exceptions import ReportNotFoundError
-from whaat.reports.schemas import ReportBody, ReportSummary
-from whaat.reports.service import MISSING_MARKER_WARNING, ReportService
-from whaat.reports.store import FileReportStore, roots_from
 
 
 def service_for(settings: Settings) -> ReportService:

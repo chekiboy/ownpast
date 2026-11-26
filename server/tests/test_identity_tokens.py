@@ -5,10 +5,10 @@ import pytest
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
+from ownpast.cli import main as cli
+from ownpast.config import Settings
 from tests.conftest import CLAUDE_TOKEN, TOKEN
 from tests.journal.samples import BLOCK
-from whaat.cli import main as cli
-from whaat.config import Settings
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 CLAUDE = {"Authorization": f"Bearer {CLAUDE_TOKEN}"}
@@ -137,7 +137,7 @@ def test_the_cli_sends_nothing_without_an_identity_token(monkeypatch: pytest.Mon
     monkeypatch.delenv("WHAAT_TOKEN", raising=False)
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
     sent: list[object] = []
-    monkeypatch.setattr(cli, "_post_to_whaat", lambda *args: sent.append(args))
+    monkeypatch.setattr(cli, "_post_to_ownpast", lambda *args: sent.append(args))
 
     result = CliRunner().invoke(cli.app, ["journal", "save", "--session", "9007036a"], input="{}")
 
