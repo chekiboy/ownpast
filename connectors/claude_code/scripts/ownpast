@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Runs the ownpast CLI: the checkout's when this plugin sits in one, else the uv tool install the plugin came with.
 set -euo pipefail
 PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
-if [ -f "$PLUGIN_ROOT/../../server/pyproject.toml" ]; then
+if [ "$(basename "$(dirname "$PLUGIN_ROOT")")" = connectors ] && [ -f "$PLUGIN_ROOT/../../server/pyproject.toml" ]; then
   exec uv run --quiet --project "$PLUGIN_ROOT/../../server" ownpast "$@"
 fi
 exec "$(uv tool dir)/ownpast/bin/ownpast" "$@"

@@ -199,6 +199,15 @@ def test_the_plugin_script_outside_a_checkout_runs_the_uv_tool_installs_cli(tmp_
     assert run_plugin_script(plugin / "scripts" / "ownpast", tmp_path) == "installed ownpast state-dir"
 
 
+def test_the_plugin_script_copied_beside_a_server_folder_still_runs_the_uv_tool_installs_cli(tmp_path: Path) -> None:
+    plugin = tmp_path / "state" / "connector"
+    shutil.copytree(REPO / "connectors" / "claude_code" / "scripts", plugin / "scripts")
+    (tmp_path / "server").mkdir()
+    (tmp_path / "server" / "pyproject.toml").write_text("")
+
+    assert run_plugin_script(plugin / "scripts" / "ownpast", tmp_path) == "installed ownpast state-dir"
+
+
 def test_the_committed_api_contract_is_what_the_openapi_command_prints(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

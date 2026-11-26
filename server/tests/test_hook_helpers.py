@@ -50,6 +50,21 @@ def test_the_hook_outside_a_checkout_starts_the_server_through_the_uv_tool_insta
     assert ran == [["uv", "tool", "dir"], ["/opt/uv/tools/ownpast/bin/ownpast", "ensure"]]
 
 
+def test_the_hook_of_a_plugin_copy_beside_a_server_folder_still_runs_the_uv_tool_install(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    module = hook()
+    (tmp_path / "server").mkdir()
+    (tmp_path / "server" / "pyproject.toml").write_text("")
+    monkeypatch.setattr(module, "PLUGIN", str(tmp_path / "state" / "connector"))
+    monkeypatch.setattr(module, "SERVER", str(tmp_path / "server"))
+    monkeypatch.setattr(
+        module.subprocess, "run", lambda argv, **_: subprocess.CompletedProcess(argv, 0, stdout="/opt/uv/tools\n")
+    )
+
+    assert module.ownpast_command() == ["/opt/uv/tools/ownpast/bin/ownpast"]
+
+
 @pytest.mark.parametrize(("windows", "expected"), [(False, "org/repo"), (True, None)])
 def test_the_hook_reads_a_drive_path_as_a_local_folder_only_on_windows(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, windows: bool, expected: str | None
