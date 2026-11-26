@@ -128,7 +128,7 @@ footer::before{content:"";display:block;width:160px;height:5px;margin-bottom:10p
   <aside class="panel" id="panel"><h3>Kártya</h3><p>Nyiss ki egy témát, és kattints egy kártyára.</p></aside>
 </div>
 <div class="levels"><span><i style="background:var(--teal)"></i>biztos</span><span><i style="background:var(--yellow)"></i>valószínű</span><span><i style="background:var(--orange)"></i>bizonytalan</span><span><i style="background:#8a7f6c"></i>elavult</span><span><i style="background:#5a5346"></i>nincs pontozva</span><span><i style="border:1.5px dashed #b0a28a"></i>felülírt</span></div>
-<footer>ownpast · forrás: az identitás élő memóriája · szint: az ownpast validity (forrás súlya − 0,2 / 120 nap) · ma = <span id="today"></span></footer>
+<footer>ownpast · forrás: az identitás élő memóriája · szint: az ownpast validity (forrás súlya − 0,2 / <span id="decay"></span> nap) · ma = <span id="today"></span></footer>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script>
@@ -141,6 +141,7 @@ const THC = ["#e0442b","#f08a24","#f2c230","#3aa58c","#2e78c2","#9b72d0","#d9663
 const themeIds = Object.keys(D.themes);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 document.getElementById('today').textContent = D.today;
+document.getElementById('decay').textContent = D.decayDays;
 const real = D.cards.filter(c => c.kind !== 'old');
 
 /* tiles */
@@ -273,7 +274,7 @@ function showCard(d){
     h += `<p>Felülírta (${esc(d.date)}):</p><div class="txt" style="border-left-color:var(--teal)">${esc(n.text)}</div>`;
   } else {
     h += `<div class="meter"><i style="width:${pct}%;background:${LV[d.level]}"></i></div>
-      <div class="kv"><span>pontszám</span><span>${d.score} = forrás súlya − 0,2 / 120 nap (ownpast validity)</span>
+      <div class="kv"><span>pontszám</span><span>${d.score} = forrás súlya − 0,2 / ${D.decayDays} nap (ownpast validity)</span>
       <span>forrás</span><span>${esc(d.source)}</span><span>felezési idő</span><span>${esc(d.halflife)} (${D.halflife[d.halflife]} nap, típusból becsülve)</span>
       <span>kor</span><span>${d.age_days} nap (legutóbb ${esc(d.date)})</span><span>bevált (held)</span><span>${d.supports}</span>
       <span>mikor</span><span>${d.when.map(w => `<span class="lab w">${esc(w)}</span>`).join('')}</span>

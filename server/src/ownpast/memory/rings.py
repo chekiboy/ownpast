@@ -15,6 +15,7 @@ from pathlib import Path
 
 from ownpast.memory.labels import Language, label
 from ownpast.memory.schemas import MemoryCard, MemoryLayerView
+from ownpast.memory.validity import DECAY_DAYS
 
 TEMPLATE = Path(__file__).parent / "views" / "rings_template.html"
 LEVELS = ["certain", "likely", "uncertain", "stale", "unscored"]
@@ -102,6 +103,7 @@ def render(identity: str, layers: list[MemoryLayerView], embed: bool = False, la
         "themes": themes,
         "stats": stats,
         "halflife": HALFLIFE,
+        "decayDays": DECAY_DAYS,
         "today": date.today().isoformat(),
         "core": core,
         "embed": embed,

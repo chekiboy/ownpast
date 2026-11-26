@@ -1,12 +1,13 @@
 import datetime
 import json
+import re
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
 from ownpast.config import Settings
-from ownpast.memory import brain, rings
+from ownpast.memory import brain, rings, validity
 from tests.conftest import TOKEN, write
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
@@ -144,6 +145,15 @@ def test_the_rings_page_puts_the_memory_dirs_as_themes_in_layer_order_and_levels
         "Mag",
     )
     assert {card["id"]: card["level"] for card in hu["cards"]}["feedback-b"] == "certain"
+
+
+def test_the_rings_page_names_the_decay_the_scores_use(client: TestClient, trial: dict[str, str]) -> None:
+    page = client.get("/api/v1/memory/rings", headers=trial).text
+    data = json.loads(page.split("const D = ", 1)[1].split(";\n", 1)[0])
+
+    assert data.get("decayDays") == validity.DECAY_DAYS
+    assert re.findall(r"0,2 / (.+?) nap", page) == ['<span id="decay"></span>', "${D.decayDays}"]
+    assert "getElementById('decay').textContent = D.decayDays;" in page
 
 
 def test_the_brain_draws_a_kept_distillate_linked_to_the_live_memory(
