@@ -46,7 +46,7 @@ Each setting is read from the environment, else from the `env` block of the Clau
 | `OWNPAST_INSTANCE` | Names the instance; any name other than `live` gets its own port, state folder and host name | `live` |
 | `OWNPAST_PORT` | The port | `1111` for `live`, `1112` otherwise |
 | `OWNPAST_HOST` | The address the server binds and the CLI calls | `127.0.0.1` |
-| `OWNPAST_HOSTNAME` | The host name in the URLs a browser opens | `ownpast.localhost`, `<instance>.ownpast.localhost` |
+| `OWNPAST_HOSTNAME` | The host name in the URLs a browser opens | `ownpast.localhost`, `<instance>.ownpast.localhost`; `whaat.localhost` (`<instance>.whaat.localhost`) when the state folder is a `whaat` one or is named in `WHAAT_STATE_DIR` |
 | `OWNPAST_STATE_DIR` | The state folder: admin token, identity tokens, preferences, calls the curation and migration pages hand to a waiting session, server log | macOS: `~/Library/Application Support/ownpast[-<instance>]`; Linux and WSL: `$XDG_DATA_HOME/ownpast[-<instance>]`, else `~/.local/share/ownpast[-<instance>]`. An existing `whaat[-<instance>]` folder in the same place stays in use |
 | `OWNPAST_DEFAULT_IDENTITY` | The identity a new install works with | `wHaat` |
 | `OWNPAST_IDENTITIES` | A JSON object of identity name → its folder | none |
