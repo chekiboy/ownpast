@@ -121,7 +121,14 @@ def plugin_problem() -> str | None:
     if IN_CHECKOUT:
         return None
     try:
-        tools = subprocess.run(["uv", "tool", "dir"], capture_output=True, text=True, timeout=10, check=True).stdout
+        tools = subprocess.run(
+            ["uv", "tool", "dir"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=True,
+            env={**os.environ, "NO_COLOR": "1"},
+        ).stdout
     except (OSError, subprocess.SubprocessError):
         return (
             "ownpast's skills will fail and a session cannot start the server: the plugin runs ownpast through uv,"

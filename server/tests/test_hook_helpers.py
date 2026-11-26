@@ -64,6 +64,17 @@ def test_the_hook_outside_a_checkout_on_windows_runs_the_uv_tool_install_from_it
     assert module.ownpast_command() == [os.path.join("/opt/uv/tools", "ownpast", "Scripts", "ownpast")]
 
 
+def test_the_hook_reads_uvs_tool_folder_without_colour_codes_when_colour_is_forced(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    module = hook()
+    monkeypatch.setattr(module, "SERVER", str(tmp_path / "server"))
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    monkeypatch.setenv("UV_TOOL_DIR", str(tmp_path / "tools"))
+
+    assert module.ownpast_command() == [str(tmp_path / "tools" / "ownpast" / "bin" / "ownpast")]
+
+
 def test_the_hook_of_a_plugin_copy_beside_a_server_folder_still_runs_the_uv_tool_install(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

@@ -303,6 +303,18 @@ def test_an_install_that_is_not_uvs_tool_install_is_named_with_the_fix(
     assert problem is not None and str(cli_path) in problem and "uv tool install ownpast" in problem
 
 
+def test_uvs_tool_install_has_no_problem_when_colour_is_forced(
+    installed: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    cli_path = tmp_path / "uv-tools" / "ownpast" / "bin" / "ownpast"
+    cli_path.parent.mkdir(parents=True)
+    cli_path.write_text("")
+    monkeypatch.setenv("FORCE_COLOR", "1")
+    monkeypatch.setenv("UV_TOOL_DIR", str(tmp_path / "uv-tools"))
+
+    assert plugin_problem() is None
+
+
 def test_uvs_tool_install_has_no_problem(installed: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     cli_path = uv_tool_dir(monkeypatch, tmp_path / "uv-tools")
     cli_path.parent.mkdir(parents=True)

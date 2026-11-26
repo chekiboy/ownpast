@@ -218,6 +218,29 @@ def test_the_plugin_script_without_a_tool_install_names_the_posix_cli_it_looked_
     assert "ownpast/bin/ownpast" in error and "Scripts" not in error
 
 
+def test_the_plugin_script_reads_uvs_tool_folder_without_colour_codes_when_colour_is_forced(tmp_path: Path) -> None:
+    plugin = tmp_path / "site-packages" / "ownpast" / "connector"
+    shutil.copytree(REPO / "connectors" / "claude_code" / "scripts", plugin / "scripts")
+    executable(tmp_path / "tools" / "ownpast" / "bin" / "ownpast", '#!/bin/sh\necho "installed ownpast $*"\n')
+    uv = shutil.which("uv")
+    assert uv
+
+    result = subprocess.run(
+        [str(plugin / "scripts" / "ownpast"), "state-dir"],
+        env={
+            "PATH": f"{Path(uv).parent}:/usr/bin:/bin",
+            "HOME": str(tmp_path),
+            "UV_TOOL_DIR": str(tmp_path / "tools"),
+            "FORCE_COLOR": "1",
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.stdout.strip() == "installed ownpast state-dir", result.stderr
+
+
 def test_the_plugin_script_copied_beside_a_server_folder_still_runs_the_uv_tool_installs_cli(tmp_path: Path) -> None:
     plugin = tmp_path / "state" / "connector"
     shutil.copytree(REPO / "connectors" / "claude_code" / "scripts", plugin / "scripts")

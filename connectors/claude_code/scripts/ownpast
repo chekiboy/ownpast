@@ -4,7 +4,7 @@ PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 if [ "$(basename "$(dirname "$PLUGIN_ROOT")")" = connectors ] && [ -f "$PLUGIN_ROOT/../../server/pyproject.toml" ]; then
   exec uv run --quiet --project "$PLUGIN_ROOT/../../server" ownpast "$@"
 fi
-TOOL="$(uv tool dir)/ownpast"
+TOOL="$(NO_COLOR=1 uv tool dir)/ownpast"
 CLI="$TOOL/bin/ownpast"
 [ -x "$CLI" ] || [ ! -e "$TOOL/Scripts/ownpast.exe" ] || CLI="$TOOL/Scripts/ownpast.exe"
 exec "$CLI" "$@"
