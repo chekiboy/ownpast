@@ -54,4 +54,5 @@ The commands it uses:
 | `ownpast journal save-curation` | Saves the report |
 | `ownpast journal save-applied` | Writes the commits into the applied rows |
 | `ownpast journal discarded` | Lists proposals you rejected earlier, and whether the file changed since |
+| `ownpast memory move <paths> --to <layer>` | Applies a move row; the memory keeps its name, age and recall history |
 | `ownpast memory revert <commits>` | Undoes a row's commits |
