@@ -17,7 +17,7 @@ An identity is not a model. The same identity can run on another model tomorrow 
 `ownpast connect <name>`, run in a project folder, makes the Claude Code sessions started there work as `<name>`:
 - it creates the identity if it does not exist yet;
 - it puts the identity's token into the project's local Claude Code settings, never on screen;
-- it adds Ownpast's plugin to your Claude Code settings, in place of another Ownpast plugin there: in an install, a copy in the state folder; in a clone, the clone's own folder;
+- it adds Ownpast's plugin to your Claude Code settings (in an install, a copy in the state folder; in a clone, the clone's own folder), in place of another Ownpast plugin there;
 - it adds Ownpast's recall rule to that config's `CLAUDE.md`, because a plugin cannot bring one;
 - it starts the server if it is not running.
 
