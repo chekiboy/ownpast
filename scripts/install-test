@@ -9,7 +9,8 @@ set -euo pipefail
 
 WHEEL="$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")"
 PORT="${2:-11931}"
-SCRATCH="$(cd "$(mktemp -d)" && pwd -P)"
+SCRATCH="$(mktemp -d)"
+SCRATCH="$(cd "$SCRATCH" && pwd -P)"
 mkdir -p "$SCRATCH"/{home,tools,bin,sysbin,state,claude,project}
 ln -s "$(command -v uv)" "$SCRATCH/sysbin/uv"
 ln -s "$(command -v git)" "$SCRATCH/sysbin/git"
@@ -32,46 +33,33 @@ fail() {
   exit 1
 }
 
-# prints the status code on the first line, then the body; "down" when nothing answers
-http() {
-  run "$PY" - "$@" <<'PY'
-import sys
-import urllib.error
-import urllib.request
+get() { curl -s --noproxy '*' "$URL$1"; }
+# 000 when nothing answers
+status() { curl -s --noproxy '*' -o /dev/null -w '%{http_code}' "$URL$1"; }
+# the body, then the status code on its own last line
+post_as_admin() { curl -s --noproxy '*' -X POST -H "Authorization: Bearer $(cat "$SCRATCH/state/token")" -w '\n%{http_code}' "$URL$1"; }
+started() { get /api/v1/health | run "$PY" -c 'import json, sys; print(json.load(sys.stdin)["started"])'; }
 
-method, url, token = sys.argv[1], sys.argv[2], (sys.argv[3:] or [""])[0]
-request = urllib.request.Request(url, method=method, headers={"Authorization": f"Bearer {token}"} if token else {})
-try:
-    with urllib.request.urlopen(request, timeout=10) as answer:
-        print(answer.status)
-        print(answer.read().decode())
-except urllib.error.HTTPError as error:
-    print(error.code)
-except OSError:
-    print("down")
-PY
-}
-
-status() { http GET "$URL$1" | head -n 1; }
-
-started() { http GET "$URL/api/v1/health" | sed -n 2p | run "$PY" -c 'import json, sys; print(json.load(sys.stdin)["started"])'; }
-
-# runs the SessionStart hook as hooks.json does, with the server stopped first, and checks that it started it
+# runs the first SessionStart hook of the plugin's hooks.json the way Claude Code does, with the server stopped first,
+# and checks that it started the server
 start_by_hook() {
   stop_server || fail "the server did not stop"
   local output
   output="$(cd "$SCRATCH/project" && echo '{"session_id":"install-test","hook_event_name":"SessionStart","source":"startup","cwd":"'"$SCRATCH/project"'"}' |
-    run env OWNPAST_TOKEN="$TOKEN" uv run --no-project --no-config --quiet python "$PLUGIN/hooks/session-start" --context index 1/7)"
+    run env OWNPAST_TOKEN="$TOKEN" "$PY" -c '
+import json, subprocess, sys
+plugin = sys.argv[1]
+hook = json.load(open(plugin + "/hooks/hooks.json"))["hooks"]["SessionStart"][0]["hooks"][0]
+args = [arg.replace("${CLAUDE_PLUGIN_ROOT}", plugin) for arg in hook["args"]]
+sys.exit(subprocess.run([hook["command"], *args]).returncode)' "$PLUGIN")" || fail "the SessionStart hook failed"
   [ "$(status /api/v1/health)" = 200 ] || fail "the SessionStart hook did not start the server"
   [ -n "$output" ] || fail "the SessionStart hook printed nothing"
 }
 
 stop_server() {
-  if [ -f "$SCRATCH/state/token" ]; then
-    http POST "$URL/api/v1/health/stop" "$(cat "$SCRATCH/state/token")" > /dev/null
-  fi
+  if [ -f "$SCRATCH/state/token" ]; then post_as_admin /api/v1/health/stop > /dev/null; fi
   for _ in $(seq 20); do
-    if [ "$(status /api/v1/health)" = down ]; then return 0; fi
+    if [ "$(status /api/v1/health)" = 000 ]; then return 0; fi
     sleep 0.5
   done
   return 1
@@ -81,24 +69,25 @@ trap 'stop_server || echo "the server on port $PORT did not stop" >&2' EXIT
 
 echo "scratch folder: $SCRATCH"
 run uv tool install "$WHEEL" > /dev/null 2>&1 || fail "uv tool install $WHEEL"
-ok "installed $(run ownpast --help > /dev/null && basename "$WHEEL")"
+run ownpast --help > /dev/null || fail "ownpast --help"
+ok "installed $(basename "$WHEEL")"
 
 if run sh -c 'command -v node || command -v pnpm' > /dev/null; then fail "node or pnpm is on the test's PATH"; fi
 run ownpast ensure > /dev/null || fail "ownpast ensure"
 ok "the server started"
 
 [ "$(status /ui/)" = 200 ] || fail "GET /ui/ answered $(status /ui/)"
-http GET "$URL/ui/" | grep -qi '<!doctype html' || fail "GET /ui/ is not the built page"
+get /ui/ | grep -qi '<!doctype html' || fail "GET /ui/ is not the built page"
 ok "the UI answers 200 with no node on PATH"
 
-HEALTH="$(http GET "$URL/api/v1/health")"
-[ "$(echo "$HEALTH" | head -n 1)" = 200 ] || fail "GET /api/v1/health: $HEALTH"
+[ "$(status /api/v1/health)" = 200 ] || fail "GET /api/v1/health answered $(status /api/v1/health)"
+HEALTH="$(get /api/v1/health)"
 echo "$HEALTH" | grep -q '"commit":null' || fail "health names a commit outside a checkout: $HEALTH"
-ok "health: $(echo "$HEALTH" | tail -n 1)"
+ok "health: $HEALTH"
 
 BEFORE="$(started)"
-RESTART="$(http POST "$URL/api/v1/health/restart" "$(cat "$SCRATCH/state/token")")"
-[ "$(echo "$RESTART" | head -n 1)" = 202 ] || fail "POST /api/v1/health/restart: $RESTART"
+RESTART="$(post_as_admin /api/v1/health/restart)"
+[ "$(echo "$RESTART" | tail -n 1)" = 202 ] || fail "POST /api/v1/health/restart: $RESTART"
 echo "$RESTART" | grep -q '"ui_built":false' || fail "the restart tried to build the UI: $RESTART"
 for _ in $(seq 40); do
   if [ "$(started 2> /dev/null)" != "$BEFORE" ] && [ "$(status /api/v1/health)" = 200 ]; then break; fi
