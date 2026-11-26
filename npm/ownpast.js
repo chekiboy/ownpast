@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Runs the ownpast CLI from PyPI: installs this package's version as a uv tool unless it is installed already, then
-// runs that tool's ownpast with the same arguments, stdio and exit code.
+// Runs the ownpast CLI from PyPI: installs it as a uv tool when none is installed or the installed one is older than
+// this package, then runs that tool's ownpast with the same arguments, stdio and exit code.
 "use strict";
 
 const { spawnSync } = require("node:child_process");
@@ -30,11 +30,22 @@ function exitAs(result) {
   process.exit(result.signal ? 128 + constants.signals[result.signal] : result.status);
 }
 
+// compares the numbers, so 0.10.0 is newer than 0.9.0
+function older(installed, wanted) {
+  const a = installed.split(".").map((part) => parseInt(part, 10) || 0);
+  const b = wanted.split(".").map((part) => parseInt(part, 10) || 0);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0);
+  }
+  return false;
+}
+
 // stderr is captured too: uv prints "No tools installed" there
-const tools = uv(["tool", "list"], "pipe").stdout.split(/\r?\n/);
-if (!tools.includes(`ownpast v${version}`)) {
+const installed = /^ownpast v(\S+)/m.exec(uv(["tool", "list"], "pipe").stdout);
+if (!installed || older(installed[1], version)) {
+  // a lower bound, not a pin, so `uv tool upgrade ownpast` keeps working and an older npx never downgrades;
   // uv's own output goes to stderr, so stdout carries only what ownpast prints
-  const install = uv(["tool", "install", `ownpast==${version}`], ["ignore", 2, 2]);
+  const install = uv(["tool", "install", `ownpast>=${version}`], ["ignore", 2, 2]);
   if (install.status !== 0) exitAs(install);
 }
 

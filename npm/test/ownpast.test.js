@@ -6,9 +6,11 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const test = require("node:test");
-const { version } = require("../package.json");
 
 const SHIM = path.join(__dirname, "..", "ownpast.js");
+// each run copies the shim beside a package.json of this version
+const VERSION = "0.9.0";
+const INSTALL = `tool install ownpast>=${VERSION}`;
 
 // A fake uv answers `tool list` from FAKE_INSTALLED, fails `tool install` with FAKE_INSTALL_STATUS and logs every call.
 const FAKE_UV = `#!/bin/sh
@@ -34,11 +36,14 @@ function writeScript(file, text) {
 
 function shim(args, env, { withUv = true } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ownpast-npm-"));
+  fs.mkdirSync(path.join(dir, "package"));
+  fs.copyFileSync(SHIM, path.join(dir, "package", "ownpast.js"));
+  fs.writeFileSync(path.join(dir, "package", "package.json"), JSON.stringify({ version: VERSION }));
   if (withUv) writeScript(path.join(dir, "bin", "uv"), FAKE_UV);
   writeScript(path.join(dir, "tools", "ownpast", "bin", "ownpast"), FAKE_OWNPAST);
   const log = path.join(dir, "log");
   fs.writeFileSync(log, "");
-  const result = spawnSync(process.execPath, [SHIM, ...args], {
+  const result = spawnSync(process.execPath, [path.join(dir, "package", "ownpast.js"), ...args], {
     encoding: "utf8",
     env: { PATH: path.join(dir, "bin"), FAKE_LOG: log, FAKE_TOOL_DIR: path.join(dir, "tools"), ...env },
   });
@@ -55,26 +60,31 @@ test("without uv it prints how to install uv and fails", () => {
   assert.match(result.stderr, /run this command again\.\n$/);
 });
 
-test("installs its own version when ownpast is not installed, then runs it", () => {
+test("installs at least its own version when ownpast is not installed, then runs it", () => {
   const result = shim(["--help"], { FAKE_INSTALLED: "" });
-  assert.deepEqual(result.calls, ["tool list", `tool install ownpast==${version}`, "tool dir", "ownpast ran"]);
+  assert.deepEqual(result.calls, ["tool list", INSTALL, "tool dir", "ownpast ran"]);
   assert.equal(result.status, 0);
 });
 
-test("does not install again when its version is installed", () => {
-  const result = shim(["--help"], { FAKE_INSTALLED: version });
+test("does not install when its own version is installed", () => {
+  const result = shim(["--help"], { FAKE_INSTALLED: VERSION });
   assert.deepEqual(result.calls, ["tool list", "tool dir", "ownpast ran"]);
 });
 
-test("installs its own version over another installed version", () => {
-  const result = shim(["--help"], { FAKE_INSTALLED: `${version}.1` });
-  assert.deepEqual(result.calls, ["tool list", `tool install ownpast==${version}`, "tool dir", "ownpast ran"]);
+test("installs over an older version", () => {
+  const result = shim(["--help"], { FAKE_INSTALLED: "0.8.5" });
+  assert.deepEqual(result.calls, ["tool list", INSTALL, "tool dir", "ownpast ran"]);
+});
+
+test("keeps a newer version, compared by number: 0.10.0 is newer than 0.9.0", () => {
+  const result = shim(["--help"], { FAKE_INSTALLED: "0.10.0" });
+  assert.deepEqual(result.calls, ["tool list", "tool dir", "ownpast ran"]);
 });
 
 test("a failed install ends with uv's exit code and runs nothing", () => {
   const result = shim(["--help"], { FAKE_INSTALLED: "", FAKE_INSTALL_STATUS: "2" });
   assert.equal(result.status, 2);
-  assert.deepEqual(result.calls, ["tool list", `tool install ownpast==${version}`]);
+  assert.deepEqual(result.calls, ["tool list", INSTALL]);
 });
 
 test("uv's install output goes to stderr and its tool listing nowhere, so stdout holds only ownpast's", () => {
@@ -84,12 +94,12 @@ test("uv's install output goes to stderr and its tool listing nowhere, so stdout
 });
 
 test("passes the arguments as they are and ownpast's exit code back", () => {
-  const result = shim(["connect", "my project", '--name="x y"'], { FAKE_INSTALLED: version, FAKE_OWNPAST_STATUS: "7" });
+  const result = shim(["connect", "my project", '--name="x y"'], { FAKE_INSTALLED: VERSION, FAKE_OWNPAST_STATUS: "7" });
   assert.equal(result.stdout, 'arg: connect\narg: my project\narg: --name="x y"\n');
   assert.equal(result.status, 7);
 });
 
 test("ownpast killed by a signal ends the shim with 128 plus the signal number", () => {
-  const result = shim([], { FAKE_INSTALLED: version, FAKE_SIGNAL: "TERM" });
+  const result = shim([], { FAKE_INSTALLED: VERSION, FAKE_SIGNAL: "TERM" });
   assert.equal(result.status, 128 + os.constants.signals.SIGTERM);
 });
