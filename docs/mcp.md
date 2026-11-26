@@ -1,7 +1,6 @@
 # MCP layer
 
-Use the MCP layer when your agent is not Claude Code, or when you want Ownpast as tools rather than skills. It lets that agent work as a Ownpast identity. `ownpast mcp` is an MCP server that offers the same memory, journal and report calls the Claude Code skills make (decisions pages excepted: their answer reaches a session through a waiting command, not a tool call), so any client that runs MCP servers over stdio gets the same memory.
-
+Use the MCP layer when your agent is not Claude Code, or when you want Ownpast as tools rather than skills. It lets that agent work as an Ownpast identity. `ownpast mcp` is an MCP server that offers the same memory, journal and report calls the Claude Code skills make (decisions pages excepted: their answer reaches a session through a waiting command, not a tool call), so any client that runs MCP servers over stdio gets the same memory.
 
 ## How it works
 
@@ -21,7 +20,7 @@ Tools marked **only on request** change or remove memory in commits; the instruc
 | Tool | What it does |
 |---|---|
 | `identity_load` | Returns the identity's personal core in full; called before the first reply and after the context was compacted |
-| `memory_index` | Lists the triggers that apply to the current repo and the personal layer, in parts |
+| `memory_index` | Lists the triggers that apply to the current repo and the personal layer, in parts; with `known`, the digest of an index already read in full, an unchanged index answers in one line |
 | `memory_open` | Reads one memory with its trust lines, and logs why it was opened |
 | `memory_dump` | Reads a whole folder, to tidy, review or save; not a recall |
 | `memory_where` | Says where the memory lives on disk; lists no memories |
