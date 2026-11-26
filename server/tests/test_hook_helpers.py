@@ -1,5 +1,6 @@
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -48,6 +49,19 @@ def test_the_hook_outside_a_checkout_starts_the_server_through_the_uv_tool_insta
 
     assert module.ensure_server() is True
     assert ran == [["uv", "tool", "dir"], ["/opt/uv/tools/ownpast/bin/ownpast", "ensure"]]
+
+
+def test_the_hook_outside_a_checkout_on_windows_runs_the_uv_tool_install_from_its_scripts_folder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    module = hook()
+    monkeypatch.setattr(module, "SERVER", str(tmp_path / "server"))
+    monkeypatch.setattr(module, "WINDOWS", True)
+    monkeypatch.setattr(
+        module.subprocess, "run", lambda argv, **_: subprocess.CompletedProcess(argv, 0, stdout="/opt/uv/tools\n")
+    )
+
+    assert module.ownpast_command() == [os.path.join("/opt/uv/tools", "ownpast", "Scripts", "ownpast")]
 
 
 def test_the_hook_of_a_plugin_copy_beside_a_server_folder_still_runs_the_uv_tool_install(
