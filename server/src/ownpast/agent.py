@@ -12,10 +12,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ownpast.config import SETTING_PREFIXES, Settings
+from ownpast.config import SETTING_PREFIXES, Settings, checkout_or_package
 from ownpast.platform.files import write_private
 
-CONNECTOR = Path(__file__).resolve().parents[3] / "connectors" / "claude_code"
+CONNECTOR = checkout_or_package("connectors/claude_code", "connector")
 RULE_BEGIN = "<memory_handling>"
 RULE_END = "</memory_handling>"
 RECALL_RULE = f"""{RULE_BEGIN}

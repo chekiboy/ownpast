@@ -34,7 +34,19 @@ SHARED_REPORTS_SHAPE = (
 # and file name on a case-insensitive file system
 IDENTITY_ID = re.compile(r"^[A-Za-z][A-Za-z0-9-]{0,31}$")
 INSTANCE_ID = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
-REPO_UI_DIR = Path(__file__).resolve().parents[3] / "ui" / "dist"
+REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_UI_DIR = REPO_ROOT / "ui" / "dist"
+
+
+def checkout_or_package(in_checkout: str, in_package: str) -> Path:
+    """A folder of the git checkout this code runs from; an installed package has none, so it gets the copy the build
+    put into the package."""
+    if (REPO_ROOT / "server" / "pyproject.toml").is_file():
+        return REPO_ROOT / in_checkout
+    return Path(__file__).resolve().parent / in_package
+
+
+DEFAULT_UI_DIR = checkout_or_package("ui/dist", "ui_dist")
 
 
 class IdentityConfigError(ValueError):
@@ -217,7 +229,7 @@ def load_settings(settings_file: Path | None = None) -> Settings:
         port=int(setting("PORT") or (DEFAULT_PORT if live else OTHER_INSTANCE_PORT)),
         instance=instance,
         hostname=setting("HOSTNAME") or (hostname_suffix if live else f"{instance}.{hostname_suffix}"),
-        ui_dir=Path(custom_ui_dir).expanduser() if custom_ui_dir else REPO_UI_DIR,
+        ui_dir=Path(custom_ui_dir).expanduser() if custom_ui_dir else DEFAULT_UI_DIR,
         browser=setting("BROWSER") or lookup("CLAUDE_REPORT_BROWSER"),
         agent_token=setting("TOKEN"),
         memory_repo_roots=tuple(

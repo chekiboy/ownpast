@@ -4,16 +4,16 @@ run judges by the same words and the same list."""
 
 import json
 import os
-from pathlib import Path
 from typing import Any
 
+from ownpast.agent import CONNECTOR
 from ownpast.memory.lint import Scan
 
 INDEX_LINE_LIMIT = 150
-SKILL_DIR = Path(__file__).resolve().parents[4] / "connectors/claude_code/skills/memory-curation"
+SKILL_DIR = CONNECTOR / "skills/memory-curation"
 BRIEF_FILE = SKILL_DIR / "judge-brief.md"
 REFUTE_FILE = SKILL_DIR / "refute-brief.md"
-CLI = Path(__file__).resolve().parents[4] / "connectors/claude_code/scripts/ownpast"
+CLI = CONNECTOR / "scripts/ownpast"
 
 Candidate = tuple[str, str, str]
 
