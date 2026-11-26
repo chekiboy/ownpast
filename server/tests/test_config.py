@@ -56,6 +56,7 @@ def test_an_instance_gets_its_own_port_name_and_state_dir_unless_overridden(
     env: dict[str, str], expected: tuple[str, int, str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(paths, "system", lambda: "macos")
     for prefix in SETTING_PREFIXES:
         for name in ("INSTANCE", "PORT", "HOSTNAME", "STATE_DIR"):
             monkeypatch.delenv(prefix + name, raising=False)
