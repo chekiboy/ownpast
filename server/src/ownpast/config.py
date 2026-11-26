@@ -169,24 +169,32 @@ def load_settings(settings_file: Path | None = None) -> Settings:
     def lookup(name: str) -> str | None:
         return os.environ.get(name) or settings_env.get(name)
 
-    def setting(name: str) -> str | None:
-        """The process env before settings.json, as for every setting; within each, the current name first."""
+    def found(name: str) -> tuple[str, str] | None:
+        """The prefix and value of a setting: the process env before settings.json, within each the current name
+        first."""
         for source in (os.environ, settings_env):
             for prefix in SETTING_PREFIXES:
                 if value := source.get(prefix + name):
-                    return value
+                    return prefix, value
         return None
+
+    def setting(name: str) -> str | None:
+        hit = found(name)
+        return hit[1] if hit else None
 
     default_identity = setting("DEFAULT_IDENTITY") or DEFAULT_IDENTITY
     identities = _identities(setting("IDENTITIES"))
     instance = setting("INSTANCE") or LIVE_INSTANCE
     live = instance == LIVE_INSTANCE
-    custom_state_dir = setting("STATE_DIR")
+    custom_state_dir = found("STATE_DIR")
     suffix = "" if live else f"-{instance}"
-    instance_state_dir = Path(custom_state_dir).expanduser() if custom_state_dir else state_dir(suffix)
-    # browser storage is per origin, so an install that kept its whaat state folder keeps its hostname too
-    kept_old_folder = not custom_state_dir and instance_state_dir.name == LEGACY_APP_NAME + suffix
-    hostname_suffix = LEGACY_HOSTNAME_SUFFIX if kept_old_folder else HOSTNAME_SUFFIX
+    instance_state_dir = Path(custom_state_dir[1]).expanduser() if custom_state_dir else state_dir(suffix)
+    # browser storage is per origin, so an install from before 0.6 keeps its hostname: one that kept its whaat state
+    # folder, or names its folder in WHAAT_STATE_DIR
+    from_before_0_6 = (
+        custom_state_dir[0] == "WHAAT_" if custom_state_dir else instance_state_dir.name == LEGACY_APP_NAME + suffix
+    )
+    hostname_suffix = LEGACY_HOSTNAME_SUFFIX if from_before_0_6 else HOSTNAME_SUFFIX
     if live:
         live_identities = _live_identities(setting("LIVE_IDENTITIES"))
         if not live_identities and (archive := lookup("CLAUDE_PRIVATE_ARCHIVE")):
