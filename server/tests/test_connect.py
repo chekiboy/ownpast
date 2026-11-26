@@ -178,6 +178,9 @@ def test_connect_copies_the_plugin_again_even_at_the_same_version(
 
     assert result.exit_code == 0, result.output
     assert (copy / "scripts" / "ownpast").read_text() == "packaged"
+    assert sorted(path.name for path in (tmp_path / "state").iterdir() if path.name.startswith("connector")) == [
+        "connector"
+    ]
 
 
 def test_the_server_start_keeps_a_copy_of_the_same_version(installed: Path, settings: Settings) -> None:
@@ -187,6 +190,28 @@ def test_the_server_start_keeps_a_copy_of_the_same_version(installed: Path, sett
     create_app(settings, "token")
 
     assert copy.read_text() == "copied earlier"
+
+
+def test_a_copy_that_cannot_be_swapped_in_keeps_the_old_plugin_and_says_so(
+    installed: Path, settings: Settings, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    plugin = refresh_plugin(settings)
+    (plugin / "scripts" / "ownpast").write_text("copied earlier")
+    replace = os.replace
+
+    def a_hook_writes_during_the_swap(src: Path, dst: Path) -> None:
+        if Path(src).name == "connector.part":
+            (Path(dst) / "hooks" / "__pycache__").mkdir(parents=True)
+        replace(src, dst)
+
+    monkeypatch.setattr(agent.os, "replace", a_hook_writes_during_the_swap)
+
+    with contextlib.suppress(OSError):
+        refresh_plugin(settings, force=True)
+
+    kept = plugin / "scripts" / "ownpast"
+    assert kept.is_file() and kept.read_text() == "copied earlier"
+    assert "kept the plugin" in caplog.text
 
 
 def test_a_package_without_its_plugin_copies_nothing(
