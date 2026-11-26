@@ -11,7 +11,7 @@ import {
 import { useTranslation } from "@/i18n";
 import "@/styles/report.css";
 import "@/styles/memory.css";
-import { readStored } from "@/lib/stored";
+import { readStored, removeStored } from "@/lib/stored";
 
 export type Placed = MemoryCard & { layer: string; dir: string };
 
@@ -153,7 +153,7 @@ export function useDetailWidth(
   const resetWidth = () => {
     setWidth(null);
     try {
-      localStorage.removeItem(key);
+      removeStored(key);
     } catch {
       /* nothing remembered */
     }

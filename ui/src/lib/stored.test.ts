@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { readStored } from "./stored";
+import { readStored, removeStored } from "./stored";
 
 describe("readStored", () => {
   beforeEach(() => localStorage.clear());
@@ -16,6 +16,13 @@ describe("readStored", () => {
   });
 
   it("is null when neither key holds a value", () => {
+    expect(readStored("ownpast-detail-width")).toBeNull();
+  });
+
+  it("forgets the value under both keys, so the old one does not come back", () => {
+    localStorage.setItem("ownpast-detail-width", "400");
+    localStorage.setItem("whaat-detail-width", "300");
+    removeStored("ownpast-detail-width");
     expect(readStored("ownpast-detail-width")).toBeNull();
   });
 });
