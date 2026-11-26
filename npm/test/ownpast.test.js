@@ -116,3 +116,10 @@ test("reads uv's answers even when FORCE_COLOR is set", () => {
   assert.deepEqual(result.calls, ["tool list", "tool dir", "ownpast ran"]);
   assert.equal(result.status, 0);
 });
+
+test("a missing ownpast in the tool folder ends with an error, not success", () => {
+  const missing = path.join(os.tmpdir(), "ownpast-npm-none");
+  const result = shim(["--help"], { FAKE_INSTALLED: VERSION, FAKE_TOOL_DIR: missing });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /^could not run .*ownpast-npm-none/);
+});
