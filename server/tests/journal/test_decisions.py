@@ -194,7 +194,7 @@ def test_saving_the_same_slug_again_replaces_the_questions_and_keeps_the_creatio
 
 def test_wait_keeps_asking_until_the_answer_is_sent_then_prints_it(monkeypatch: pytest.MonkeyPatch) -> None:
     answers = iter([{"sent": False}, {"sent": True, "text": "decisions x (session 0a1b2c3d): sent now\n1. accept"}])
-    monkeypatch.setenv("WHAAT_TOKEN", CLAUDE_TOKEN)
+    monkeypatch.setenv("OWNPAST_TOKEN", CLAUDE_TOKEN)
     monkeypatch.setattr(cli, "_post_json", lambda *_: next(answers))
     monkeypatch.setattr(cli.time, "sleep", lambda _: None)
 
@@ -235,7 +235,7 @@ def test_wait_keeps_waiting_through_a_server_that_is_down(monkeypatch: pytest.Mo
             raise answer
         return answer
 
-    monkeypatch.setenv("WHAAT_TOKEN", CLAUDE_TOKEN)
+    monkeypatch.setenv("OWNPAST_TOKEN", CLAUDE_TOKEN)
     monkeypatch.setattr(cli, "_post_json", post)
     monkeypatch.setattr(cli.time, "sleep", lambda _: None)
 

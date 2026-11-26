@@ -1,10 +1,11 @@
 import hashlib
+import os
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from ownpast.config import Settings
+from ownpast.config import SETTING_PREFIXES, Settings
 from ownpast.main import create_app
 
 TOKEN = "test-token"
@@ -56,6 +57,8 @@ def client(settings: Settings) -> TestClient:
 
 
 @pytest.fixture(autouse=True)
-def no_machine_identities(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Tests never read this machine's live identities; a test that wants them sets WHAAT_LIVE_IDENTITIES itself."""
-    monkeypatch.delenv("WHAAT_LIVE_IDENTITIES", raising=False)
+def no_machine_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests never read this machine's settings (its live identities, token, port): a test sets what it needs."""
+    for name in list(os.environ):
+        if name.startswith(SETTING_PREFIXES):
+            monkeypatch.delenv(name)

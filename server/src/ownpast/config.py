@@ -14,11 +14,11 @@ HOSTNAME_SUFFIX = "ownpast.localhost"
 # each setting is OWNPAST_<name>; WHAAT_<name>, its name before 0.6, is still read until 1.0
 SETTING_PREFIXES = ("OWNPAST_", "WHAAT_")
 DEFAULT_IDENTITY = "wHaat"
-# the older name of WHAAT_LIVE_IDENTITIES: CLAUDE_PRIVATE_ARCHIVE is this identity's folder on the live instance
+# the older name of OWNPAST_LIVE_IDENTITIES: CLAUDE_PRIVATE_ARCHIVE is this identity's folder on the live instance
 ARCHIVE_IDENTITY = "claude"
 # where memory-lint looks for local clones to check stale paths against; none unless MEMORY_REPO_ROOTS names them
 DEFAULT_MEMORY_REPO_ROOTS = ""
-# the older names of WHAAT_SHARED_REPORTS: each names one shared root, whose report dirs are fixed
+# the older names of OWNPAST_SHARED_REPORTS: each names one shared root, whose report dirs are fixed
 LEGACY_SHARED_ROOTS = {
     "artifacts": ("CLAUDE_ARTIFACTS_ROOT", ("reviews", "investigations")),
     "fw-state": ("CLAUDE_FW_STATE_DIR", ("memory-curation",)),
@@ -27,7 +27,7 @@ SHARED_ROOT_KEY = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 # a report's id starts with its root's key, and an identity's own root is private-<identity>
 RESERVED_ROOT_PREFIX = "private-"
 SHARED_REPORTS_SHAPE = (
-    'WHAAT_SHARED_REPORTS must be a JSON object of root key → {"path": folder, "dirs": [report dirs below it]}'
+    'OWNPAST_SHARED_REPORTS must be a JSON object of root key → {"path": folder, "dirs": [report dirs below it]}'
 )
 # an identity's id may hold capitals (wHaat); two ids that differ only in case are refused, since the id is a folder
 # and file name on a case-insensitive file system
@@ -108,9 +108,9 @@ def _identities(raw: str | None) -> dict[str, Path]:
     try:
         parsed = json.loads(raw)
     except ValueError as err:
-        raise IdentityConfigError("WHAAT_IDENTITIES must be a JSON object of identity id → private folder") from err
+        raise IdentityConfigError("OWNPAST_IDENTITIES must be a JSON object of identity id → private folder") from err
     if not isinstance(parsed, dict) or not all(isinstance(value, str) for value in parsed.values()):
-        raise IdentityConfigError("WHAAT_IDENTITIES must be a JSON object of identity id → private folder")
+        raise IdentityConfigError("OWNPAST_IDENTITIES must be a JSON object of identity id → private folder")
     return {str(identity): Path(folder).expanduser() for identity, folder in parsed.items()}
 
 
@@ -120,7 +120,7 @@ def _live_identities(raw: str | None) -> dict[str, Path]:
     try:
         return _identities(raw)
     except IdentityConfigError as err:
-        raise IdentityConfigError(str(err).replace("WHAAT_IDENTITIES", "WHAAT_LIVE_IDENTITIES")) from err
+        raise IdentityConfigError(str(err).replace("OWNPAST_IDENTITIES", "OWNPAST_LIVE_IDENTITIES")) from err
 
 
 def _shared_reports(raw: str | None) -> dict[str, tuple[Path, tuple[str, ...]]]:

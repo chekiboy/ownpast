@@ -34,9 +34,9 @@ def test_a_separate_claude_config_dir_is_read_instead_of_the_home_one(
 ) -> None:
     config_dir = tmp_path / "trial-config"
     config_dir.mkdir()
-    (config_dir / "settings.json").write_text('{"env": {"WHAAT_PORT": "1199"}}', encoding="utf-8")
+    (config_dir / "settings.json").write_text('{"env": {"OWNPAST_PORT": "1199"}}', encoding="utf-8")
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config_dir))
-    monkeypatch.delenv("WHAAT_PORT", raising=False)
+    monkeypatch.delenv("OWNPAST_PORT", raising=False)
 
     assert claude_settings_file() == config_dir / "settings.json"
     assert load_settings().port == 1199
@@ -70,9 +70,9 @@ def test_an_instance_gets_its_own_port_name_and_state_dir_unless_overridden(
     ("env", "expected"),
     [
         ({}, {"claude": Path("/live/archive"), "wHaat": Path("state-dir/identities/wHaat")}),
-        ({"WHAAT_INSTANCE": "dev"}, {"wHaat": Path("state-dir/identities/wHaat")}),
+        ({"OWNPAST_INSTANCE": "dev"}, {"wHaat": Path("state-dir/identities/wHaat")}),
         (
-            {"WHAAT_INSTANCE": "dev", "WHAAT_IDENTITIES": '{"claude": "/trial/archive"}'},
+            {"OWNPAST_INSTANCE": "dev", "OWNPAST_IDENTITIES": '{"claude": "/trial/archive"}'},
             {"claude": Path("/trial/archive"), "wHaat": Path("state-dir/identities/wHaat")},
         ),
     ],
@@ -81,10 +81,10 @@ def test_an_instance_gets_its_own_port_name_and_state_dir_unless_overridden(
 def test_ownpast_is_the_default_and_the_live_archive_stays_claudes_while_another_instance_keeps_its_data_inside(
     env: dict[str, str], expected: dict[str, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    for name in ("WHAAT_INSTANCE", "WHAAT_IDENTITIES", "WHAAT_DEFAULT_IDENTITY"):
+    for name in ("OWNPAST_INSTANCE", "OWNPAST_IDENTITIES", "OWNPAST_DEFAULT_IDENTITY"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("CLAUDE_PRIVATE_ARCHIVE", "/live/archive")
-    monkeypatch.setenv("WHAAT_STATE_DIR", str(tmp_path / "state-dir"))
+    monkeypatch.setenv("OWNPAST_STATE_DIR", str(tmp_path / "state-dir"))
     for name, value in env.items():
         monkeypatch.setenv(name, value)
 
@@ -97,21 +97,21 @@ def test_ownpast_is_the_default_and_the_live_archive_stays_claudes_while_another
 
 
 def test_two_identities_that_differ_only_in_case_are_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("WHAAT_INSTANCE", "dev")
-    monkeypatch.setenv("WHAAT_STATE_DIR", str(tmp_path / "state"))
-    monkeypatch.setenv("WHAAT_IDENTITIES", '{"Claude": "/a", "claude": "/b"}')
+    monkeypatch.setenv("OWNPAST_INSTANCE", "dev")
+    monkeypatch.setenv("OWNPAST_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("OWNPAST_IDENTITIES", '{"Claude": "/a", "claude": "/b"}')
     with pytest.raises(IdentityConfigError, match="differ only in case"):
         load_settings(tmp_path / "no-settings.json")
 
 
-OWN_NAMES = ("WHAAT_LIVE_IDENTITIES", "WHAAT_SHARED_REPORTS", "WHAAT_BROWSER")
+OWN_NAMES = ("OWNPAST_LIVE_IDENTITIES", "OWNPAST_SHARED_REPORTS", "OWNPAST_BROWSER")
 OLDER_NAMES = ("CLAUDE_PRIVATE_ARCHIVE", "CLAUDE_ARTIFACTS_ROOT", "CLAUDE_FW_STATE_DIR", "CLAUDE_REPORT_BROWSER")
 
 
 def settings_with(env: dict[str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
-    for name in (*OWN_NAMES, *OLDER_NAMES, "WHAAT_INSTANCE", "WHAAT_IDENTITIES", "WHAAT_DEFAULT_IDENTITY"):
+    for name in (*OWN_NAMES, *OLDER_NAMES, "OWNPAST_INSTANCE", "OWNPAST_IDENTITIES", "OWNPAST_DEFAULT_IDENTITY"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("WHAAT_STATE_DIR", str(tmp_path / "state-dir"))
+    monkeypatch.setenv("OWNPAST_STATE_DIR", str(tmp_path / "state-dir"))
     for name, value in env.items():
         monkeypatch.setenv(name, value)
     return load_settings(tmp_path / "no-settings.json")
@@ -120,10 +120,10 @@ def settings_with(env: dict[str, str], tmp_path: Path, monkeypatch: pytest.Monke
 def test_live_identities_name_their_folders_on_the_live_instance_only(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    named = {"WHAAT_LIVE_IDENTITIES": '{"nova": "/live/nova"}'}
+    named = {"OWNPAST_LIVE_IDENTITIES": '{"nova": "/live/nova"}'}
 
     live = settings_with(named, tmp_path, monkeypatch)
-    dev = settings_with({**named, "WHAAT_INSTANCE": "dev"}, tmp_path, monkeypatch)
+    dev = settings_with({**named, "OWNPAST_INSTANCE": "dev"}, tmp_path, monkeypatch)
 
     assert live.identities.get("nova") == Path("/live/nova")
     assert "nova" not in dev.identities
@@ -132,11 +132,11 @@ def test_live_identities_name_their_folders_on_the_live_instance_only(
 def test_the_own_names_win_over_the_older_ones(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     settings = settings_with(
         {
-            "WHAAT_LIVE_IDENTITIES": '{"nova": "/live/nova"}',
+            "OWNPAST_LIVE_IDENTITIES": '{"nova": "/live/nova"}',
             "CLAUDE_PRIVATE_ARCHIVE": "/live/archive",
-            "WHAAT_SHARED_REPORTS": '{"team": {"path": "/shared/team", "dirs": ["reviews"]}}',
+            "OWNPAST_SHARED_REPORTS": '{"team": {"path": "/shared/team", "dirs": ["reviews"]}}',
             "CLAUDE_ARTIFACTS_ROOT": "/older/artifacts",
-            "WHAAT_BROWSER": "Firefox",
+            "OWNPAST_BROWSER": "Firefox",
             "CLAUDE_REPORT_BROWSER": "Safari",
         },
         tmp_path,
@@ -183,7 +183,7 @@ def test_the_older_names_still_work_when_the_own_ones_are_not_set(
 )
 def test_shared_reports_in_another_shape_are_refused(raw: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(SharedReportsConfigError):
-        settings_with({"WHAAT_SHARED_REPORTS": raw}, tmp_path, monkeypatch)
+        settings_with({"OWNPAST_SHARED_REPORTS": raw}, tmp_path, monkeypatch)
 
 
 def test_the_memory_repo_roots_are_split_with_the_system_s_path_separator(

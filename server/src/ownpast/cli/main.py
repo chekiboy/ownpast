@@ -69,7 +69,7 @@ class ForeignInstanceError(Exception):
         super().__init__(
             f"the ownpast on {settings.host}:{settings.port} is the {found or 'unnamed'} instance,"
             f" not {settings.instance}; refusing to use it."
-            " Give this instance its own port (WHAAT_PORT) or stop the other one."
+            " Give this instance its own port (OWNPAST_PORT) or stop the other one."
         )
 
 
@@ -231,7 +231,7 @@ def report_url(settings: Settings, report_id: str) -> str:
 @app.command("state-dir")
 def print_state_dir() -> None:
     """Print this instance's state folder (where the admin token is), so tools outside the server need not know the
-    rule; WHAAT_INSTANCE and WHAAT_STATE_DIR count as for the server."""
+    rule; OWNPAST_INSTANCE and OWNPAST_STATE_DIR count as for the server."""
     typer.echo(load_settings().state_dir)
 
 
@@ -247,7 +247,7 @@ def open_report(report_id: Annotated[str, typer.Argument(help="The report's id, 
 
 @app.command("show")
 def show_report(report_id: Annotated[str, typer.Argument(help="The report's id, as the API gives it.")]) -> None:
-    """Print a report as JSON (its envelope and body), as WHAAT_TOKEN's identity sees it."""
+    """Print a report as JSON (its envelope and body), as OWNPAST_TOKEN's identity sees it."""
     settings = load_settings()
     token = _identity_token(settings)
     typer.echo(_ensure_running(settings), err=True)
@@ -280,7 +280,7 @@ def open_app() -> None:
 
 @app.command("mcp")
 def serve_mcp() -> None:
-    """Serve the skills' calls to an MCP client over stdio, as WHAAT_TOKEN's identity; starts the server if needed."""
+    """Serve the skills' calls to an MCP client over stdio, as OWNPAST_TOKEN's identity; starts the server if needed."""
     settings = load_settings()
     token = _identity_token(settings)
     typer.echo(_ensure_running(settings), err=True)
@@ -301,7 +301,7 @@ def _identity_token(settings: Settings) -> str:
     """The calling identity's own token; never the admin token, so nobody writes in another's name."""
     if not settings.agent_token:
         typer.echo(
-            "WHAAT_TOKEN is not set: give this agent its identity's token (from `ownpast identity add <id>`)"
+            "OWNPAST_TOKEN is not set: give this agent its identity's token (from `ownpast identity add <id>`)"
             " in its env or its Claude config's settings.json env.",
             err=True,
         )
@@ -351,7 +351,7 @@ DateOption = Annotated[str | None, typer.Option("--date", help="YYYY-MM-DD of th
 
 @journal_app.command("save")
 def save_journal_entry(session: SessionOption, tag: TagOption = None, entry_date: DateOption = None) -> None:
-    """Save the journal block read from stdin as JSON, as WHAAT_TOKEN's identity; starts the server if needed."""
+    """Save the journal block read from stdin as JSON, as OWNPAST_TOKEN's identity; starts the server if needed."""
     settings = load_settings()
     token = _identity_token(settings)
     _post_to_ownpast(

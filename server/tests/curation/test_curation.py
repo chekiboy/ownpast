@@ -184,7 +184,7 @@ def test_the_wait_asks_for_its_report_until_a_call_comes_then_prints_it(monkeypa
         asked.append((path, body))
         return next(answers)
 
-    monkeypatch.setenv("WHAAT_TOKEN", CLAUDE_TOKEN)
+    monkeypatch.setenv("OWNPAST_TOKEN", CLAUDE_TOKEN)
     monkeypatch.setattr(cli, "_post_json", post)
     monkeypatch.setattr("ownpast.cli.main.time.sleep", lambda _: None)
 
@@ -267,7 +267,7 @@ def test_the_real_start_line_runs_claude_with_the_plugin_and_keeps_the_token_in_
     )
     assert token not in started["command"]
     assert (CONNECTOR / ".claude-plugin" / "plugin.json").is_file()
-    assert (written["model"], written["env"]["OTHER"], written["env"]["WHAAT_TOKEN"]) == ("opus", "1", token)
+    assert (written["model"], written["env"]["OTHER"], written["env"]["OWNPAST_TOKEN"]) == ("opus", "1", token)
     assert stat.S_IMODE(settings_file.stat().st_mode) == 0o600
 
 

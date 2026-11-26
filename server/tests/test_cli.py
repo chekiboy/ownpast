@@ -48,7 +48,7 @@ def test_without_a_browser_to_open_the_address_is_printed_for_the_user(
 
 
 def test_the_state_dir_command_prints_the_instance_s_folder(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setenv("WHAAT_STATE_DIR", str(tmp_path / "state"))
+    monkeypatch.setenv("OWNPAST_STATE_DIR", str(tmp_path / "state"))
 
     result = CliRunner().invoke(cli.app, ["state-dir"])
 

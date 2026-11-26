@@ -134,7 +134,7 @@ def test_an_identity_sees_only_its_own_reports_and_itself(client: TestClient) ->
 
 
 def test_the_cli_sends_nothing_without_an_identity_token(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.delenv("WHAAT_TOKEN", raising=False)
+    monkeypatch.delenv("OWNPAST_TOKEN", raising=False)
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
     sent: list[object] = []
     monkeypatch.setattr(cli, "_post_to_ownpast", lambda *args: sent.append(args))
@@ -142,7 +142,7 @@ def test_the_cli_sends_nothing_without_an_identity_token(monkeypatch: pytest.Mon
     result = CliRunner().invoke(cli.app, ["journal", "save", "--session", "9007036a"], input="{}")
 
     assert (result.exit_code, sent) == (1, [])
-    assert "WHAAT_TOKEN" in result.output
+    assert "OWNPAST_TOKEN" in result.output
 
 
 def test_a_regenerated_token_replaces_the_old_one_at_once_and_is_kept(client: TestClient, settings: Settings) -> None:

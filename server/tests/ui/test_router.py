@@ -14,7 +14,7 @@ from tests.conftest import TOKEN, write
 @pytest.fixture
 def built(settings: Settings, tmp_path: Path) -> TestClient:
     dist = tmp_path / "dist"
-    write(dist / "index.html", '<meta name="ownpast-token" content="%WHAAT_TOKEN%" /><div id="root"></div>')
+    write(dist / "index.html", '<meta name="ownpast-token" content="%OWNPAST_TOKEN%" /><div id="root"></div>')
     write(dist / "assets/index-abc.js", "console.log(1)")
     write(tmp_path / "secret.txt", "outside")
     return TestClient(create_app(replace(settings, ui_dir=dist), TOKEN))
