@@ -332,3 +332,22 @@ def test_each_rollback_step_runs_when_an_earlier_one_fails(
     assert answered.status_code == 409
     assert old_index.read_bytes() == old_bytes
     assert (root(settings) / PATH).exists() and not (root(settings) / "acme/other/feedback_x.md").exists()
+
+
+def test_a_revert_of_a_move_puts_the_memories_and_their_lines_back_and_keeps_their_age(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    write(root(settings) / "acme/shop/MEMORY.md", "- feedback_a.md — When a\n")
+    save(client, trial)
+    save(client, trial, path="acme/shop/feedback_z.md", trigger="When z")
+    backdate(settings)
+    files = {p: p.read_bytes() for p in root(settings).rglob("*.md")}
+    moved = move(client, trial, paths=[PATH, "acme/shop/feedback_z.md"]).json()
+
+    reverted = client.post("/api/v1/memory/revert", json={"commits": [moved["commit"]]}, headers=trial)
+
+    assert reverted.status_code == 200 and len(reverted.json()["commits"]) == 1
+    assert {p: p.read_bytes() for p in root(settings).rglob("*.md")} == files
+    assert git(settings, "status", "--porcelain") == ""
+    assert days(settings, PATH) == (OLD_DAY, OLD_DAY)
+    assert days(settings, "acme/shop/feedback_z.md") == (OLD_DAY, OLD_DAY)
