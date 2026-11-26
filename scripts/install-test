@@ -34,19 +34,22 @@ fail() {
   exit 1
 }
 
-get() { curl -s --noproxy '*' "$URL$1"; }
+# -q first: the caller's ~/.curlrc is not read
+get() { curl -q -s --noproxy '*' "$URL$1"; }
 # 000 when nothing answers
-status() { curl -s --noproxy '*' -o /dev/null -w '%{http_code}' "$URL$1"; }
+status() { curl -q -s --noproxy '*' -o /dev/null -w '%{http_code}' "$URL$1"; }
 # the body, then the status code on its own last line
-post_as_admin() { curl -s --noproxy '*' -X POST -H "Authorization: Bearer $(cat "$SCRATCH/state/token")" -w '\n%{http_code}' "$URL$1"; }
+post_as_admin() {
+  curl -q -s --noproxy '*' -X POST -H "Authorization: Bearer $(cat "$SCRATCH/state/token")" -w '\n%{http_code}' "$URL$1"
+}
 started() { get /api/v1/health | run "$PY" -c 'import json, sys; print(json.load(sys.stdin)["started"])'; }
 
-# runs the first SessionStart hook of the plugin's hooks.json the way Claude Code does, with the server stopped first,
-# and checks that it started the server
+# the plugin's first SessionStart hook, as hooks.json names it
 start_by_hook() {
   stop_server || fail "the server did not stop"
-  local output
-  output="$(cd "$SCRATCH/project" && echo '{"session_id":"install-test","hook_event_name":"SessionStart","source":"startup","cwd":"'"$SCRATCH/project"'"}' |
+  local event output
+  event='{"session_id":"install-test","hook_event_name":"SessionStart","source":"startup","cwd":"'"$SCRATCH/project"'"}'
+  output="$(cd "$SCRATCH/project" && echo "$event" |
     run env OWNPAST_TOKEN="$TOKEN" "$PY" -c '
 import json, subprocess, sys
 plugin = sys.argv[1]
@@ -78,10 +81,16 @@ import importlib.metadata, re, sys
 package = importlib.metadata.distribution("ownpast")
 licenses = [package.locate_file(f).read_text() for f in package.files if str(f).endswith(".dist-info/licenses/LICENSE")]
 description = package.metadata.get_payload()
-relative = re.findall(r"\]\((?!https?:|#|mailto:)[^)]*\)", description)
+not_absolute = r"(?!https?:|#|mailto:)"
+relative = [
+    *re.findall(r"\]\(" + not_absolute + r"[^)]*\)", description),
+    *re.findall(r"(?:src|href)=\"" + not_absolute + r"[^\"]*\"", description),
+    *re.findall(r"^\[[^\]]+\]:\s*" + not_absolute + r"\S+", description, re.M),
+]
+readme = open(sys.argv[1], encoding="utf-8").read().strip()
 problems = [
     *([] if licenses and "Licensed Work" in licenses[0] else ["no LICENSE text"]),
-    *([] if description.strip() == open(sys.argv[1], encoding="utf-8").read().strip() else ["the description is not the root README"]),
+    *([] if description.strip() == readme else ["the description is not the root README"]),
     *([f"relative links {relative}"] if relative else []),
 ]
 sys.exit("; ".join(problems) or None)' "$README" || fail "the PyPI page of this wheel"
