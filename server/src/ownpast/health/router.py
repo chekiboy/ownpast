@@ -7,10 +7,9 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from ownpast import __version__
+from ownpast.config import REPO_ROOT
 from ownpast.identities.registry import Principal
 from ownpast.security import require_admin
-
-REPO_ROOT = Path(__file__).resolve().parents[4]
 
 # the name a server answers its health with; "ownpast" is how a server before 0.6 answers
 APP_NAMES = ("ownpast", "whaat")
@@ -24,24 +23,33 @@ class Health(BaseModel):
     version: str
     commit: str | None = Field(
         description='The short hash of the code this server runs, "+dirty" when it has uncommitted changes;'
-        " null outside a git checkout."
+        " null unless the code runs from the top of a git checkout."
     )
     instance: str
     started: int = Field(description="When this server process started, in Unix seconds; a restart changes it.")
 
 
-def _git(*args: str) -> str | None:
-    result = subprocess.run(["git", "-C", str(REPO_ROOT), *args], capture_output=True, text=True, check=False)
+def _git(root: Path, *args: str) -> str | None:
+    result = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=False)
     return result.stdout.strip() if result.returncode == 0 else None
+
+
+def commit_of(root: Path) -> str | None:
+    """None unless `root` is the top of a git checkout: an installed package can sit inside someone else's repository,
+    such as a home folder kept in git, whose commit is not this code's."""
+    top = _git(root, "rev-parse", "--show-toplevel")
+    if top is None or Path(top).resolve() != root.resolve():
+        return None
+    commit = _git(root, "rev-parse", "--short", "HEAD")
+    if commit and _git(root, "status", "--porcelain", "--untracked-files=no"):
+        return f"{commit}+dirty"
+    return commit
 
 
 @cache
 def code_commit() -> str | None:
     """Read once, when the server first answers, so it names the code the running process loaded."""
-    commit = _git("rev-parse", "--short", "HEAD")
-    if commit and _git("status", "--porcelain", "--untracked-files=no"):
-        return f"{commit}+dirty"
-    return commit
+    return commit_of(REPO_ROOT)
 
 
 @router.get("", response_model=Health)

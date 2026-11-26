@@ -1199,7 +1199,7 @@ export type Health = {
     /**
      * Commit
      *
-     * The short hash of the code this server runs, "+dirty" when it has uncommitted changes; null outside a git checkout.
+     * The short hash of the code this server runs, "+dirty" when it has uncommitted changes; null unless the code runs from the top of a git checkout.
      */
     commit: string | null;
     /**

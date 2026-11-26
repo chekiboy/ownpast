@@ -1917,7 +1917,7 @@
                 "type": "null"
               }
             ],
-            "description": "The short hash of the code this server runs, \"+dirty\" when it has uncommitted changes; null outside a git checkout.",
+            "description": "The short hash of the code this server runs, \"+dirty\" when it has uncommitted changes; null unless the code runs from the top of a git checkout.",
             "title": "Commit"
           },
           "instance": {

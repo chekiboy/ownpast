@@ -1,5 +1,10 @@
+import subprocess
+from pathlib import Path
+
+import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.health.router import commit_of
 from tests.conftest import TOKEN
 
 AUTH = {"Authorization": f"Bearer {TOKEN}"}
@@ -10,6 +15,31 @@ def test_health_needs_no_token(client: TestClient) -> None:
 
     assert response.status_code == 200
     assert response.json()["app"] == "ownpast"
+
+
+def git(folder: Path, *args: str) -> str:
+    identity = ["-c", "user.name=probe", "-c", "user.email=probe@example.invalid"]
+    result = subprocess.run(["git", *identity, "-C", str(folder), *args], capture_output=True, text=True, check=True)
+    return result.stdout.strip()
+
+
+@pytest.fixture
+def repository(tmp_path: Path) -> Path:
+    repo = tmp_path / "repo"
+    (repo / "lib" / "site-packages").mkdir(parents=True)
+    (repo / "README.md").write_text("probe\n")
+    git(repo, "init", "--quiet")
+    git(repo, "add", "README.md")
+    git(repo, "commit", "--quiet", "-m", "probe")
+    return repo
+
+
+def test_health_names_the_commit_of_the_checkout_the_code_is_the_top_of(repository: Path) -> None:
+    assert commit_of(repository) == git(repository, "rev-parse", "--short", "HEAD")
+
+
+def test_health_names_no_commit_for_a_package_inside_another_repository(repository: Path) -> None:
+    assert commit_of(repository / "lib" / "site-packages") is None
 
 
 def test_reports_and_identities_need_the_token(client: TestClient) -> None:
