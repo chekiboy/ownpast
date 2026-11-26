@@ -115,11 +115,11 @@ def refresh_plugin(settings: Settings, force: bool = False) -> Path:
 
 
 def plugin_problem() -> str | None:
-    """Why the registered plugin could not run ownpast, with the fix; None when it can."""
+    """Why the registered plugin could not run ownpast, with the fix."""
     if not _manifest(CONNECTOR):
         return (
-            f"this ownpast carries no Claude Code plugin ({CONNECTOR} is missing): build the package with"
-            " scripts/build-dist, or install it with `uv tool install ownpast`"
+            f"Claude Code sessions will load no ownpast plugin: this ownpast carries none ({CONNECTOR} is missing);"
+            " build the package with scripts/build-dist, or install it with `uv tool install ownpast`"
         )
     if IN_CHECKOUT:
         return None
@@ -127,11 +127,15 @@ def plugin_problem() -> str | None:
         tools = subprocess.run(["uv", "tool", "dir"], capture_output=True, text=True, timeout=10, check=True).stdout
     except (OSError, subprocess.SubprocessError):
         return (
-            "the plugin runs ownpast through uv, which does not answer here: install uv, then `uv tool install ownpast`"
+            "ownpast's skills will fail and a session cannot start the server: the plugin runs ownpast through uv,"
+            " which does not answer here; install uv, then `uv tool install ownpast`"
         )
     cli = Path(tools.strip()) / "ownpast" / ("Scripts/ownpast.exe" if os.name == "nt" else "bin/ownpast")
     if not cli.is_file():
-        return f"the plugin runs ownpast as uv's tool install, and {cli} does not exist: run `uv tool install ownpast`"
+        return (
+            "ownpast's skills will fail and a session cannot start the server: the plugin runs ownpast as uv's tool"
+            f" install, and {cli} does not exist; run `uv tool install ownpast`"
+        )
     return None
 
 
