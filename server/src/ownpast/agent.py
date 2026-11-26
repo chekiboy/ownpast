@@ -96,21 +96,17 @@ def refresh_plugin(settings: Settings, force: bool = False) -> Path:
     packaged = _manifest(CONNECTOR).get("version")
     if packaged is None or (not force and _manifest(target).get("version") == packaged):
         return target
-    part, old = target.with_name(target.name + ".part"), target.with_name(target.name + ".old")
-    for leftover in (part, old):
-        shutil.rmtree(leftover, ignore_errors=True)
-    shutil.copytree(CONNECTOR, part, ignore=shutil.ignore_patterns("__pycache__"))
+    part = target.with_name(target.name + ".part")
     try:
-        if target.exists():
-            os.replace(target, old)
+        shutil.rmtree(part, ignore_errors=True)
+        shutil.copytree(CONNECTOR, part, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.rmtree(target, ignore_errors=True)
         os.replace(part, target)
     except OSError as err:
-        if old.exists():
-            shutil.rmtree(target, ignore_errors=True)
-            os.replace(old, target)
-        logging.getLogger(__name__).warning("ownpast kept the plugin in %s as it was: %s", target, err)
-        return target
-    shutil.rmtree(old, ignore_errors=True)
+        shutil.rmtree(part, ignore_errors=True)
+        logging.getLogger(__name__).warning(
+            "the ownpast plugin in %s could not be refreshed (%s): run `ownpast connect` again", target, err
+        )
     return target
 
 

@@ -192,26 +192,23 @@ def test_the_server_start_keeps_a_copy_of_the_same_version(installed: Path, sett
     assert copy.read_text() == "copied earlier"
 
 
-def test_a_copy_that_cannot_be_swapped_in_keeps_the_old_plugin_and_says_so(
+def test_a_refresh_that_fails_says_so_in_one_line_and_raises_nothing(
     installed: Path, settings: Settings, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     plugin = refresh_plugin(settings)
-    (plugin / "scripts" / "ownpast").write_text("copied earlier")
-    replace = os.replace
 
-    def a_hook_writes_during_the_swap(src: Path, dst: Path) -> None:
-        if Path(src).name == "connector.part":
-            (Path(dst) / "hooks" / "__pycache__").mkdir(parents=True)
-        replace(src, dst)
+    def the_swap_fails(src: Path, dst: Path) -> None:
+        raise OSError(66, "Directory not empty")
 
-    monkeypatch.setattr(agent.os, "replace", a_hook_writes_during_the_swap)
+    monkeypatch.setattr(agent.os, "replace", the_swap_fails)
+    returned = None
 
     with contextlib.suppress(OSError):
-        refresh_plugin(settings, force=True)
+        returned = refresh_plugin(settings, force=True)
 
-    kept = plugin / "scripts" / "ownpast"
-    assert kept.is_file() and kept.read_text() == "copied earlier"
-    assert "kept the plugin" in caplog.text
+    assert returned == plugin
+    assert "could not be refreshed" in caplog.text and "run `ownpast connect` again" in caplog.text
+    assert not plugin.with_name("connector.part").exists()
 
 
 def test_a_checkout_never_copies_over_its_own_connector(
