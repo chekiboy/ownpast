@@ -150,7 +150,7 @@ Version 0.5.0: early software. Until 1.0, the API, the CLI and the file formats 
 
 - macOS, or Linux (tested in a container, not yet on a desktop).
 - [uv](https://docs.astral.sh/uv/), which installs the Python (3.11 or newer) the server needs.
-- Node.js and [pnpm](https://pnpm.io/), only to run Ownpast from a clone of this repository: the package from PyPI carries the built UI.
+- Node.js and [pnpm](https://pnpm.io/), only to run Ownpast from a clone of this repository: the package from PyPI carries the built UI. Node.js 18 or newer alone is enough for `npx ownpast`.
 - git.
 - [Claude Code](https://docs.claude.com/en/docs/claude-code) 2.1.139 or newer for the plugin, whose hooks need it, or any client that runs MCP servers over stdio for the MCP layer.
 
@@ -161,6 +161,8 @@ Version 0.5.0: early software. Until 1.0, the API, the CLI and the file formats 
    uv tool install ownpast
    ```
    uv puts the `ownpast` command into its tool folder, `~/.local/bin` by default. If your shell does not find the command, run `uv tool update-shell` and open a new terminal.
+
+   With Node.js you can skip this step and run each command below as `npx ownpast …`, such as `npx ownpast app`. The first one installs Ownpast with uv, which puts the `ownpast` command into the same tool folder; uv is needed either way.
 2. Start the server and open the app:
    ```
    ownpast app
@@ -175,7 +177,7 @@ Version 0.5.0: early software. Until 1.0, the API, the CLI and the file formats 
 4. Start `claude` in that folder. The plugin starts the server when it first needs it.
 5. Bring existing memory in, if you have some: open the identity's page from the home page or from Settings › Identities, and start the migration.
 
-To update, run `uv tool upgrade ownpast`, then restart the server with the ↻ button in the UI, and start the open Claude Code sessions again.
+To update, run `uv tool upgrade ownpast`, also after an install through `npx`, then restart the server with the ↻ button in the UI, and start the open Claude Code sessions again.
 
 ### From a clone of this repository
 
