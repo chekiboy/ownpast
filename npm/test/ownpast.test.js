@@ -13,7 +13,6 @@ const VERSION = "0.9.0";
 const INSTALL = `tool install ownpast>=${VERSION}`;
 
 // A fake uv answers `tool list` from FAKE_INSTALLED, fails `tool install` with FAKE_INSTALL_STATUS and logs every call.
-// Like uv, it colours even piped output when FORCE_COLOR is set, unless NO_COLOR is.
 const FAKE_UV = `#!/bin/sh
 echo "$*" >> "$FAKE_LOG"
 if [ -n "$FORCE_COLOR" ] && [ -z "$NO_COLOR" ]; then on="$(printf '\\033[1m')"; off="$(printf '\\033[0m')"; fi

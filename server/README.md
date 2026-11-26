@@ -47,7 +47,7 @@ npm publish --access public
 rm README.md LICENSE
 ```
 
-npm asks for the account's two-factor code. From the next version on, the npm job publishes, through a trusted publisher you add shortly before pushing that version's tag: a new trusted publisher that has not published within 2 days expires. Add it on npmjs.com under the package's Settings › Trusted publishing: GitHub Actions with this repository, the workflow `release.yml` and the environment `npm`, with `npm publish` allowed.
+npm asks for the account's two-factor code. From the next version on, the npm job publishes, through a trusted publisher you add shortly before pushing that version's tag: a new trusted publisher that has not published within 2 days expires. Add it on npmjs.com under the package's Settings › Trusted publishing: GitHub Actions with this repository, the workflow `release.yml` and the environment `npm`, with `npm publish` allowed. The npm job waits behind the PyPI approval, so the trusted publisher may expire before it runs; npm's documentation then says to "delete the expired configuration, create a new one, and complete the first publish within 2 days": do that, and rerun the run's failed npm job.
 
 ## Access
 
