@@ -5,7 +5,7 @@ description: Use when a run stops to wait for the user's decisions — a phase g
 
 # Decisions
 
-The user decides on a ownpast page: each question with what it takes to decide it, its options and the one I recommend.
+The user decides on an Ownpast page: each question with what it takes to decide it, its options and the one I recommend.
 I wait for the answer in the background and go on from it.
 
 1. Write the page as JSON into the scratchpad:

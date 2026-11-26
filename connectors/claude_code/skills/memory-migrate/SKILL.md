@@ -1,6 +1,6 @@
 ---
 name: memory-migrate
-description: Use when a ownpast identity starts with little or no memory while an earlier one exists on this machine (a memory store, a personal memory dir, Claude Code's auto-memory or a subagent's memory), or when the user asks to bring, move or migrate existing memory into ownpast. Copies only the groups the user picks; the sources are read, never changed.
+description: Use when an Ownpast identity starts with little or no memory while an earlier one exists on this machine (a memory store, a personal memory dir, Claude Code's auto-memory or a subagent's memory), or when the user asks to bring, move or migrate existing memory into ownpast. Copies only the groups the user picks; the sources are read, never changed.
 model: opus
 effort: high
 argument-hint: "[import plan=<id>]"
