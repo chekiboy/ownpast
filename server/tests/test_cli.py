@@ -1,4 +1,5 @@
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -157,6 +158,45 @@ def test_the_plugin_script_under_its_old_name_runs_the_ownpast_cli() -> None:
     result = subprocess.run([str(forwarder), "state-dir", "--help"], capture_output=True, text=True)
 
     assert (result.returncode, "state folder" in result.stdout) == (0, True)
+
+
+def executable(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    path.chmod(0o755)
+
+
+def run_plugin_script(script: Path, tmp_path: Path) -> str:
+    """The plugin's CLI script, with a uv that names `tmp_path/tools` as its tool folder and echoes anything else."""
+    tools = tmp_path / "tools"
+    executable(
+        tmp_path / "bin" / "uv",
+        f'#!/bin/sh\nif [ "$1 $2" = "tool dir" ]; then echo "{tools}"; else echo "uv $*"; fi\n',
+    )
+    executable(tools / "ownpast" / "bin" / "ownpast", '#!/bin/sh\necho "installed ownpast $*"\n')
+    result = subprocess.run(
+        [str(script), "state-dir"],
+        env={"PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin", "HOME": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return result.stdout.strip()
+
+
+def test_the_plugin_script_in_a_checkout_runs_the_checkouts_cli(tmp_path: Path) -> None:
+    plugin = REPO / "connectors" / "claude_code"
+
+    assert run_plugin_script(plugin / "scripts" / "ownpast", tmp_path) == (
+        f"uv run --quiet --project {plugin}/../../server ownpast state-dir"
+    )
+
+
+def test_the_plugin_script_outside_a_checkout_runs_the_uv_tool_installs_cli(tmp_path: Path) -> None:
+    plugin = tmp_path / "site-packages" / "ownpast" / "connector"
+    shutil.copytree(REPO / "connectors" / "claude_code" / "scripts", plugin / "scripts")
+
+    assert run_plugin_script(plugin / "scripts" / "ownpast", tmp_path) == "installed ownpast state-dir"
 
 
 def test_the_committed_api_contract_is_what_the_openapi_command_prints(

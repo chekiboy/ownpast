@@ -24,13 +24,30 @@ def test_the_hook_starts_the_server_through_uv_not_the_bash_launcher(monkeypatch
 
     def run(argv: list[str], **_: object) -> subprocess.CompletedProcess[str]:
         ran.append(argv)
-        return subprocess.CompletedProcess(argv, 0)
+        return subprocess.CompletedProcess(argv, 0, stdout="/opt/uv/tools\n")
 
     monkeypatch.setattr(module.subprocess, "run", run)
 
     assert module.ensure_server() is True
     assert ran == [["uv", "run", "--quiet", "--project", module.SERVER, "ownpast", "ensure"]]
     assert (Path(module.SERVER) / "pyproject.toml").is_file()
+
+
+def test_the_hook_outside_a_checkout_starts_the_server_through_the_uv_tool_install(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    module = hook()
+    monkeypatch.setattr(module, "SERVER", str(tmp_path / "server"))
+    ran: list[list[str]] = []
+
+    def run(argv: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        ran.append(argv)
+        return subprocess.CompletedProcess(argv, 0, stdout="/opt/uv/tools\n")
+
+    monkeypatch.setattr(module.subprocess, "run", run)
+
+    assert module.ensure_server() is True
+    assert ran == [["uv", "tool", "dir"], ["/opt/uv/tools/ownpast/bin/ownpast", "ensure"]]
 
 
 @pytest.mark.parametrize(("windows", "expected"), [(False, "org/repo"), (True, None)])
