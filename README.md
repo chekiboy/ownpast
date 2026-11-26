@@ -12,7 +12,7 @@ The model is the reasoning engine. Ownpast provides the continuity around it: wh
 
 The agent decides what to remember and writes it; Ownpast saves it, puts the right memory in front of the agent at the right moment, and helps keep it tidy. Everything stays on your machine, in plain files. Ownpast initializes a local Git repository for the memory store by default, and every save or change is recorded as a commit. The memory therefore has a complete, inspectable change history that can be reviewed and rolled back.
 
-![The memory drawn as a brain](docs/screenshots/memory-brain.png)
+![The memory drawn as a brain](https://raw.githubusercontent.com/chekiboy/ownpast/main/docs/screenshots/memory-brain.png)
 
 ## Quick facts
 
@@ -45,19 +45,19 @@ These concerns are related, but they are not interchangeable. Session end closes
 
 ## Core capabilities
 
-Each capability has its own page under [`docs/`](docs/README.md).
+Each capability has its own page under [`docs/`](https://github.com/chekiboy/ownpast/blob/main/docs/README.md).
 
-- **Memory in layers.** A memory is a short markdown file with a trigger: when to recall it. It lives at the level it is true for: everywhere, a group of repos, one repo, or the personal layer about the user and how you work together, with a small core read at every session start. Ownpast creates a local Git repository for the memory store by default; every save and subsequent change becomes its own commit, preserving the memory's history. [Memory](docs/memory.md)
-- **Recall at the right moment.** Hooks show the agent the core and the triggers that fit the repo it works in, hand it a memory when it opens one, and point direct reads and writes to Ownpast. Each memory outside the personal layer carries a score that fades with age unless the memory is confirmed or proves right in use. [Memory](docs/memory.md), [Claude Code plugin](docs/claude-code-plugin.md)
-- **Session lifecycle.** At session start, Ownpast provides the compact core and memory indexes rather than loading the entire archive. The agent can then recall task-relevant memories. At session end, its skills record what happened and what it learned, evaluate memories used during the session, and write a journal entry and session report. [Journal and session end](docs/journal.md)
-- **Curation.** A mechanical check and a report propose merges, moves, trims and fixes; you decide each one on a page, and the agent applies them as commits you can undo. [Curation](docs/curation.md)
-- **Migration.** Brings existing memory in: a memory store, a personal folder, Claude Code's own auto-memory and a subagent's notes. Each project's notes go to that project's layer, Claude Code's files are converted to Ownpast's form on the way, and the sources are only read. [Migration](docs/migration.md)
-- **Journal and session reports.** At the end of a session the agent writes what happened and what it learned; Ownpast keeps it as JSON in the identity's private folder. [Journal and session end](docs/journal.md), [Reports](docs/reports.md)
-- **Any MCP client.** `ownpast mcp` serves the same memory, journal and report calls over MCP, so an agent outside Claude Code can work as an identity too. [MCP layer](docs/mcp.md)
-- **Several identities.** Each agent identity has its own folder, git history and token. A token reads and writes only its own identity; the admin token, which the UI uses, sees all of them. [Identities](docs/identities.md)
-- **An app to look at it all.** A home page per identity, the memory as a list, a brain and rings, the reports, the curation and migration pages, and the settings. [The app](docs/app.md)
+- **Memory in layers.** A memory is a short markdown file with a trigger: when to recall it. It lives at the level it is true for: everywhere, a group of repos, one repo, or the personal layer about the user and how you work together, with a small core read at every session start. Ownpast creates a local Git repository for the memory store by default; every save and subsequent change becomes its own commit, preserving the memory's history. [Memory](https://github.com/chekiboy/ownpast/blob/main/docs/memory.md)
+- **Recall at the right moment.** Hooks show the agent the core and the triggers that fit the repo it works in, hand it a memory when it opens one, and point direct reads and writes to Ownpast. Each memory outside the personal layer carries a score that fades with age unless the memory is confirmed or proves right in use. [Memory](https://github.com/chekiboy/ownpast/blob/main/docs/memory.md), [Claude Code plugin](https://github.com/chekiboy/ownpast/blob/main/docs/claude-code-plugin.md)
+- **Session lifecycle.** At session start, Ownpast provides the compact core and memory indexes rather than loading the entire archive. The agent can then recall task-relevant memories. At session end, its skills record what happened and what it learned, evaluate memories used during the session, and write a journal entry and session report. [Journal and session end](https://github.com/chekiboy/ownpast/blob/main/docs/journal.md)
+- **Curation.** A mechanical check and a report propose merges, moves, trims and fixes; you decide each one on a page, and the agent applies them as commits you can undo. [Curation](https://github.com/chekiboy/ownpast/blob/main/docs/curation.md)
+- **Migration.** Brings existing memory in: a memory store, a personal folder, Claude Code's own auto-memory and a subagent's notes. Each project's notes go to that project's layer, Claude Code's files are converted to Ownpast's form on the way, and the sources are only read. [Migration](https://github.com/chekiboy/ownpast/blob/main/docs/migration.md)
+- **Journal and session reports.** At the end of a session the agent writes what happened and what it learned; Ownpast keeps it as JSON in the identity's private folder. [Journal and session end](https://github.com/chekiboy/ownpast/blob/main/docs/journal.md), [Reports](https://github.com/chekiboy/ownpast/blob/main/docs/reports.md)
+- **Any MCP client.** `ownpast mcp` serves the same memory, journal and report calls over MCP, so an agent outside Claude Code can work as an identity too. [MCP layer](https://github.com/chekiboy/ownpast/blob/main/docs/mcp.md)
+- **Several identities.** Each agent identity has its own folder, git history and token. A token reads and writes only its own identity; the admin token, which the UI uses, sees all of them. [Identities](https://github.com/chekiboy/ownpast/blob/main/docs/identities.md)
+- **An app to look at it all.** A home page per identity, the memory as a list, a brain and rings, the reports, the curation and migration pages, and the settings. [The app](https://github.com/chekiboy/ownpast/blob/main/docs/app.md)
 
-Every command is listed on one page: [Command line](docs/cli.md).
+Every command is listed on one page: [Command line](https://github.com/chekiboy/ownpast/blob/main/docs/cli.md).
 
 ## Under the hood: what makes Ownpast different
 
@@ -67,7 +67,7 @@ Ownpast treats memory as an **inspectable, versioned and self-correcting knowled
 
 - **Epistemic scoring (`Truthness & Validity`).** Ownpast distinguishes where a memory came from from whether it is still valid. `Truthness` captures its source and subsequent outcomes (`held`, `misled`, `irrelevant`); `Validity` tracks its level, score and age. The validity score decays by 0.2 per 30 days, with confirmation and successful use feeding back into its lifecycle. Personal memories, the core included, are not scored and do not decay.
 
-- **Enforced recall, not passive retrieval (`Recall & Write Guards`).** An agent should not have to remember to remember. Ownpast's Claude Code hooks route memory access through the runtime: a direct read of a memory file is turned into a logged recall with a stated reason, an opened memory is put into the session's context, and writes into other memory folders are pointed back to Ownpast's validated storage. Every hook is listed in [docs/claude-code-plugin.md](docs/claude-code-plugin.md).
+- **Enforced recall, not passive retrieval (`Recall & Write Guards`).** An agent should not have to remember to remember. Ownpast's Claude Code hooks route memory access through the runtime: a direct read of a memory file is turned into a logged recall with a stated reason, an opened memory is put into the session's context, and writes into other memory folders are pointed back to Ownpast's validated storage. Every hook is listed in [docs/claude-code-plugin.md](https://github.com/chekiboy/ownpast/blob/main/docs/claude-code-plugin.md).
 
 - **Memory carries its own warnings.** Recalled memories include their Truthness and Validity information, including source, score and age. The agent is instructed to treat stale or uncertain information cautiously, regard weakly supported memories as assumptions rather than rules, and never apply historical records as current facts without checking.
 
@@ -122,25 +122,25 @@ The agent itself records whether a recalled memory held, was irrelevant or misle
 
 The home page of an identity: who the agent is, what happened on the last active days, and what waits for you.
 
-![The home page of an identity](docs/screenshots/home.png)
+![The home page of an identity](https://raw.githubusercontent.com/chekiboy/ownpast/main/docs/screenshots/home.png)
 
 The memory as a list, layer by layer, each memory with its type, its trigger and its score.
 
-![The memory as a list](docs/screenshots/memory-list.png)
+![The memory as a list](https://raw.githubusercontent.com/chekiboy/ownpast/main/docs/screenshots/memory-list.png)
 
 The same memory as rings: the core in the middle, the layers around it.
 
-![The memory as rings](docs/screenshots/memory-rings.png)
+![The memory as rings](https://raw.githubusercontent.com/chekiboy/ownpast/main/docs/screenshots/memory-rings.png)
 
 The settings: the identities, each with its own folder and token, and the app's language.
 
-![The settings page](docs/screenshots/settings.png)
+![The settings page](https://raw.githubusercontent.com/chekiboy/ownpast/main/docs/screenshots/settings.png)
 
 The pictures show generated sample data.
 
 ## Status: what works, what is planned
 
-Version 0.5.0: early software. Until 1.0, the API, the CLI and the file formats may change from one version to the next. The app shows the running version in its status bar. What changed in each version is in [`CHANGELOG.md`](CHANGELOG.md).
+Version 0.5.0: early software. Until 1.0, the API, the CLI and the file formats may change from one version to the next. The app shows the running version in its status bar. What changed in each version is in [`CHANGELOG.md`](https://github.com/chekiboy/ownpast/blob/main/CHANGELOG.md).
 
 - **Works today:** layered memory with recall and scoring, saving through the agent, curation, migration, the journal and session reports, several identities, the Claude Code plugin, the MCP layer and the app.
 - **Concept only:** Self Journey.
@@ -150,36 +150,43 @@ Version 0.5.0: early software. Until 1.0, the API, the CLI and the file formats 
 
 - macOS, or Linux (tested in a container, not yet on a desktop).
 - [uv](https://docs.astral.sh/uv/), which installs the Python (3.11 or newer) the server needs.
-- Node.js and [pnpm](https://pnpm.io/), to build the UI.
+- Node.js and [pnpm](https://pnpm.io/), only to run Ownpast from a clone of this repository: the package from PyPI carries the built UI.
 - git.
 - [Claude Code](https://docs.claude.com/en/docs/claude-code) 2.1.139 or newer for the plugin, whose hooks need it, or any client that runs MCP servers over stdio for the MCP layer.
 
 ## Getting started
 
-1. Build the UI:
+1. Install Ownpast with uv:
    ```
-   cd ui && pnpm install && pnpm build
+   uv tool install ownpast
    ```
+   uv puts the `ownpast` command into its tool folder, `~/.local/bin` by default. If your shell does not find the command, run `uv tool update-shell` and open a new terminal.
 2. Start the server and open the app:
    ```
-   cd server && uv run ownpast app
+   ownpast app
    ```
-   The server listens on `127.0.0.1:1111`, and `http://ownpast.localhost:1111/ui/` opens in an app window of Chrome, Chromium, Edge or Brave (the default browser when none is installed). `uv run ownpast ensure` starts the server in the background without a window.
+   The server listens on `127.0.0.1:1111`, and `http://ownpast.localhost:1111/ui/` opens in an app window of Chrome, Chromium, Edge or Brave (the default browser when none is installed). `ownpast ensure` starts the server in the background without a window.
 3. Connect Claude Code from your project folder. Pick a name for the identity your agent works as: an identity is one agent's own memory, journal and reports, and one is enough to start.
    ```
    cd /path/to/your/project
-   uv run --project /path/to/ownpast/server ownpast connect <name>
+   ownpast connect <name>
    ```
    The command starts the server if it is not running, creates the identity if it is new, and prints a line that starts with `connected:`.
 4. Start `claude` in that folder. The plugin starts the server when it first needs it.
 5. Bring existing memory in, if you have some: open the identity's page from the home page or from Settings › Identities, and start the migration.
+
+To update, run `uv tool upgrade ownpast`, then restart the server with the ↻ button in the UI, and start the open Claude Code sessions again.
+
+### From a clone of this repository
+
+To run the code you have checked out, build the UI first with `cd ui && pnpm install && pnpm build`. Then run each `ownpast` command through uv: `uv run ownpast …` in the `server` folder, or `uv run --project /path/to/ownpast/server ownpast …` from anywhere else. `connect` then registers the clone's own plugin folder, so the plugin always matches the code you run.
 
 The plugin's skills run as `/ownpast:<name>`: `memory` (save), `memory-recall`, `memory-curation`, `memory-migrate`, `journal`, `decisions`, `session-end` and `skill-proposals`. The agent calls most of them by itself when the work fits.
 
 ## What `connect` writes
 
 - **The identity's token** goes into the project's `.claude/settings.local.json` and is never printed. If git does not ignore that file, the command tells you to add it to `.gitignore`.
-- **Ownpast's plugin** goes into your Claude Code `settings.json`, because Claude Code does not load plugin folders from a project's settings. It takes the place of another checkout's Ownpast plugin there; other plugins and keys stay.
+- **Ownpast's plugin** goes into your Claude Code `settings.json`, because Claude Code does not load plugin folders from a project's settings. It takes the place of another checkout's Ownpast plugin there; other plugins and keys stay. An Ownpast installed with uv registers a copy of its plugin in its state folder; `connect` and every server start keep that copy at the installed version, so an upgrade does not move it.
 - **With `--global`** the token goes into your Claude Code `settings.json` instead, so the agent works as this identity in every project.
 - **Ownpast's recall rule** goes at the top of the same config's `CLAUDE.md`, between `<memory_handling>` tags, because a plugin cannot bring a `CLAUDE.md` and an agent only recalls on its own when one asks it to. Every project of that config reads it; connecting again replaces only Ownpast's block.
 - **A settings file that is not a JSON object**, or a `CLAUDE.md` that cannot be read or written, is left as it is, and nothing is written.
@@ -198,7 +205,7 @@ A Claude Code session that was running during the update loaded the plugin under
 
 After updating Ownpast, restart its server (the ↻ button in the UI) and start the open Claude Code sessions again, or run `/reload-plugins` in them: a server keeps the code it started with, and a session keeps the hooks it loaded at its start.
 
-For a single session without connecting, `claude --plugin-dir /path/to/ownpast/connectors/claude_code` loads the plugin, with `OWNPAST_TOKEN` set in its environment.
+For a single session without connecting, `claude --plugin-dir <plugin folder>` loads the plugin, with `OWNPAST_TOKEN` set in its environment. The plugin folder is `connector` in the state folder that `ownpast state-dir` prints, once the server has started, or `connectors/claude_code` in a clone.
 
 ## Try it next to your current setup
 
@@ -213,7 +220,7 @@ Claude Code takes its settings, skills, agents, hooks and session history from t
 2. Connect it from your project folder, with `--global`:
    ```
    cd /path/to/your/project
-   CLAUDE_CONFIG_DIR=~/.claude-ownpast uv run --project /path/to/ownpast/server ownpast connect <name> --global
+   CLAUDE_CONFIG_DIR=~/.claude-ownpast ownpast connect <name> --global
    ```
    The token and the plugin go into `~/.claude-ownpast/settings.json`, and your regular `settings.json` is not touched. Without `--global` the token would go into the project's `.claude/settings.local.json`, which your regular setup reads too.
 3. Start Claude Code with that config, in the same project folder:
@@ -230,25 +237,25 @@ If your project lives inside your home folder, Claude Code can also load `~/.cla
 
 ## MCP layer
 
-`ownpast mcp` is an MCP server over stdio. It serves the calls the Claude Code skills make, with the same inputs, and nothing more, as the identity whose token it gets. Every tool is listed in [docs/mcp.md](docs/mcp.md).
+`ownpast mcp` is an MCP server over stdio. It serves the calls the Claude Code skills make, with the same inputs, and nothing more, as the identity whose token it gets. Every tool is listed in [docs/mcp.md](https://github.com/chekiboy/ownpast/blob/main/docs/mcp.md).
 
 1. Create an identity, or use one you have. A new one prints its token once:
    ```
-   uv run --project /path/to/ownpast/server ownpast identity add <name>
+   ownpast identity add <name>
    ```
 2. Add it as a stdio server to an MCP configuration:
    ```json
    {
      "mcpServers": {
        "ownpast": {
-         "command": "/path/to/ownpast/connectors/claude_code/scripts/ownpast",
+         "command": "/full/path/to/ownpast",
          "args": ["mcp"],
          "env": { "OWNPAST_TOKEN": "<the identity's token>" }
        }
      }
    }
    ```
-   Keep that file readable only by you: the token writes in the identity's name.
+   `uv tool dir --bin` prints the folder that holds the `ownpast` command; from a clone, use `/path/to/ownpast/connectors/claude_code/scripts/ownpast`. Keep that file readable only by you: the token writes in the identity's name.
 3. Start the client. `ownpast mcp` starts the Ownpast server if it is not running. A server that already runs keeps its version: after updating Ownpast, restart it, or the new calls are refused.
 
 What the agent gets:
@@ -282,16 +289,16 @@ MCP client ──> ownpast mcp ───┘
 
 ## Repository layout
 
-- `server/`: the Python API, the CLI and the MCP layer (FastAPI, Typer, the MCP Python SDK, uv). Commands and configuration: [`server/README.md`](server/README.md).
-- `ui/`: the web UI (React, Vite, TanStack), a client of the API. Development: [`ui/README.md`](ui/README.md).
+- `server/`: the Python API, the CLI and the MCP layer (FastAPI, Typer, the MCP Python SDK, uv). Commands and configuration: [`server/README.md`](https://github.com/chekiboy/ownpast/blob/main/server/README.md).
+- `ui/`: the web UI (React, Vite, TanStack), a client of the API. Development: [`ui/README.md`](https://github.com/chekiboy/ownpast/blob/main/ui/README.md).
 - `connectors/claude_code/`: the Claude Code plugin, its skills, hooks and the `ownpast` wrapper script.
-- `docs/`: one page per module, in plain words: [`docs/README.md`](docs/README.md).
+- `docs/`: one page per module, in plain words: [`docs/README.md`](https://github.com/chekiboy/ownpast/blob/main/docs/README.md).
 - `scripts/`: `whaat-app` opens the app; `macos/build-app` builds a double-clickable `Ownpast.app`.
 - `openapi.json`: the API contract.
 
 ## Working on Ownpast
 
-Every check runs locally before a push; there is no CI. The commands are in [`server/README.md`](server/README.md) and [`ui/README.md`](ui/README.md).
+Every check runs locally before a push. CI runs only for a release tag: it builds the package, installs it on Linux and macOS as a user would, and publishes it to PyPI. The commands are in [`server/README.md`](https://github.com/chekiboy/ownpast/blob/main/server/README.md) and [`ui/README.md`](https://github.com/chekiboy/ownpast/blob/main/ui/README.md).
 
 ## Frequently asked questions
 
@@ -314,7 +321,7 @@ Yes. `ownpast mcp` is an MCP (Model Context Protocol) server over stdio that off
 For the agent that works through Ownpast, yes: a hook declines writes into Claude Code's auto-memory and points the agent to Ownpast, and recall goes through Ownpast. Your `CLAUDE.md` files keep working, and `connect` adds a short recall rule to the config's `CLAUDE.md`. To keep your current setup untouched, see [Try it next to your current setup](#try-it-next-to-your-current-setup).
 
 ### Can I bring my existing memory in?
-Yes. The migration reads a memory store, a personal memory folder, Claude Code's auto-memory and a subagent's memory, and imports the groups you choose. It never changes the sources. See [Migration](docs/migration.md).
+Yes. The migration reads a memory store, a personal memory folder, Claude Code's auto-memory and a subagent's memory, and imports the groups you choose. It never changes the sources. See [Migration](https://github.com/chekiboy/ownpast/blob/main/docs/migration.md).
 
 ### Which operating systems are supported?
 macOS, which is where it is used every day. Linux has been tested in a Debian container, with the server, the app window and real Claude Code sessions, but not yet on a Linux desktop. WSL2 and native Windows have groundwork in the code and have not been tried yet.
@@ -328,4 +335,4 @@ Robert Kovács: [LinkedIn](https://www.linkedin.com/in/robert-kovacs-122512118/)
 
 ## License
 
-Licensed under the [Business Source License 1.1 (BUSL-1.1)](LICENSE). Copying, modification, redistribution and non-production use are permitted under its terms. Additional Use Grant: None. The Change Date is 2030-11-14 (or the fourth anniversary of first public distribution of this version, whichever comes first), after which the Change License is GPL-2.0-or-later. The previous 0.1.0 release remains under Apache License 2.0.
+Licensed under the [Business Source License 1.1 (BUSL-1.1)](https://github.com/chekiboy/ownpast/blob/main/LICENSE). Copying, modification, redistribution and non-production use are permitted under its terms. Additional Use Grant: None. The Change Date is 2030-11-14 (or the fourth anniversary of first public distribution of this version, whichever comes first), after which the Change License is GPL-2.0-or-later. The previous 0.1.0 release remains under Apache License 2.0.
