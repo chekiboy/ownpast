@@ -1716,6 +1716,30 @@ export type MemoryMap = {
 };
 
 /**
+ * MemoryMove
+ */
+export type MemoryMove = {
+    /**
+     * Paths
+     *
+     * The memories to move, as recall or memory-lint names them below the memory root.
+     */
+    paths: Array<string>;
+    /**
+     * Reason
+     *
+     * Why it is saved, changed or removed, in one line; the commit message carries it.
+     */
+    reason?: string | null;
+    /**
+     * To
+     *
+     * The layer they go into: the root as "", <group>, <group>/<repo>, personal or personal/core (personal: and personal:core as recall names them); each keeps its file name, so links to it by name still resolve.
+     */
+    to: string;
+};
+
+/**
  * MemoryRoots
  */
 export type MemoryRoots = {
@@ -2227,6 +2251,26 @@ export type MigrationStarted = {
      * A migration session of this identity already waits for the page.
      */
     waiting: boolean;
+};
+
+/**
+ * MovedMemories
+ */
+export type MovedMemories = {
+    /**
+     * Commit
+     */
+    commit: string | null;
+    /**
+     * Moved
+     *
+     * Each memory's new path below the memory root.
+     */
+    moved: Array<string>;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
 };
 
 /**
@@ -4113,6 +4157,31 @@ export type SaveMemoryResponses = {
 };
 
 export type SaveMemoryResponse = SaveMemoryResponses[keyof SaveMemoryResponses];
+
+export type MoveMemoriesData = {
+    body: MemoryMove;
+    path?: never;
+    query?: never;
+    url: '/api/v1/memory/memories/move';
+};
+
+export type MoveMemoriesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type MoveMemoriesError = MoveMemoriesErrors[keyof MoveMemoriesErrors];
+
+export type MoveMemoriesResponses = {
+    /**
+     * Successful Response
+     */
+    200: MovedMemories;
+};
+
+export type MoveMemoriesResponse = MoveMemoriesResponses[keyof MoveMemoriesResponses];
 
 export type DeleteMemoryData = {
     body?: never;

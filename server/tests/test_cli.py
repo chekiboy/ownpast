@@ -99,3 +99,20 @@ def test_a_delete_sends_its_reason_to_whaat(monkeypatch: pytest.MonkeyPatch, arg
 
     assert result.exit_code == 0
     assert sent[0].endswith("/api/v1/memory/memories/acme/shop/feedback_x.md" + query)
+
+
+def test_a_move_posts_its_paths_target_and_reason(monkeypatch: pytest.MonkeyPatch) -> None:
+    posted: list[tuple[str, dict[str, object]]] = []
+    monkeypatch.setattr(cli, "_identity_token", lambda settings: "t")
+    monkeypatch.setattr(cli, "_post_to_whaat", lambda settings, path, body, token: posted.append((path, body)))
+
+    args = ["memory", "move", "acme/shop/feedback_x.md", "acme/shop/reference_y.md", "--to", "", "--reason", "global"]
+    result = CliRunner().invoke(cli.app, args)
+
+    assert result.exit_code == 0, result.output
+    assert posted == [
+        (
+            "/api/v1/memory/memories/move",
+            {"paths": ["acme/shop/feedback_x.md", "acme/shop/reference_y.md"], "to": "", "reason": "global"},
+        )
+    ]

@@ -1,3 +1,4 @@
+import contextlib
 import datetime
 import os
 import re
@@ -7,7 +8,12 @@ from pathlib import Path
 from whaat.git import GitCommitError, GitCommitter
 from whaat.identities.registry import STATE_DIR_NAME, IdentityRegistry
 from whaat.memory import recall, validity
-from whaat.memory.exceptions import InvalidMemoryPathError, MemoryNotFoundError
+from whaat.memory.exceptions import (
+    InvalidMemoryLayerError,
+    InvalidMemoryPathError,
+    MemoryMoveError,
+    MemoryNotFoundError,
+)
 from whaat.memory.schemas import (
     CardValidity,
     GraphEdge,
@@ -16,8 +22,10 @@ from whaat.memory.schemas import (
     MemoryCard,
     MemoryGraph,
     MemoryLayerView,
+    MemoryMove,
     MemoryRoots,
     MemorySave,
+    MovedMemories,
     SavedMemory,
 )
 
@@ -67,7 +75,11 @@ def card_of(root: Path, path: Path) -> MemoryCard:
 
 def names(line: str, name: str) -> bool:
     """The same match memory-recall uses to find a memory's index line."""
-    return re.match(rf"\s*-\s*\[?{re.escape(name)}\b", line) is not None
+    return _index_match(line, name) is not None
+
+
+def _index_match(line: str, name: str) -> re.Match[str] | None:
+    return re.match(rf"(\s*-\s*\[?){re.escape(name)}\b", line)
 
 
 class MemoryService:
@@ -236,6 +248,77 @@ class MemoryService:
             commit = self._commit(folder, changed, f"memory: delete {rel}{reason_suffix(reason)}", warnings)
         return SavedMemory(path=rel, created=False, commit=commit, warnings=warnings)
 
+    def move(self, identity: str, move: MemoryMove) -> MovedMemories:
+        """One commit, so git sees each file as renamed and validity follows it."""
+        folder = self._registry.folder_of(identity)
+        root = folder / MEMORY_DIR
+        target = self._layer_inside(root, move.to)
+        moves = [(src, target / src.name) for src in (self._inside(root, rel) for rel in move.paths)]
+        layer = target.relative_to(root).as_posix() if target != root else "the root"
+        with self._lock:
+            for part in (target, *target.parents):
+                if part.is_relative_to(root) and part.exists() and not part.is_dir():
+                    raise MemoryMoveError(f"{part.relative_to(root).as_posix()} is a file, not a dir; nothing moved")
+            for src, dst in moves:
+                if not src.is_file():
+                    raise MemoryNotFoundError(src.relative_to(root).as_posix())
+                if src.parent == target:
+                    raise MemoryMoveError(f"{src.relative_to(root).as_posix()} is already in {layer}; nothing moved")
+                if dst.exists():
+                    raise MemoryMoveError(f"{dst.relative_to(root).as_posix()} already exists; nothing moved")
+            if len({dst for _, dst in moves}) < len(moves):
+                raise MemoryMoveError("two of these memories have the same name; nothing moved")
+            touched = {index_of(root, path)[0] for pair in moves for path in pair}
+            before = {index: index.read_bytes() if index.exists() else None for index in sorted(touched)}
+            new_dirs = [d for d in (target, *target.parents) if d.is_relative_to(folder) and not d.exists()]
+            try:
+                return self._move(folder, root, moves, layer, move.reason)
+            except Exception:
+                for index, content in before.items():
+                    with contextlib.suppress(OSError):
+                        if content is None:
+                            index.unlink(missing_ok=True)
+                        else:
+                            index.write_bytes(content)
+                for src, dst in moves:
+                    with contextlib.suppress(OSError):
+                        if dst.exists() and not src.exists():
+                            dst.rename(src)
+                for directory in new_dirs:
+                    with contextlib.suppress(OSError):
+                        directory.rmdir()
+                raise
+
+    def _move(
+        self, folder: Path, root: Path, moves: list[tuple[Path, Path]], layer: str, reason: str | None
+    ) -> MovedMemories:
+        warnings: list[str] = []
+        indexes: set[Path] = set()
+        for src, dst in moves:
+            old_index, old_name = index_of(root, src)
+            new_index, new_name = index_of(root, dst)
+            line = _index_line(old_index, old_name)
+            if line is None:
+                warnings.append(f"{src.relative_to(root).as_posix()} had no index line; it has none after the move")
+                continue
+            indexes.add(set_index_line(folder, old_index, old_name, None))
+            indexes.add(set_index_line(folder, new_index, new_name, line[0] + new_name + line[1]))
+        _make_dirs(folder, moves[0][1].parent)
+        moved = [dst.relative_to(root).as_posix() for _, dst in moves]
+        sources = ", ".join(src.relative_to(root).as_posix() for src, _ in moves)
+        message = f"memory: move {sources} to {layer}{reason_suffix(reason)}"
+        if not self._committer.is_repository(folder):
+            for src, dst in moves:
+                src.rename(dst)
+            warnings.append("the identity's folder is not a git repository; it is not committed")
+            return MovedMemories(moved=moved, commit=None, warnings=warnings)
+        try:
+            commit = self._committer.move(folder, moves, message, also=sorted(indexes))
+        except GitCommitError as err:
+            self._committer.unstage(folder, [path for pair in moves for path in pair] + sorted(indexes))
+            raise MemoryMoveError(f"git refused the move, nothing moved: {err}") from err
+        return MovedMemories(moved=moved, commit=commit, warnings=warnings)
+
     def revert(self, identity: str, commits: list[str]) -> list[str]:
         """revert-applied-rows: undo these commits of the identity's memory, newest first; GitCommitError refuses or
         reports an aborted run, which changes nothing."""
@@ -252,6 +335,24 @@ class MemoryService:
         if not path.is_relative_to(root.resolve()) or path.suffix != ".md" or path.name == INDEX_NAME:
             raise InvalidMemoryPathError(rel_path)
         return root / path.relative_to(root.resolve())
+
+    @staticmethod
+    def _layer_inside(root: Path, rel_dir: str) -> Path:
+        """A layer dir recall reads: the root for an empty one, <group>, <group>/<repo>, personal or personal/core;
+        `personal:` and `personal:core`, as recall names them, are the personal ones."""
+        sent = rel_dir
+        if rel_dir.startswith(recall.PERSONAL):
+            rel_dir = f"{PERSONAL_DIR}/{rel_dir[len(recall.PERSONAL) :]}"
+        base, path = root.resolve(), (root / rel_dir).resolve()
+        parts = path.relative_to(base).parts if path.is_relative_to(base) else (".",)
+        personal = parts[:1] == (PERSONAL_DIR,)
+        if (
+            any(part.startswith(".") or part.lower().endswith(".md") for part in parts)
+            or len(parts) > 2
+            or (personal and parts[1:] not in ((), (CORE_DIR,)))
+        ):
+            raise InvalidMemoryLayerError(sent)
+        return root / path.relative_to(base)
 
     def _commit(self, folder: Path, paths: list[Path], message: str, warnings: list[str]) -> str | None:
         if not self._committer.is_repository(folder):
@@ -281,11 +382,23 @@ def set_index_line(folder: Path, index: Path, name: str, line: str | None) -> Pa
     return index
 
 
+def _index_line(index: Path, name: str) -> tuple[str, str] | None:
+    """The memory's index line split around its name, so the same line can list it under another name."""
+    if not index.exists():
+        return None
+    for line in index.read_text(encoding="utf-8").splitlines():
+        if (found := _index_match(line, name)) is not None:
+            return found.group(1), line[found.end() :]
+    return None
+
+
+def _make_dirs(folder: Path, directory: Path) -> None:
+    for part in range(len(directory.relative_to(folder).parts)):
+        (folder / Path(*directory.relative_to(folder).parts[: part + 1])).mkdir(mode=DIR_MODE, exist_ok=True)
+
+
 def _write(folder: Path, path: Path, text: str) -> None:
-    directory = folder
-    for part in path.parent.relative_to(folder).parts:
-        directory = directory / part
-        directory.mkdir(mode=DIR_MODE, exist_ok=True)
+    _make_dirs(folder, path.parent)
     partial = path.with_name(f".{path.name}.partial")
     descriptor = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, FILE_MODE)
     with os.fdopen(descriptor, "w", encoding="utf-8") as file:

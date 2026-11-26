@@ -35,6 +35,7 @@ More: [Identities](identities.md), [MCP layer](mcp.md).
 | `whaat memory dump dir=… purpose=… because="…"` | Reads a whole folder, to tidy, review or save |
 | `whaat memory save` | Saves a memory (JSON on stdin) and commits it, with the JSON's `reason` in the commit message |
 | `whaat memory delete <path> [--reason <why>]` | Removes a wrong memory and its index line |
+| `whaat memory move <paths> --to <layer> [--reason <why>]` | Moves memories into another layer with their index lines, in one commit; each keeps its name, age and recall history |
 | `whaat memory reads` | What this session opened |
 | `whaat memory record <outcome> <paths>` | Records whether recalled memories held, misled or were irrelevant |
 | `whaat memory validity refresh` | Scores every memory |

@@ -36,6 +36,7 @@ SKILL_CALLS = {
     "memory_index": ("POST", "/api/v1/memory/recall/index"),
     "memory_lint": ("POST", "/api/v1/memory/lint"),
     "memory_migration_plan": ("POST", "/api/v1/memory/migration/plans"),
+    "memory_move": ("POST", "/api/v1/memory/memories/move"),
     "memory_move_personal": ("POST", "/api/v1/memory/migration/move-personal"),
     "memory_open": ("POST", "/api/v1/memory/recall/open"),
     "memory_reads": ("POST", "/api/v1/memory/outcome/reads"),
@@ -222,6 +223,22 @@ def test_every_other_tool_reaches_its_route_with_a_body_the_route_accepts(
     assert not saved.is_error and not curation.is_error and not session_report.is_error
     assert groups
     assert [r.content[0].text[:120] for r in results if r.is_error] == []
+
+
+def test_memory_move_moves_through_the_server_and_names_a_refusal(
+    client: TestClient, settings: Settings, token: str
+) -> None:
+    saved, moved, refused = calls(
+        client,
+        settings,
+        token,
+        ("memory_save", {"path": "acme/shop/feedback_x.md", "content": CONTENT, "trigger": "When x"}),
+        ("memory_move", {"paths": ["acme/shop/feedback_x.md"], "to": "acme/other", "reason": "about the other repo"}),
+        ("memory_move", {"paths": ["acme/shop/feedback_x.md"], "to": "acme/third"}),
+    )
+
+    assert not saved.is_error and json.loads(moved.content[0].text)["moved"] == ["acme/other/feedback_x.md"]
+    assert refused.content[0].text.startswith("Error executing tool memory_move: no memory")
 
 
 def test_a_memory_past_the_hooks_size_cap_comes_back_whole(client: TestClient, settings: Settings, token: str) -> None:

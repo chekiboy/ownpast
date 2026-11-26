@@ -23,7 +23,7 @@ from whaat.memory import (
     session_start,
     validity,
 )
-from whaat.memory.exceptions import InvalidMemoryPathError, MemoryNotFoundError
+from whaat.memory.exceptions import InvalidMemoryPathError, MemoryMoveError, MemoryNotFoundError
 from whaat.memory.labels import Language
 from whaat.memory.schemas import (
     CurationBriefCall,
@@ -38,6 +38,7 @@ from whaat.memory.schemas import (
     Line,
     LintCall,
     MemoryGraph,
+    MemoryMove,
     MemoryRoots,
     MemorySave,
     MigrationCall,
@@ -50,6 +51,7 @@ from whaat.memory.schemas import (
     MigrationSent,
     MigrationStart,
     MigrationStarted,
+    MovedMemories,
     PersonalMoved,
     ReadCall,
     ReadsCall,
@@ -100,6 +102,21 @@ def save_memory(request: Request, memory: MemorySave, service: MemoryServiceDep,
         return saved
     saved.warnings += [f"memory-lint {check}: {detail}" for path, check, detail in scan.problems if path == saved.path]
     return saved
+
+
+@router.post("/memories/move", response_model=MovedMemories)
+def move_memories(move: MemoryMove, service: MemoryServiceDep, identity: IdentityDep) -> MovedMemories:
+    """Move memories into another layer with their index lines in one commit, keeping each file name; the memory keeps
+    its first commit, last change and outcomes, so its validity goes on as before. 409 when the move cannot be done
+    (a target taken, git refusing it), 422 when `to` is not a layer; either way nothing moved."""
+    try:
+        return service.move(identity, move)
+    except InvalidMemoryPathError as err:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(err)) from err
+    except MemoryNotFoundError as err:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(err)) from err
+    except MemoryMoveError as err:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(err)) from err
 
 
 @router.delete("/memories/{path:path}", response_model=SavedMemory)

@@ -65,7 +65,7 @@ At the end of a task the agent records, for each memory it recalled, whether it 
 
 The agent saves a memory when the work taught something that should outlast the session, above all a correction or a decision from the user. Before saving, it looks for an existing memory on the same subject and updates that instead of adding a near-copy.
 
-Whaat writes the file and its index line together, as one commit. A memory that was simply wrong is fixed or deleted; one that held until the user changed course is replaced by a new one that names it, so the old one becomes history.
+Whaat writes the file and its index line together, as one commit. A memory that was simply wrong is fixed or deleted; one that held until the user changed course is replaced by a new one that names it, so the old one becomes history. A memory in the wrong layer is moved, not saved again: the move keeps its age and what its recalls showed, so its trust score goes on where it was.
 
 Direct writes elsewhere are redirected. If the agent tries to write into Claude Code's own memory folders, a hook tells it where the memory belongs in whaat.
 
@@ -81,6 +81,7 @@ Through the plugin, the agent uses the `/whaat:memory` and `/whaat:memory-recall
 | `whaat memory dump dir=… purpose=… because="…"` | Reads a whole folder, to tidy, review or save |
 | `whaat memory save` | Saves a memory and its index line as one commit; its `reason` goes into the commit message |
 | `whaat memory delete <path> [--reason <why>]` | Removes a wrong memory and its index line |
+| `whaat memory move <paths> --to <layer> [--reason <why>]` | Moves memories into another layer with their index lines, in one commit; each keeps its name, age and recall history |
 | `whaat memory reads` | Lists what this session opened |
 | `whaat memory record <held\|misled\|irrelevant> <paths>` | Records how the recalled memories went |
 | `whaat memory validity refresh` | Scores every memory |

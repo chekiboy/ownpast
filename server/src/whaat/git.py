@@ -35,9 +35,10 @@ class GitCommitter:
             self._git(folder, *self._fallback_git_user(folder), "commit", "--quiet", "-m", message, "--", *relative)
             return self._git(folder, "rev-parse", "HEAD").strip()
 
-    def move(self, folder: Path, moves: list[tuple[Path, Path]], message: str) -> str:
+    def move(self, folder: Path, moves: list[tuple[Path, Path]], message: str, also: list[Path] | None = None) -> str:
         """Move files in one commit: a tracked file with `git mv`, so its history follows it; an untracked one is
-        renamed and added. Nothing else in the folder is staged."""
+        renamed and added. `also` names files changed beside the moves (their indexes) that go into the same commit.
+        Nothing else in the folder is staged."""
         with folder_lock(folder):
             sources = [src.relative_to(folder).as_posix() for src, _ in moves]
             tracked = set(self._git(folder, "ls-files", "-z", "--", *sources).split("\0")) - {""}
@@ -50,9 +51,17 @@ class GitCommitter:
                 else:
                     src.rename(dst)
                     paths.append(target)
-            self._git(folder, "add", "--", *[dst.relative_to(folder).as_posix() for _, dst in moves])
+            extra = [path.relative_to(folder).as_posix() for path in also or []]
+            self._git(folder, "add", "--", *[dst.relative_to(folder).as_posix() for _, dst in moves], *extra)
+            paths += extra
             self._git(folder, *self._fallback_git_user(folder), "commit", "--quiet", "-m", message, "--", *paths)
             return self._git(folder, "rev-parse", "HEAD").strip()
+
+    def unstage(self, folder: Path, paths: list[Path]) -> None:
+        """Best effort: the git failure that called it may still stand."""
+        relative = [path.relative_to(folder).as_posix() for path in paths]
+        with folder_lock(folder):
+            subprocess.run(["git", "-C", str(folder), "reset", "-q", "--", *relative], capture_output=True, check=False)
 
     def revert(self, folder: Path, shas: list[str], inside: str) -> list[str]:
         """Revert these commits newest first, one revert commit each, in a single run: a conflict aborts the whole run

@@ -2770,6 +2770,47 @@
         "title": "MemoryMap",
         "type": "object"
       },
+      "MemoryMove": {
+        "additionalProperties": false,
+        "properties": {
+          "paths": {
+            "description": "The memories to move, as recall or memory-lint names them below the memory root.",
+            "items": {
+              "pattern": "^[^\\n]+\\.md$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Paths",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "^[^\\r\\n]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it is saved, changed or removed, in one line; the commit message carries it.",
+            "title": "Reason"
+          },
+          "to": {
+            "description": "The layer they go into: the root as \"\", <group>, <group>/<repo>, personal or personal/core (personal: and personal:core as recall names them); each keeps its file name, so links to it by name still resolve.",
+            "pattern": "^[^\\n]*$",
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paths",
+          "to"
+        ],
+        "title": "MemoryMove",
+        "type": "object"
+      },
       "MemoryRoots": {
         "properties": {
           "memory": {
@@ -3576,6 +3617,43 @@
           "waiting"
         ],
         "title": "MigrationStarted",
+        "type": "object"
+      },
+      "MovedMemories": {
+        "properties": {
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "moved": {
+            "description": "Each memory's new path below the memory root.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Moved",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "moved",
+          "commit",
+          "warnings"
+        ],
+        "title": "MovedMemories",
         "type": "object"
       },
       "NewIdentity": {
@@ -6829,6 +6907,53 @@
           }
         ],
         "summary": "Save Memory",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/memory/memories/move": {
+      "post": {
+        "description": "Move memories into another layer with their index lines in one commit, keeping each file name; the memory keeps\nits first commit, last change and outcomes, so its validity goes on as before. 409 when the move cannot be done\n(a target taken, git refusing it), 422 when `to` is not a layer; either way nothing moved.",
+        "operationId": "move_memories",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryMove"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovedMemories"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Move Memories",
         "tags": [
           "memory"
         ]

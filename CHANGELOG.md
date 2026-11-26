@@ -2,6 +2,16 @@
 
 What changed in each version of whaat. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, a new minor version (0.2, 0.3) may change the API, the CLI or the file formats.
 
+## Unreleased
+
+### Added
+
+- **`whaat memory move` moves memories into another layer without losing their age.** It moves the files and their index lines in one commit, as a git rename, and each memory keeps its file name, so links to it still resolve. Until now a move was a save at the new path and a delete of the old one, which restarted the memory's validity from that day. The same move is the `memory_move` MCP tool and `POST /api/v1/memory/memories/move`. The target is a layer recall reads: the root, a group, a repo, `personal` or `personal/core`. The move is refused, and nothing moves, when a target file already exists, two memories have the same name, the target is not such a layer, or git refuses the commit.
+
+### Changed
+
+- **A rename that leaves a memory's text as it was no longer counts as a change.** Its held, misled and irrelevant counts since its last change stay as they were, so moving a memory that misled does not clear that.
+
 ## 0.5.0 (2026-11-25)
 
 ### Added

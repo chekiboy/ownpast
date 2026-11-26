@@ -103,10 +103,10 @@ as the dump gave it (the dump adds one newline after each file); a core file onl
 A memory in the wrong layer moves. A whole loose group whose files no later commit touched: `whaat memory revert` its
 import commit, then `whaat memory import` with the same source and the new target on stdin
 (`{"sources": [{"path": …, "kind": "loose", "target": "acme/shop"}], "groups": ["1:acme/shop"], "state": …}`), so its
-dates and conversion come along. Otherwise file by file: save it at the new path with its current content and index
-trigger and the reason `moved from <old path>`, then `whaat memory delete <old path> --reason "moved to <new path>"`; its validity then counts from that day. Never edit whaat's state
-files by hand to carry dates: name the gap to the user instead. Links name memories, not paths, so a move breaks none;
-check that they still resolve.
+dates and conversion come along. Otherwise move the files: `whaat memory move <paths> --to <layer> --reason "<why>"` (the root as `""`, `<group>`, `<group>/<repo>`, `personal` or `personal/core`)
+moves them with their index lines in one commit, and each keeps its file name, its age and its recall outcomes. Never
+save a copy at the new path and delete the old one: that restarts its validity from that day. Never edit whaat's state
+files by hand to carry dates. Links name memories, not paths, so a move breaks none; check that they still resolve.
 
 Tell the user, group by group, what came over and what did not:
 - Conflicts: name each file, and leave the decision to the user. Both versions stay where they are.

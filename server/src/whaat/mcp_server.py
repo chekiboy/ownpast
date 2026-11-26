@@ -47,13 +47,13 @@ Before reporting a task done: memory_reads lists what this session opened; memor
 misled or was irrelevant (leave personal: ones out).
 Journal and session report: journal_save and journal_save_report when the user ends the session or asks; report_open
 then shows the report.
-memory_delete, memory_revert, memory_import and memory_move_personal change the memory in commits: only when the user
-asked for that.
+memory_delete, memory_move, memory_revert, memory_import and memory_move_personal change the memory in commits:
+only when the user asked for that.
 Curation, only when the user asks to tidy the memory: memory_lint; per dir memory_curation_brief for a judging agent,
 then memory_curation_refute_brief with its rows for a second agent; skip what journal_discarded lists as discarded
 unless changed since; journal_save_curation saves the rows, report_open shows them for the user's decisions. Applying
-them: memory_save or memory_delete, memory_fidelity before committing a merge, split or trim, journal_save_applied,
-and memory_lint again.
+them: memory_save, memory_delete or memory_move, memory_fidelity before committing a merge, split or trim,
+journal_save_applied, and memory_lint again.
 Bringing memory in, only when the user asks: memory_migration_plan keeps the sources as a plan the user chooses from on
 its page, then memory_import with that plan."""
 INSTRUCTIONS_BUDGET = 3900
@@ -294,6 +294,22 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
         """Remove a memory that was simply wrong, and its index line, in one commit; give the reason why."""
         query = "?" + urllib.parse.urlencode({"reason": reason}) if reason is not None else ""
         return api.call("DELETE", "/memory/memories/" + urllib.parse.quote(path) + query)
+
+    @mcp.tool(annotations=DESTRUCTIVE)
+    def memory_move(
+        paths: Annotated[list[str], Field(min_length=1, description="The memories' paths below the memory root.")],
+        to: Annotated[
+            str, Field(description='The layer: the root as "", <group>, <group>/<repo>, personal or personal/core.')
+        ],
+        reason: Annotated[
+            str | None,
+            Field(description="Why it is saved, changed or removed, in one line; the commit message carries it."),
+        ] = None,
+    ) -> Any:
+        """Move memories into another layer with their index lines, in one commit; each keeps its file name, so links
+        still resolve, and its age and outcomes, which a save at the new path and a delete of the old one would lose."""
+        body: dict[str, Any] = {"paths": paths, "to": to}
+        return api.call("POST", "/memory/memories/move", {**body, **({"reason": reason} if reason is not None else {})})
 
     @mcp.tool(annotations=READ_ONLY)
     def memory_reads(

@@ -497,6 +497,26 @@ def memory_delete(
         raise typer.Exit(1) from err
 
 
+@memory_app.command("move")
+def memory_move(
+    paths: Annotated[list[str], typer.Argument(help="The memories' paths below the memory root.")],
+    to: Annotated[
+        str,
+        typer.Option(
+            help='The layer they go into: the root as "", <group>, <group>/<repo>, personal or personal/core.'
+        ),
+    ],
+    reason: Annotated[
+        str | None, typer.Option(help="Why they move, in one line; the commit message carries it.")
+    ] = None,
+) -> None:
+    """Move memories into another layer with their index lines, in one commit; each keeps its name, age and outcomes."""
+    settings = load_settings()
+    token = _identity_token(settings)
+    body: dict[str, object] = {"paths": paths, "to": to, **({"reason": reason} if reason is not None else {})}
+    _post_to_whaat(settings, "/api/v1/memory/memories/move", body, token)
+
+
 RECALL_USAGE = """The one way to read this identity's memories, as memory-recall:
 
     whaat memory index task="<what you are doing>" [path=<dir> | repo=<group or group/repo>] [part=<n>] [known=<digest>]

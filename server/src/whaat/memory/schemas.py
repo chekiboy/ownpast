@@ -25,6 +25,26 @@ class MemorySave(Strict):
     )
 
 
+class MemoryMove(Strict):
+    paths: list[MemoryPath] = Field(
+        min_length=1, description="The memories to move, as recall or memory-lint names them below the memory root."
+    )
+    to: Annotated[str, StringConstraints(pattern=r"^[^\n]*$")] = Field(
+        description='The layer they go into: the root as "", <group>, <group>/<repo>, personal or'
+        " personal/core (personal: and personal:core as recall names them); each keeps its file name, so links to it"
+        " by name still resolve."
+    )
+    reason: Line | None = Field(
+        default=None, description="Why it is saved, changed or removed, in one line; the commit message carries it."
+    )
+
+
+class MovedMemories(BaseModel):
+    moved: list[str] = Field(description="Each memory's new path below the memory root.")
+    commit: str | None
+    warnings: list[str]
+
+
 class SavedMemory(BaseModel):
     path: str
     created: bool

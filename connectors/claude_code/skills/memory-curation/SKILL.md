@@ -105,8 +105,10 @@ were confirmed on the page, risky ones listed by action, and that counts as the 
   acting, with git as `(cd <clone> && git …)`; a report is a week old.
 - A row's `actions` run in the listed order as one change; stop the row at the first that fails.
 - Make each change through the memory skill's Save rules: format, budget, index line in the right
-  dir's `MEMORY.md`; save with `W memory save`, remove with `W memory delete <path>`. The `reason` (in the save
-  JSON, or `--reason` on a delete) names the report and the row: `curation <report> row <n>: <action>`.
+  dir's `MEMORY.md`; save with `W memory save`, remove with `W memory delete <path>`, and move to another dir with
+  `W memory move <paths> --to <layer>`, which keeps the memory's age (a save at the new path and a delete would restart
+  it). The `reason` (in the save JSON, or `--reason` on a delete or move) names the report and the row:
+  `curation <report> row <n>: <action>`.
 - Before committing a `trim`, `merge` or `split`, check what the text still does; lint proves format
   and budget, never that:
   - walk the diff: each removed sentence lives on somewhere you can name (the skill, the code on the
@@ -121,9 +123,10 @@ were confirmed on the page, risky ones listed by action, and that counts as the 
   text keeps it word for word; each one it does not gets a line of account (reworded where, moved where, cut as
   narrative), and a changed meaning is fixed with another save before the row's Applied cell is written. The
   account goes into that cell after the commits.
-- After a merge, move, split or rename, update every `[[link]]` to the old name (`grep -rl '\[\[<old>\]\]'
-  <memory dir>`, the dir from `W memory where --path store`) and both indexes.
-- Each save or delete commits by itself. Never push the memory: what reaches a remote is the user's call, after
+- After a merge, split or rename, update every `[[link]]` to the old name (`grep -rl '\[\[<old>\]\]'
+  <memory dir>`, the dir from `W memory where --path store`) and both indexes. A move keeps the name and moves the
+  index line itself, so it needs neither.
+- Each save, move or delete commits by itself. Never push the memory: what reaches a remote is the user's call, after
   they have read it.
 - Write each applied row's commits into its Applied cell (`store <sha> <sha>`) with
   `W journal save-applied --report <report_id> < <scratchpad>/applied.json`, the file holding

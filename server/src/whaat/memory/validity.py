@@ -101,7 +101,7 @@ def commit_times(store: str) -> tuple[dict[str, str], dict[str, str]]:
     """Per current path: when it was first added (followed across renames and moves) and when it last changed, as ISO
     commit times. `--relative` limits the log to the memory dir and names paths from it, as in a store that is its own
     repo. A file a migration brought in keeps its source's days: the import commit counts as neither its first nor its
-    last change."""
+    last change. A move that leaves the content as it was (R100) is not a change either, so a misled stays counted."""
     origins = load_origins(store)
     changes: list[tuple[str, list[str]]] = []
     current = None
@@ -117,7 +117,10 @@ def commit_times(store: str) -> tuple[dict[str, str], dict[str, str]]:
         status, path = parts[0], parts[-1]
         if status.startswith("R") and len(parts) == 3:
             added[path] = added.pop(parts[1], day)
-            last.pop(parts[1], None)
+            before = last.pop(parts[1], None)
+            if status == "R100" and before is not None:
+                last[path] = before
+                continue
         elif status.startswith("D"):
             added.pop(path, None)
             last.pop(path, None)
