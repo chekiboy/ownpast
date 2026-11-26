@@ -16,7 +16,7 @@ export const hu = {
     persona: "persona",
     commands: "parancsok",
     switchPersona: "Persona váltása (P)",
-    gateKicker: "Whaat?! · local agent memory",
+    gateKicker: "Ownpast · local agent memory",
     paletteLabel: "Parancsok",
     palettePlaceholder: "Ugorj egy modulra, personára vagy memóriára…",
     close: "Bezár",
@@ -35,11 +35,11 @@ export const hu = {
     buildFailedShort: "a build nem sikerült",
     stop: "A szerver leállítása",
     stopShort: "leállítás",
-    stopConfirm: "Leállítod a szervert? Újra csak a Whaat appból vagy a `ownpast serve` paranccsal indul.",
+    stopConfirm: "Leállítod a szervert? Újra csak az Ownpast appból vagy az `ownpast serve` paranccsal indul.",
     stopping: "leáll…",
     stopFailed: "a leállítás nem sikerült",
     stopped: "A szerver leállt.",
-    stoppedHint: "Indítsd újra a Whaat appból vagy a `ownpast serve` paranccsal, aztán töltsd újra az oldalt.",
+    stoppedHint: "Indítsd újra az Ownpast appból vagy az `ownpast serve` paranccsal, aztán töltsd újra az oldalt.",
     kindServer: "szerver",
     switchLanguage: "Nyelv váltása: {{name}}",
   },
@@ -229,9 +229,9 @@ export const hu = {
       road: "Roadmap",
     },
     lead1:
-      "A Whaat?! egy AI-agent múltját tartja egy helyen, a saját gépeden: a naplóját, a riportjait és a rajtuk hozott döntéseket.",
+      "Az Ownpast egy AI-agent múltját tartja egy helyen, a saját gépeden: a naplóját, a riportjait és a rajtuk hozott döntéseket.",
     lead2:
-      "Az agent ír. A Whaat ellenőrzi, amit írt, a helyére teszi, és minden változatát megőrzi, így a következő session ott kezd, ahol az előző abbahagyta.",
+      "Az agent ír. Az Ownpast ellenőrzi, amit írt, a helyére teszi, és minden változatát megőrzi, így a következő session ott kezd, ahol az előző abbahagyta.",
     spotlight: {
       identity: {
         kicker: "Identitás",
@@ -241,7 +241,7 @@ export const hu = {
         text2:
           "Hetente javaslatot tesz a saját önképe változtatására, és te döntöd el, mi marad. Az identitás nem modell: a neve és a múltja megmarad, amikor alatta a modell változik.",
         where:
-          "A Whaatban ma: minden bejegyzés megnevezi az identitását, és minden identitás múltja külön van. A core és a heti javaslatok az agent eszköztárában élnek, később költöznek be.",
+          "Az Ownpastban ma: minden bejegyzés megnevezi az identitását, és minden identitás múltja külön van. A core és a heti javaslatok az agent eszköztárában élnek, később költöznek be.",
       },
       curator: {
         kicker: "Memória-kurátor",
@@ -250,7 +250,7 @@ export const hu = {
           "Amit az agent megtanul, egy közös memóriába kerül, amelyet minden session olvas. Hetente egy kurátor-futás átnézi: duplikátumokat és tévesnek vagy elavultnak bizonyult memóriákat keres.",
         text2: "Minden változtatást egy sorban javasol. Te bejelölöd, amit szeretnél, és csak az kerül be.",
         where:
-          "A Whaatban ma: a kurátor heti riportjai itt vannak a listában. Maga a kurátor a memóriával együtt költözik be.",
+          "Az Ownpastban ma: a kurátor heti riportjai itt vannak a listában. Maga a kurátor a memóriával együtt költözik be.",
       },
       decisions: {
         kicker: "Döntési réteg",
@@ -258,7 +258,7 @@ export const hu = {
         text1:
           "Minden döntésed egy döntésnaplóba kerül, és a régebbiek kevesebbet nyomnak a latban. A rutinkérdéseket az agent a jóváhagyott, még elég súlyú precedenseidből dönti el, és ha nincs ilyen, megkérdez.",
         text2: "Egy döntésedet soha nem bírálja felül. Ha új bizonyíték máshová mutat, kérdésként kerül vissza hozzád.",
-        where: "Hamarosan a Whaatban: a döntés azon az oldalon, amely a javaslatot mutatja, nem egy külön ablakban.",
+        where: "Hamarosan az Ownpastban: a döntés azon az oldalon, amely a javaslatot mutatja, nem egy külön ablakban.",
       },
     },
     today: {
@@ -268,7 +268,7 @@ export const hu = {
       },
       journal: {
         title: "Napló, amely nem hagyhat ki kérdést",
-        text: "A session végén az agent kitölt egy rögzített mezőkészletet: mi történt, mik voltak a hibái, a te javításaid, mit tanult. A Whaat visszautasítja a hiányos vagy kitalált mezőt.",
+        text: "A session végén az agent kitölt egy rögzített mezőkészletet: mi történt, mik voltak a hibái, a te javításaid, mit tanult. Az Ownpast visszautasítja a hiányos vagy kitalált mezőt.",
       },
       kept: {
         title: "Semmi nem vész el",
@@ -276,15 +276,15 @@ export const hu = {
       },
       private: {
         title: "Ami privát, az privát marad",
-        text: "Minden agent-identitásnak saját privát mappája van. A privát riportok privátként vannak jelölve, és a Whaat nem osztja meg őket.",
+        text: "Minden agent-identitásnak saját privát mappája van. A privát riportok privátként vannak jelölve, és az Ownpast nem osztja meg őket.",
       },
       local: {
         title: "A te géped, a te fájljaid",
-        text: "A Whaat helyben fut. Amit megőriz, az sima fájl az általad választott mappákban, app nélkül is olvasható. Egy tesztpéldány fut az éles mellett, és nem tud belementeni.",
+        text: "Az Ownpast helyben fut. Amit megőriz, az sima fájl az általad választott mappákban, app nélkül is olvasható. Egy tesztpéldány fut az éles mellett, és nem tud belementeni.",
       },
       plugs: {
         title: "Rácsatlakozik az agentedre",
-        text: "Az agent egy kis pluginon át éri el a Whaatot. Az első a Claude Code-hoz készült, és ugyanez az út bármely parancssori agentnek nyitva áll.",
+        text: "Az agent egy kis pluginon át éri el az Ownpastot. Az első a Claude Code-hoz készült, és ugyanez az út bármely parancssori agentnek nyitva áll.",
       },
     },
     roadmap: {
@@ -537,7 +537,7 @@ export const hu = {
   identities: {
     firstTitle: "Még nincs identitás",
     firstNote:
-      "A ownpast identitásonként őrzi egy ügynök múltját. Nevezd el az elsőt; saját privát mappát és tokent kap.",
+      "Az Ownpast identitásonként őrzi egy ügynök múltját. Nevezd el az elsőt; saját privát mappát és tokent kap.",
     openWith: "Indításkor megnyílik",
     openWithNote:
       "Az app induláskor nem kérdez: ezzel az identitással nyílik meg. Váltani bármikor lehet a modul-sáv fejlécében lévő névvel vagy a P billentyűvel.",
@@ -558,14 +558,14 @@ export const hu = {
     create: "Létrehozás",
     created: "{{name}} létrejött",
     tokenNote:
-      "A token itt csak most látszik. A ownpast megőrzi, hogy később maga írja be az identitás ügynökének konfigjába; addig az ügynök settings.json-jába kerül, WHAAT_TOKEN néven.",
+      "A token itt csak most látszik. Az Ownpast megőrzi, hogy később maga írja be az identitás ügynökének konfigjába; addig az ügynök settings.json-jába kerül, OWNPAST_TOKEN néven.",
     regenerate: "új token",
     issue: "token",
     regenerateConfirm:
       "Új tokent adsz ennek: {{name}}? A régi azonnal megszűnik; az ügynöknek, amelyik használja, az újat kell megkapnia.",
     regenerated: "{{name}}: új token",
     regeneratedNote:
-      "A régi token már nem működik. Az új csak most látszik itt; a ownpast megőrzi, hogy később maga írja be az identitás ügynökének konfigjába. Addig ez lép a WHAAT_TOKEN helyére az ügynök settings.json-jában.",
+      "A régi token már nem működik. Az új csak most látszik itt; az Ownpast megőrzi, hogy később maga írja be az identitás ügynökének konfigjába. Addig ez lép az OWNPAST_TOKEN helyére az ügynök settings.json-jában.",
     agentConfig: "Agent-config",
     agentConfigPlaceholder: "Claude-config mappa (a kuráláshoz és a migrációhoz kell)",
     agentConfigFailed: "Nincs ilyen mappa; az agent-config nem mentődött.",
@@ -615,7 +615,7 @@ export const hu = {
     conflicts: "Ütközések · maradnak, ahogy vannak",
     notCarried: "Át nem vitt indexsorok",
     needs: "Döntésre vár",
-    changes: "A ownpast formájára hozva",
+    changes: "Az Ownpast formájára hozva",
     files: "Fájlok · {{n}}",
     inPlace: "Már bent van az identitás memóriájában: nincs mit importálni",
     importedHere: "Ezzel a tervvel importálva",

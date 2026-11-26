@@ -1,5 +1,5 @@
 """Building the checkout's UI before a restart, so the new process does not serve an old `ui/dist` beside new endpoints.
-A UI from `WHAAT_UI_DIR` is someone else's build and is served as it is."""
+A UI from `OWNPAST_UI_DIR` is someone else's build and is served as it is."""
 
 import os
 import shutil

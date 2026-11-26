@@ -34,7 +34,7 @@ def _operation_id(route: APIRoute) -> str:
 
 def create_app(settings: Settings, token: str) -> FastAPI:
     app = FastAPI(
-        title="Whaat?!",
+        title="Ownpast",
         summary="Not just an agent. An agent with a past.",
         version=__version__,
         generate_unique_id_function=_operation_id,

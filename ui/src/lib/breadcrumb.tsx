@@ -3,7 +3,7 @@ import { createContext, type ReactNode, useContext, useEffect, useState } from "
 export type Crumb = { label: string; to?: "/reports" | "/memory" };
 export type PageHeading = { title: string; crumbs: Crumb[]; source?: string };
 
-const APP_NAME = "Whaat?!";
+const APP_NAME = "Ownpast";
 
 const DEFAULT_HEADING: PageHeading = { title: APP_NAME, crumbs: [] };
 

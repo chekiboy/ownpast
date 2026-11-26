@@ -21,7 +21,7 @@ const SECTIONS = [
   ["ab-road", "road"],
 ] as const;
 
-/* What Whaat?! is. */
+/* What Ownpast is. */
 function About() {
   const { t } = useTranslation();
   usePageHeading(sectionTitle("About"), [{ label: t("about.title") }]);
@@ -30,7 +30,7 @@ function About() {
       <ModuleBar>
         <ModuleBarSection title={t("about.title")}>
           {[
-            ["ab-top", "Whaat?!"] as const,
+            ["ab-top", "Ownpast"] as const,
             ...SECTIONS.map(([id, key]) => [id, t(`about.sections.${key}`)] as const),
           ].map(([id, label]) => (
             <button
@@ -50,7 +50,7 @@ function About() {
       </div>
       <div className="sh-pane">
         <h2 className="ab-h" id="ab-top">
-          Whaat?!
+          Ownpast
         </h2>
         <p className="ab-lead">{t("about.lead1")}</p>
         <p className="ab-lead">{t("about.lead2")}</p>

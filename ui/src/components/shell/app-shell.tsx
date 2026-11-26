@@ -23,7 +23,7 @@ type Module = {
   key: string;
 };
 
-const HOME: Module = { to: "/", label: "home", page: "Whaat?!", icon: House, key: "h" };
+const HOME: Module = { to: "/", label: "home", page: "Ownpast", icon: House, key: "h" };
 const MODULES: Module[] = [
   HOME,
   { to: "/memory", label: "memory", page: "Memory", icon: Brain, key: "m" },

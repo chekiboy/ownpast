@@ -37,7 +37,7 @@ function kindOf(kind: string): [string, string] {
 
 /* The home: who the persona is, what happened, what waits for you. */
 function Home() {
-  usePageHeading("Whaat?!");
+  usePageHeading("Ownpast");
   const { persona } = usePersona();
   const { t } = useTranslation();
   const labels = useMemoryLabels();

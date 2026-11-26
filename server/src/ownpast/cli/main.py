@@ -34,7 +34,7 @@ SERVER_LOG_NAME = "server.log"
 ENSURE_TIMEOUT_SECONDS = 15.0
 WHERE_PATHS = {"store": "memory", "state": "state", "personal": "personal"}
 
-app = typer.Typer(help="Whaat?! Not just an agent. An agent with a past.", no_args_is_help=True)
+app = typer.Typer(help="Ownpast: not just an agent, an agent with a past.", no_args_is_help=True)
 journal_app = typer.Typer(
     help="The journal: one file per session in an identity's private folder.", no_args_is_help=True
 )

@@ -6,7 +6,7 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 TARGET="${1:-$HOME/Applications}"
 INSTANCE="${2:-}"
-NAME="Whaat${INSTANCE:+ ($INSTANCE)}"
+NAME="Ownpast${INSTANCE:+ ($INSTANCE)}"
 ID="com.ownpast-agent.ai${INSTANCE:+.$INSTANCE}"
 APP="$TARGET/$NAME.app"
 UV="$(command -v uv)" || { echo "uv not found on PATH" >&2; exit 1; }
@@ -46,7 +46,7 @@ cat > "$APP/Contents/MacOS/ownpast" <<LAUNCH
 # Built by scripts/macos/build-app; rebuild it when the repo or uv moves.
 mkdir -p "\$HOME/Library/Logs"
 cd "$REPO/server" || exit 1
-${INSTANCE:+export WHAAT_INSTANCE="$INSTANCE"}
+${INSTANCE:+export OWNPAST_INSTANCE="$INSTANCE"}
 exec "$UV" run ownpast app >>"\$HOME/Library/Logs/ownpast-app.log" 2>&1
 LAUNCH
 chmod +x "$APP/Contents/MacOS/ownpast"

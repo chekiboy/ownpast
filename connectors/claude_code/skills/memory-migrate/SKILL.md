@@ -130,7 +130,7 @@ Tell the user, group by group, what came over and what did not:
   without the user's word.
 
 Then read the `CLAUDE.md` files that load in this setup, and search its settings files by name only, with
-`grep -o` so that only the matched name prints (`CLAUDE_MEMORY_[A-Z_]*`, `WHAAT_[A-Z_]*`, the store path, the old
+`grep -o` so that only the matched name prints (`CLAUDE_MEMORY_[A-Z_]*`, `OWNPAST_[A-Z_]*`, `WHAAT_[A-Z_]*`, the store path, the old
 skills' names): a settings file holds tokens, so never print a line or a value from it. Name what still points at the
 old memory: the old memory skills, a store path or a `CLAUDE_MEMORY_*` key, an import of a store's `MEMORY.md`, and a
 session-end step that saves memory the old way. Report these and change nothing: ownpast helps and warns, and the user

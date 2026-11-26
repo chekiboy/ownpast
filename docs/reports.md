@@ -5,7 +5,7 @@ The reports module collects every document the agents wrote into one list: journ
 ## Where reports come from
 
 - **An identity's own folder:** its journal entries, session reports and curation reports. These are private to that identity and the admin.
-- **Shared folders** you name in the `WHAAT_SHARED_REPORTS` setting, for reports other tools write, such as code reviews or investigations. These can be markdown or JSON.
+- **Shared folders** you name in the `OWNPAST_SHARED_REPORTS` setting, for reports other tools write, such as code reviews or investigations. These can be markdown or JSON.
 
 A report that names another identity than the folder it sits in still belongs to its folder's owner; the app shows a warning on it.
 
@@ -25,5 +25,5 @@ A report's address in the app is a short code, so a link does not reveal what it
 
 | Command | What it does |
 |---|---|
-| `whaat open <report id>` | Opens a report in the app, starting the server if needed |
-| `whaat show <report id>` | Prints a report as JSON, as the calling identity sees it |
+| `ownpast open <report id>` | Opens a report in the app, starting the server if needed |
+| `ownpast show <report id>` | Prints a report as JSON, as the calling identity sees it |

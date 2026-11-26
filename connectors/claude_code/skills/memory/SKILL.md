@@ -12,7 +12,7 @@ ownpast keeps this identity's memory in the identity's own folder, a git repo, a
 another identity yet. What is about the user, about you or about working together goes to the personal dir.
 The harness auto-memory (`~/.claude/projects/*/memory/`) and subagents' own memory are not written; a hook answers
 such a write with where it goes.
-ownpast knows who you are from your token (`WHAAT_TOKEN`). The commands are
+Ownpast knows who you are from your token (`OWNPAST_TOKEN`). The commands are
 `${CLAUDE_SKILL_DIR}/../../scripts/ownpast memory …`, written `ownpast memory …` below; each starts the server if
 it is not running.
 

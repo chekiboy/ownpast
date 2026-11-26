@@ -1,7 +1,7 @@
 [project]
 name = "ownpast"
 version = "0.5.0"
-description = "Whaat?! Not just an agent. An agent with a past."
+description = "Ownpast: not just an agent, an agent with a past."
 readme = "README.md"
 license = "BUSL-1.1"
 authors = [

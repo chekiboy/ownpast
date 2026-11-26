@@ -81,7 +81,7 @@ export function TokenOnce({ issued, regenerated = false }: { issued: CreatedIden
       <b>■ {t(regenerated ? "identities.regenerated" : "identities.created", { name: issued.id })}</b>
       <p>{t(regenerated ? "identities.regeneratedNote" : "identities.tokenNote")}</p>
       <div className="id-token">
-        <code>WHAAT_TOKEN={issued.token}</code>
+        <code>OWNPAST_TOKEN={issued.token}</code>
         <button type="button" onClick={copy}>
           ⧉ {copied ? t("identities.copied") : t("identities.copy")}
         </button>
