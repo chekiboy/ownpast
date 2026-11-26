@@ -11,6 +11,8 @@ There are three kinds:
 - **project:** a fact about a codebase or a domain ("this service keeps prices in cents");
 - **reference:** a recipe or a pointer ("how to reset the local database").
 
+Memories about the user in the personal layer, such as the core's profile, use a fourth kind, **user**.
+
 ## Layers: where a memory is true
 
 A memory lives at the level it holds for:
@@ -22,21 +24,21 @@ A memory lives at the level it holds for:
 | Repo | What is true for one codebase | Its test setup, its traps |
 | Personal | The user, the agent itself, and how they work together | "The user wants short answers" |
 
-The personal layer has a **core**: a few files read at the start of every session, so the agent knows who it is and who it works with before its first reply.
+The personal layer has a **core**: a few files read at the start of every session, so the agent knows who it is and who it works with before its first reply. A core file with `reach: every-agent` in its header also reaches every helper agent a session starts.
 
-Ownpast finds a repo's layer from its git remote: `…/acme/shop.git` becomes `acme/shop`. A new project or repo needs no setup; its folder appears with its first memory.
+Ownpast finds a repo's layer from its git remote: `…/acme/shop.git` becomes `acme/shop`. A repo without a remote is `local/<its folder name>`, and a clone of a local folder takes that folder's remote. A new project or repo needs no setup; its folder appears with its first memory.
 
 Each folder has an index, `MEMORY.md`, with one line per memory: the file name and its trigger. The index is what the agent scans; it opens only the files whose trigger fits.
 
 ## Recall: reading the right memory at the right time
 
 Recall happens in two steps:
-1. **index:** the agent says what it is doing, and Ownpast lists the triggers of every layer that applies to the current repo. A long index comes in parts.
+1. **index:** the agent says what it is doing, and Ownpast lists the triggers of every layer that applies to the current repo. A long index comes in parts, each ending with which part to ask for next. An agent that still holds an index it read in full passes its digest back as `known=` and gets one line when nothing changed. Outside a repo, `repo=<group>/<repo>` names the repo.
 2. **open:** for each trigger that fits, the agent opens that memory and says which words of the trigger matched which part of the task.
 
 Every open is logged with its reason, so you can later see which trigger fired for which task. A memory the agent recorded as irrelevant twice or more shows up in [curation](curation.md) as a trigger to rewrite.
 
-A third call, **dump**, reads a whole folder at once. It is meant for tidying or reviewing memory, not for recall, and is logged as such.
+A third call, **dump**, reads a whole folder at once. It is meant for tidying or reviewing memory, not for recall, and is logged as such. An open to save, curate or review a memory says so with `purpose=`: it is logged apart from recall, and no outcome can be recorded for it.
 
 ## Trust: how far a memory can be relied on
 
@@ -76,8 +78,8 @@ Through the plugin, the agent uses the `/ownpast:memory` and `/ownpast:memory-re
 | Command | What it does |
 |---|---|
 | `ownpast memory where [path]` | Shows where the global, project and repo memory of a folder live |
-| `ownpast memory index task="…"` | Lists the triggers that apply to the current repo |
-| `ownpast memory open file=… because="…"` | Reads one memory and logs why |
+| `ownpast memory index task="…" [part=<n>] [known=<digest>] [path=<dir> \| repo=<key>]` | Lists the triggers that apply to the current repo, in parts |
+| `ownpast memory open file=… because="…" [purpose=…]` | Reads one memory and logs why |
 | `ownpast memory dump dir=… purpose=… because="…"` | Reads a whole folder, to tidy, review or save |
 | `ownpast memory save` | Saves a memory and its index line as one commit; its `reason` goes into the commit message |
 | `ownpast memory delete <path> [--reason <why>]` | Removes a wrong memory and its index line |
