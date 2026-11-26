@@ -114,8 +114,9 @@ def plugin_problem() -> str | None:
     """Why the registered plugin could not run ownpast, with the fix."""
     if not _manifest(CONNECTOR):
         return (
-            f"Claude Code sessions will load no ownpast plugin: this ownpast carries none ({CONNECTOR} is missing);"
-            " build the package with scripts/build-dist, or install it with `uv tool install ownpast`"
+            "Claude Code sessions will load an earlier ownpast plugin, or none: this ownpast carries none"
+            f" ({CONNECTOR} is missing); build the package with scripts/build-dist, or install it with"
+            " `uv tool install ownpast`"
         )
     if IN_CHECKOUT:
         return None
