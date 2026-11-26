@@ -47,7 +47,7 @@ npm publish --access public
 rm README.md LICENSE
 ```
 
-npm asks for the account's two-factor code. Then, on npmjs.com under the package's Settings › Trusted publishing, add GitHub Actions with this repository, the workflow `release.yml` and the environment `npm`, and allow `npm publish`. From the next version on, the npm job publishes.
+npm asks for the account's two-factor code. From the next version on, the npm job publishes, through a trusted publisher you add shortly before pushing that version's tag: a new trusted publisher that has not published within 2 days expires. Add it on npmjs.com under the package's Settings › Trusted publishing: GitHub Actions with this repository, the workflow `release.yml` and the environment `npm`, with `npm publish` allowed.
 
 ## Access
 
