@@ -1,6 +1,7 @@
 import i18n from "i18next";
 import { initReactI18next, useTranslation } from "react-i18next";
 import { updatePreferences } from "@/client";
+import { readStored } from "@/lib/stored";
 import { en } from "./en";
 import { hu } from "./hu";
 
@@ -16,7 +17,7 @@ declare module "i18next" {
 
 function stored(): Language {
   try {
-    const value = localStorage.getItem(KEY);
+    const value = readStored(KEY);
     return (LANGUAGES as readonly string[]).includes(value ?? "") ? (value as Language) : "en";
   } catch {
     return "en";

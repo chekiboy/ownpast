@@ -14,6 +14,7 @@ import { Panel } from "@/components/report-frame";
 import { PasteLine } from "@/components/start-line";
 import { useTranslation } from "@/i18n";
 import "@/styles/curation.css";
+import { readStored } from "@/lib/stored";
 
 /* The curation report page: the memory map, the
    proposals as cards with their diagrams, the filter and selection toolbar, Send / Revert / Done handed to the
@@ -29,7 +30,7 @@ const plain = (text: string) => text.replace(/[`*]/g, "");
 
 function loadDraft(key: string): Draft {
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = readStored(key);
     if (raw) return { sel: [], disc: [], notes: {}, ...JSON.parse(raw) };
   } catch {
     /* storage unavailable: start empty */

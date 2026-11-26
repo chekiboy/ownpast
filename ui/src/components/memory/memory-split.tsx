@@ -11,6 +11,7 @@ import {
 import { useTranslation } from "@/i18n";
 import "@/styles/report.css";
 import "@/styles/memory.css";
+import { readStored } from "@/lib/stored";
 
 export type Placed = MemoryCard & { layer: string; dir: string };
 
@@ -29,7 +30,7 @@ export const LEVEL_COLOUR: Record<string, string> = {
 
 function storedWidth(key: string): number | null {
   try {
-    const width = Number(localStorage.getItem(key));
+    const width = Number(readStored(key));
     return width > 0 ? width : null;
   } catch {
     return null;
