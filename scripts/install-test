@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs a built wheel the way a user does, with uv alone, and runs a user's first steps against it in a scratch
-# home: start, the UI with no node, health, connect, the plugin's CLI script, the SessionStart hook starting
+# home: start, the UI with no node, health, a restart, connect, the plugin's CLI script, the SessionStart hook starting
 # the server, and an upgrade onto another Python version. Nothing outside the scratch folder is read or written, apart
 # from uv's cache and its Python installs.
 #
@@ -54,6 +54,8 @@ PY
 
 status() { http GET "$URL$1" | head -n 1; }
 
+started() { http GET "$URL/api/v1/health" | sed -n 2p | run "$PY" -c 'import json, sys; print(json.load(sys.stdin)["started"])'; }
+
 # runs the SessionStart hook as hooks.json does, with the server stopped first, and checks that it started it
 start_by_hook() {
   stop_server || fail "the server did not stop"
@@ -93,6 +95,18 @@ HEALTH="$(http GET "$URL/api/v1/health")"
 [ "$(echo "$HEALTH" | head -n 1)" = 200 ] || fail "GET /api/v1/health: $HEALTH"
 echo "$HEALTH" | grep -q '"commit":null' || fail "health names a commit outside a checkout: $HEALTH"
 ok "health: $(echo "$HEALTH" | tail -n 1)"
+
+BEFORE="$(started)"
+RESTART="$(http POST "$URL/api/v1/health/restart" "$(cat "$SCRATCH/state/token")")"
+[ "$(echo "$RESTART" | head -n 1)" = 202 ] || fail "POST /api/v1/health/restart: $RESTART"
+echo "$RESTART" | grep -q '"ui_built":false' || fail "the restart tried to build the UI: $RESTART"
+for _ in $(seq 40); do
+  if [ "$(started 2> /dev/null)" != "$BEFORE" ] && [ "$(status /api/v1/health)" = 200 ]; then break; fi
+  sleep 0.5
+done
+[ "$(started)" != "$BEFORE" ] || fail "the server did not come back from the restart"
+[ "$(status /ui/)" = 200 ] || fail "GET /ui/ after the restart answered $(status /ui/)"
+ok "a restart builds nothing and comes back with health and the UI"
 
 (cd "$SCRATCH/project" && run git init -q . && run ownpast connect install-test > /dev/null) || fail "ownpast connect"
 PLUGIN="$(run "$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["env"]["CLAUDE_CODE_PLUGIN_DIRS"])' \
