@@ -111,6 +111,8 @@ echo "$HEALTH" | grep -q '"commit":null' || fail "health names a commit outside 
 ok "health: $HEALTH"
 
 BEFORE="$(started)"
+# started is in whole seconds, so a restart within the same second would look like none
+while [ "$(date +%s)" -le "$BEFORE" ]; do sleep 0.2; done
 RESTART="$(post_as_admin /api/v1/health/restart)"
 [ "$(echo "$RESTART" | tail -n 1)" = 202 ] || fail "POST /api/v1/health/restart: $RESTART"
 echo "$RESTART" | grep -q '"ui_built":false' || fail "the restart tried to build the UI: $RESTART"
