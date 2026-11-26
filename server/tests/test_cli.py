@@ -11,6 +11,8 @@ import ownpast.cli.main as cli
 from ownpast.cli.main import ForeignInstanceError, _open_or_say, running_instance
 from ownpast.config import Settings
 
+REPO = Path(__file__).resolve().parents[2]
+
 
 @pytest.fixture
 def dev(settings: Settings) -> Settings:
@@ -150,8 +152,21 @@ def test_the_command_still_runs_under_its_old_name() -> None:
 
 
 def test_the_plugin_script_under_its_old_name_runs_the_ownpast_cli() -> None:
-    forwarder = Path(__file__).resolve().parents[2] / "connectors" / "claude_code" / "scripts" / "whaat"
+    forwarder = REPO / "connectors" / "claude_code" / "scripts" / "whaat"
 
     result = subprocess.run([str(forwarder), "state-dir", "--help"], capture_output=True, text=True)
 
     assert (result.returncode, "state folder" in result.stdout) == (0, True)
+
+
+def test_the_committed_api_contract_is_what_the_openapi_command_prints(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("OWNPAST_STATE_DIR", str(tmp_path / "state"))
+
+    result = CliRunner().invoke(cli.app, ["openapi"])
+
+    assert result.exit_code == 0
+    assert result.stdout == (REPO / "openapi.json").read_text(), (
+        "openapi.json is behind the code: run `uv run ownpast openapi > ../openapi.json`, then `pnpm api` in ui/"
+    )
