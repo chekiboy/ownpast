@@ -15,11 +15,11 @@ def test_every_hook_runs_its_script_through_uv_without_the_session_repo_s_python
 
     assert commands
     for hook in commands:
-        assert (hook["command"], hook["args"][:5]) == (
+        assert (hook["command"], hook["args"][:6]) == (
             "uv",
-            ["run", "--no-project", "--no-config", "--quiet", "python"],
+            ["run", "--no-project", "--no-config", "--quiet", "python", "-B"],
         )
-        script = hook["args"][5].replace("${CLAUDE_PLUGIN_ROOT}", str(PLUGIN))
+        script = hook["args"][6].replace("${CLAUDE_PLUGIN_ROOT}", str(PLUGIN))
         assert Path(script).is_file(), script
 
 

@@ -25,7 +25,7 @@ Details: [Memory](memory.md), [Curation](curation.md), [Migration](migration.md)
 
 ## Hooks
 
-Hooks are small scripts Claude Code runs by itself at fixed moments, such as a session start or a file read. Each runs through uv in exec form (`uv run --no-project --no-config python <hook>`), so it needs no shell and no particular name for Python, on any system, and the session repo's Python pins do not reach it. Exec-form hooks need Claude Code 2.1.139 or newer. Ownpast's hooks never stop the session: when they decline something, they answer with what to do instead.
+Hooks are small scripts Claude Code runs by itself at fixed moments, such as a session start or a file read. Each runs through uv in exec form (`uv run --no-project --no-config python -B <hook>`), so it needs no shell and no particular name for Python, on any system, and the session repo's Python pins do not reach it. `-B` keeps Python from writing bytecode into the plugin folder, which `connect` replaces while sessions run. Exec-form hooks need Claude Code 2.1.139 or newer. Ownpast's hooks never stop the session: when they decline something, they answer with what to do instead.
 
 | Hook | When | What it does |
 |---|---|---|

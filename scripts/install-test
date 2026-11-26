@@ -126,7 +126,8 @@ TOKEN="$(run "$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["env
 ok "the plugin's CLI script runs the installed ownpast"
 
 start_by_hook
-ok "the SessionStart hook started the server and printed the index"
+[ -z "$(find "$PLUGIN" -name __pycache__)" ] || fail "a hook wrote bytecode into the plugin folder"
+ok "the SessionStart hook started the server and printed the index, writing nothing into the plugin folder"
 
 FROM="$(ls "$SCRATCH/tools/ownpast/lib")"
 TO=3.11

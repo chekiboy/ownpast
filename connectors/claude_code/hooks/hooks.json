@@ -14,6 +14,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/session-start",
               "--context",
               "index",
@@ -34,6 +35,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/session-start",
               "--context",
               "index",
@@ -54,6 +56,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/session-start",
               "--context",
               "index",
@@ -74,6 +77,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/session-start",
               "--context",
               "index",
@@ -94,6 +98,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/session-start",
               "--context",
               "index",
@@ -114,6 +119,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/session-start",
               "--context",
               "index",
@@ -134,6 +140,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/session-start",
               "--context",
               "index",
@@ -154,6 +161,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/session-start",
               "--context",
               "map",
@@ -174,6 +182,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/session-start",
               "--context",
               "personal",
@@ -194,6 +203,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/session-start",
               "--context",
               "personal",
@@ -214,6 +224,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/session-start",
               "--context",
               "personal",
@@ -236,6 +247,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/memory-frame"
             ]
           }
@@ -253,6 +265,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/memory-outcome"
             ]
           }
@@ -271,6 +284,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/memory-frame"
             ]
           }
@@ -290,6 +304,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/recall-guard"
             ]
           }
@@ -307,6 +322,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/memory-write-guard"
             ]
           }
@@ -325,6 +341,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/subagent-start",
               "1/4"
             ]
@@ -342,6 +359,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/subagent-start",
               "2/4"
             ]
@@ -359,6 +377,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/subagent-start",
               "3/4"
             ]
@@ -376,6 +395,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/subagent-start",
               "4/4"
             ]
@@ -395,6 +415,7 @@
               "--no-config",
               "--quiet",
               "python",
+              "-B",
               "${CLAUDE_PLUGIN_ROOT}/hooks/session-start",
               "--context",
               "compact",
