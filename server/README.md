@@ -30,7 +30,7 @@ A route's docstring is part of the contract, so a changed docstring also means a
 
 A release is a `v<version>` tag; `.github/workflows/release.yml` builds the package, runs the install test on Linux and macOS, and publishes it to TestPyPI, then to PyPI. The scripts below run from the repository root.
 
-1. Put the new version into `pyproject.toml` (then `uv lock`), `connectors/claude_code/.claude-plugin/plugin.json`, the LICENSE's Licensed Work, `openapi.json` (`uv run ownpast openapi > ../openapi.json`) and the README, and write its CHANGELOG section. `scripts/check-versions v<version>` says whether the first three agree.
+1. Put the new version into `pyproject.toml` (then `uv lock`), `connectors/claude_code/.claude-plugin/plugin.json`, the LICENSE's Licensed Work, `openapi.json` (the checks in step 2 write it) and the README, and write its CHANGELOG section. `scripts/check-versions v<version>` says whether the first three agree.
 2. Run the checks before a push above, which the workflow does not run. Then build the package and install it as a user would: `scripts/build-dist`, then `scripts/install-test server/dist/ownpast-<version>-py3-none-any.whl`. A plain `uv build` leaves out the UI and the plugin.
 3. Push the tag.
 
