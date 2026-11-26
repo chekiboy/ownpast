@@ -87,14 +87,14 @@ def plugin_dir(settings: Settings) -> Path:
     return CONNECTOR if IN_CHECKOUT else settings.state_dir / "connector"
 
 
-def refresh_plugin(settings: Settings, always: bool = False) -> Path:
+def refresh_plugin(settings: Settings, force: bool = False) -> Path:
     """So the plugin always comes with the installed server. A server start copies only another version, since
-    running sessions load from that folder; `connect` copies `always`, because a user asked for it."""
+    running sessions load from that folder; `connect` copies with `force`, because a user asked for it."""
     if IN_CHECKOUT:
         return CONNECTOR
     target = plugin_dir(settings)
     packaged = _manifest(CONNECTOR).get("version")
-    if packaged is None or (not always and _manifest(target).get("version") == packaged):
+    if packaged is None or (not force and _manifest(target).get("version") == packaged):
         return target
     part = target.with_name(target.name + ".part")
     shutil.rmtree(part, ignore_errors=True)

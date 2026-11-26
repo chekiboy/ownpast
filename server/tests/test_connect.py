@@ -197,7 +197,7 @@ def test_a_package_without_its_plugin_copies_nothing(
     plugin = None
 
     with contextlib.suppress(OSError):
-        plugin = refresh_plugin(settings, always=True)
+        plugin = refresh_plugin(settings, force=True)
 
     assert plugin == settings.state_dir / "connector" and not plugin.exists()
 
