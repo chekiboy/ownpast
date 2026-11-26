@@ -25,6 +25,8 @@ jobs:
         with:
           enable-cache: false
       - run: scripts/check-versions "$GITHUB_REF_NAME"
+      - run: npm test
+        working-directory: npm
       - run: scripts/build-dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -78,3 +80,33 @@ jobs:
           name: dist
           path: dist/
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+
+  npm:
+    needs: pypi
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      # npm never packs a symbolic link, so the package gets copies
+      - run: cp README.md LICENSE npm/
+      # a trusted publisher can only be added to a package that exists, so the first version is published by hand
+      - working-directory: npm
+        run: |
+          if npm view ownpast name > /dev/null 2> view.err; then
+            npm publish
+          elif grep -q E404 view.err; then
+            echo "::notice::ownpast is not on npm yet: publish its first version by hand (server/README.md, Releasing)"
+          else
+            cat view.err >&2
+            exit 1
+          fi

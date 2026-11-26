@@ -2,7 +2,7 @@
 
 `ownpast` is one command with subcommands. Every command that talks to the server starts it first if it is not running, so you rarely start it by hand. Commands that read or write an identity's memory or journal need that identity's token in `OWNPAST_TOKEN`; without it they stop before sending anything.
 
-Installed with `uv tool install ownpast`, it is the `ownpast` command. From a clone, run it in the server folder with `uv run ownpast …`, from anywhere with `uv run --project <ownpast>/server ownpast …`, or through the plugin's wrapper script `connectors/claude_code/scripts/ownpast`. `ownpast --help` and `ownpast <command> --help` show the same list with every option.
+Installed with `uv tool install ownpast`, it is the `ownpast` command. `npx ownpast <command>` runs it from npm: it installs Ownpast with uv the same way when it is missing or older than the npm package, then runs the command. From a clone, run it in the server folder with `uv run ownpast …`, from anywhere with `uv run --project <ownpast>/server ownpast …`, or through the plugin's wrapper script `connectors/claude_code/scripts/ownpast`. `ownpast --help` and `ownpast <command> --help` show the same list with every option.
 
 `whaat`, the command's name before 0.6, still works as a second name, and every `WHAAT_*` setting (such as `WHAAT_TOKEN`) is still read when its `OWNPAST_*` name is not set, until 1.0.
 

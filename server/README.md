@@ -28,13 +28,26 @@ A route's docstring is part of the contract, so a changed docstring also means a
 
 ## Releasing
 
-A release is a `v<version>` tag; `.github/workflows/release.yml` builds the package, runs the install test on Linux and macOS, and publishes it to TestPyPI, then to PyPI. The scripts below run from the repository root.
+A release is a `v<version>` tag; `.github/workflows/release.yml` builds the package, runs the install test on Linux and macOS, and publishes it to TestPyPI, then to PyPI, then the npm package in `npm/`, which installs that version from PyPI. The scripts below run from the repository root.
 
-1. Put the new version into `pyproject.toml` (then `uv lock`), `connectors/claude_code/.claude-plugin/plugin.json`, the LICENSE's Licensed Work, `openapi.json` (the checks in step 2 write it) and the README, and write its CHANGELOG section. `scripts/check-versions v<version>` says whether the first three agree.
+1. Put the new version into `pyproject.toml` (then `uv lock`), `connectors/claude_code/.claude-plugin/plugin.json`, `npm/package.json`, the LICENSE's Licensed Work, `openapi.json` (the checks in step 2 write it) and the README, and write its CHANGELOG section. `scripts/check-versions v<version>` says whether the first four agree.
 2. Run the checks before a push above, which the workflow does not run. Then build the package and install it as a user would: `scripts/build-dist`, then `scripts/install-test server/dist/ownpast-<version>-py3-none-any.whl`. A plain `uv build` leaves out the UI and the plugin.
 3. Push the tag.
 
-The workflow needs the GitHub environments `testpypi` and `pypi`, with a required reviewer on `pypi`, and on test.pypi.org and pypi.org a trusted publisher for this repository's `release.yml` with that environment. After the tag, TestPyPI publishes first, then the PyPI job waits until the reviewer approves it. An index refuses a version it already has, so pushing the same tag again stops at TestPyPI; rerunning only a run's failed jobs works.
+The workflow needs the GitHub environments `testpypi`, `pypi` and `npm`, with a required reviewer on `pypi`, and on test.pypi.org and pypi.org a trusted publisher for this repository's `release.yml` with that environment. After the tag, TestPyPI publishes first, then the PyPI job waits until the reviewer approves it, and the npm job publishes after it. An index refuses a version it already has, so pushing the same tag again stops at TestPyPI; rerunning only a run's failed jobs works.
+
+npm takes a trusted publisher only for a package that already exists. Until the first version is on npm, the npm job skips with a notice, and that version is published by hand once PyPI has it:
+
+```
+git checkout v<version>
+cp README.md LICENSE npm/
+cd npm
+npm login
+npm publish --access public
+rm README.md LICENSE
+```
+
+npm asks for the account's two-factor code. Then, on npmjs.com under the package's Settings › Trusted publishing, add GitHub Actions with this repository, the workflow `release.yml` and the environment `npm`, and allow `npm publish`. From the next version on, the npm job publishes.
 
 ## Access
 
