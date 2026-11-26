@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Builds the wheel and the sdist into server/dist, with the built UI and the Claude Code connector inside the package.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
+PACKAGE="$ROOT/server/src/ownpast"
+
+pnpm --dir "$ROOT/ui" install --frozen-lockfile
+pnpm --dir "$ROOT/ui" build
+
+for copy in "$PACKAGE/ui_dist" "$PACKAGE/connector"; do
+  if [ -e "$copy" ]; then rm -r "$copy"; fi
+done
+cp -R "$ROOT/ui/dist" "$PACKAGE/ui_dist"
+cp -R "$ROOT/connectors/claude_code" "$PACKAGE/connector"
+find "$PACKAGE/connector" -name __pycache__ -prune -exec rm -r {} +
+
+cd "$ROOT/server"
+uv build --clear

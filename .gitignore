@@ -24,3 +24,7 @@ CLAUDE.local.md
 
 # Local architecture notes, not part of the repo
 docs/architecture.md
+
+# Copied into the package by scripts/build-dist
+server/src/ownpast/ui_dist/
+server/src/ownpast/connector/
