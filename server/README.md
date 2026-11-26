@@ -30,8 +30,8 @@ A route's docstring is part of the contract, so a changed docstring also means a
 
 A release is a `v<version>` tag; `.github/workflows/release.yml` builds the package, runs the install test on Linux and macOS, and publishes it to TestPyPI, then to PyPI. The scripts below run from the repository root.
 
-1. Put the new version into `pyproject.toml` (then `uv lock`), `connectors/claude_code/.claude-plugin/plugin.json`, the LICENSE's Licensed Work and the README, and write its CHANGELOG section. `scripts/check-versions v<version>` says whether the first three agree.
-2. Build the package and install it as a user would: `scripts/build-dist`, then `scripts/install-test server/dist/ownpast-<version>-py3-none-any.whl`. A plain `uv build` leaves out the UI and the plugin.
+1. Put the new version into `pyproject.toml` (then `uv lock`), `connectors/claude_code/.claude-plugin/plugin.json`, the LICENSE's Licensed Work, `openapi.json` (`uv run ownpast openapi > ../openapi.json`) and the README, and write its CHANGELOG section. `scripts/check-versions v<version>` says whether the first three agree.
+2. Run the checks before a push above, which the workflow does not run. Then build the package and install it as a user would: `scripts/build-dist`, then `scripts/install-test server/dist/ownpast-<version>-py3-none-any.whl`. A plain `uv build` leaves out the UI and the plugin.
 3. Push the tag.
 
 The workflow needs the GitHub environments `testpypi` and `pypi`, with a required reviewer on `pypi`, and on test.pypi.org and pypi.org a trusted publisher for this repository's `release.yml` with that environment. After the tag, TestPyPI publishes first, then the PyPI job waits until the reviewer approves it. An index refuses a version it already has, so pushing the same tag again stops at TestPyPI; rerunning only a run's failed jobs works.
