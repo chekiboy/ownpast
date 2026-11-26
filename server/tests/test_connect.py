@@ -1,3 +1,4 @@
+import contextlib
 import json
 import os
 import stat
@@ -160,6 +161,43 @@ def test_connect_on_an_installed_package_registers_the_state_folders_copy(
     plugin = tmp_path / "state" / "connector"
     assert json.loads(user_file.read_text())["env"] == {"CLAUDE_CODE_PLUGIN_DIRS": str(plugin)}
     assert (plugin / "scripts" / "ownpast").read_text() == "packaged"
+
+
+def test_connect_copies_the_plugin_again_even_at_the_same_version(
+    installed: Path, connecting: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    copy = tmp_path / "state" / "connector"
+    write_manifest(copy, "ownpast")
+    (copy / "scripts").mkdir()
+    (copy / "scripts" / "ownpast").write_text("copied earlier")
+    monkeypatch.setenv("OWNPAST_STATE_DIR", str(tmp_path / "state"))
+
+    result = CliRunner().invoke(cli.app, ["connect", "agent"])
+
+    assert result.exit_code == 0, result.output
+    assert (copy / "scripts" / "ownpast").read_text() == "packaged"
+
+
+def test_the_server_start_keeps_a_copy_of_the_same_version(installed: Path, settings: Settings) -> None:
+    copy = refresh_plugin(settings) / "scripts" / "ownpast"
+    copy.write_text("copied earlier")
+
+    create_app(settings, "token")
+
+    assert copy.read_text() == "copied earlier"
+
+
+def test_a_package_without_its_plugin_copies_nothing(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(agent, "IN_CHECKOUT", False)
+    monkeypatch.setattr(agent, "CONNECTOR", tmp_path / "no-connector")
+    plugin = None
+
+    with contextlib.suppress(OSError):
+        plugin = refresh_plugin(settings, always=True)
+
+    assert plugin == settings.state_dir / "connector" and not plugin.exists()
 
 
 def test_an_identitys_session_on_an_installed_package_loads_the_state_folders_copy(

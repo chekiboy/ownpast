@@ -205,7 +205,7 @@ def connect(
     settings = load_settings()
     typer.echo(_ensure_running(settings), err=True)
     agent.write_agent_env(identity_file, agent.agent_env(_connect_token(settings, identity), settings))
-    agent.add_connector(plugin_file, agent.refresh_plugin(settings))
+    agent.add_connector(plugin_file, agent.refresh_plugin(settings, always=True))
     agent.add_recall_rule(plugin_file.parent / "CLAUDE.md")
     if not global_:
         _warn_unless_ignored(identity_file)
