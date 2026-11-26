@@ -13,12 +13,19 @@ const VERSION = "0.9.0";
 const INSTALL = `tool install ownpast>=${VERSION}`;
 
 // A fake uv answers `tool list` from FAKE_INSTALLED, fails `tool install` with FAKE_INSTALL_STATUS and logs every call.
+// Like uv, it colours even piped output when FORCE_COLOR is set, unless NO_COLOR is.
 const FAKE_UV = `#!/bin/sh
 echo "$*" >> "$FAKE_LOG"
+if [ -n "$FORCE_COLOR" ] && [ -z "$NO_COLOR" ]; then on="$(printf '\\033[1m')"; off="$(printf '\\033[0m')"; fi
 case "$1 $2" in
-  "tool list") if [ -n "$FAKE_INSTALLED" ]; then printf 'ownpast v%s\\n- ownpast\\n' "$FAKE_INSTALLED"; else echo "No tools installed" >&2; fi ;;
+  "tool list")
+    if [ -n "$FAKE_INSTALLED" ]; then
+      printf '%sownpast v%s%s\\n- ownpast\\n' "$on" "$FAKE_INSTALLED" "$off"
+    else
+      echo "No tools installed" >&2
+    fi ;;
   "tool install") echo "Installed 1 executable: ownpast"; exit "\${FAKE_INSTALL_STATUS:-0}" ;;
-  "tool dir") echo "$FAKE_TOOL_DIR" ;;
+  "tool dir") echo "$on$FAKE_TOOL_DIR$off" ;;
 esac
 `;
 
@@ -102,4 +109,10 @@ test("passes the arguments as they are and ownpast's exit code back", () => {
 test("ownpast killed by a signal ends the shim with 128 plus the signal number", () => {
   const result = shim([], { FAKE_INSTALLED: VERSION, FAKE_SIGNAL: "TERM" });
   assert.equal(result.status, 128 + os.constants.signals.SIGTERM);
+});
+
+test("reads uv's answers even when FORCE_COLOR is set", () => {
+  const result = shim(["--help"], { FAKE_INSTALLED: VERSION, FORCE_COLOR: "1" });
+  assert.deepEqual(result.calls, ["tool list", "tool dir", "ownpast ran"]);
+  assert.equal(result.status, 0);
 });

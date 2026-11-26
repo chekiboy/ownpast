@@ -17,7 +17,8 @@ Other ways: https://docs.astral.sh/uv/getting-started/installation/
 Then open a new terminal and run this command again.`;
 
 function uv(args, stdio) {
-  const result = spawnSync("uv", args, { stdio, encoding: "utf8" });
+  // FORCE_COLOR or CLICOLOR_FORCE make uv colour even piped output, which the version and folder reads cannot parse
+  const result = spawnSync("uv", args, { stdio, encoding: "utf8", env: { ...process.env, NO_COLOR: "1" } });
   if (result.error && result.error.code === "ENOENT") {
     console.error(NO_UV);
     process.exit(1);
