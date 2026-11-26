@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Installs a built wheel the way a user does, with uv alone, and runs a user's first steps against it in a scratch
+# home: start, the UI with no node, health, connect, the plugin's CLI script, and the SessionStart hook starting the
+# server. Nothing outside the scratch folder is read or written, apart from uv's cache and its Python installs.
+#
+#   scripts/install-test server/dist/ownpast-<version>-py3-none-any.whl [port]
+set -euo pipefail
+
+WHEEL="$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")"
+PORT="${2:-11931}"
+SCRATCH="$(cd "$(mktemp -d)" && pwd -P)"
+mkdir -p "$SCRATCH"/{home,tools,bin,sysbin,state,claude,project}
+ln -s "$(command -v uv)" "$SCRATCH/sysbin/uv"
+ln -s "$(command -v git)" "$SCRATCH/sysbin/git"
+printf '[user]\n\tname = install-test\n\temail = install-test@example.invalid\n' > "$SCRATCH/gitconfig"
+PY="$SCRATCH/tools/ownpast/bin/python"
+URL="http://127.0.0.1:$PORT"
+
+run() {
+  env -i HOME="$SCRATCH/home" PATH="$SCRATCH/bin:$SCRATCH/sysbin:/usr/bin:/bin" \
+    UV_TOOL_DIR="$SCRATCH/tools" UV_TOOL_BIN_DIR="$SCRATCH/bin" \
+    UV_CACHE_DIR="${UV_CACHE_DIR:-$HOME/.cache/uv}" \
+    UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR:-$HOME/.local/share/uv/python}" \
+    GIT_CONFIG_GLOBAL="$SCRATCH/gitconfig" CLAUDE_CONFIG_DIR="$SCRATCH/claude" \
+    OWNPAST_STATE_DIR="$SCRATCH/state" OWNPAST_INSTANCE=install-test OWNPAST_PORT="$PORT" "$@"
+}
+
+ok() { echo "ok: $*"; }
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+
+# prints the status code on the first line, then the body; "down" when nothing answers
+http() {
+  run "$PY" - "$@" <<'PY'
+import sys
+import urllib.error
+import urllib.request
+
+method, url, token = sys.argv[1], sys.argv[2], (sys.argv[3:] or [""])[0]
+request = urllib.request.Request(url, method=method, headers={"Authorization": f"Bearer {token}"} if token else {})
+try:
+    with urllib.request.urlopen(request, timeout=10) as answer:
+        print(answer.status)
+        print(answer.read().decode())
+except urllib.error.HTTPError as error:
+    print(error.code)
+except OSError:
+    print("down")
+PY
+}
+
+status() { http GET "$URL$1" | head -n 1; }
+
+stop_server() {
+  if [ -f "$SCRATCH/state/token" ]; then
+    http POST "$URL/api/v1/health/stop" "$(cat "$SCRATCH/state/token")" > /dev/null
+  fi
+  for _ in $(seq 20); do
+    if [ "$(status /api/v1/health)" = down ]; then return 0; fi
+    sleep 0.5
+  done
+  return 1
+}
+
+trap 'stop_server || echo "the server on port $PORT did not stop" >&2' EXIT
+
+echo "scratch folder: $SCRATCH"
+run uv tool install "$WHEEL" > /dev/null 2>&1 || fail "uv tool install $WHEEL"
+ok "installed $(run ownpast --help > /dev/null && basename "$WHEEL")"
+
+if run sh -c 'command -v node || command -v pnpm' > /dev/null; then fail "node or pnpm is on the test's PATH"; fi
+run ownpast ensure > /dev/null || fail "ownpast ensure"
+ok "the server started"
+
+[ "$(status /ui/)" = 200 ] || fail "GET /ui/ answered $(status /ui/)"
+http GET "$URL/ui/" | grep -qi '<!doctype html' || fail "GET /ui/ is not the built page"
+ok "the UI answers 200 with no node on PATH"
+
+HEALTH="$(http GET "$URL/api/v1/health")"
+[ "$(echo "$HEALTH" | head -n 1)" = 200 ] || fail "GET /api/v1/health: $HEALTH"
+echo "$HEALTH" | grep -q '"commit":null' || fail "health names a commit outside a checkout: $HEALTH"
+ok "health: $(echo "$HEALTH" | tail -n 1)"
+
+(cd "$SCRATCH/project" && run git init -q . && run ownpast connect install-test > /dev/null) || fail "ownpast connect"
+PLUGIN="$(run "$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["env"]["CLAUDE_CODE_PLUGIN_DIRS"])' \
+  "$SCRATCH/claude/settings.json")"
+[ -f "$PLUGIN/.claude-plugin/plugin.json" ] || fail "connect registered $PLUGIN, which holds no plugin"
+case "$PLUGIN" in
+  "$SCRATCH/tools/ownpast/"*) ok "connect registered the installed plugin $PLUGIN" ;;
+  *) fail "connect registered $PLUGIN, outside the tool install" ;;
+esac
+TOKEN="$(run "$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["env"]["OWNPAST_TOKEN"])' \
+  "$SCRATCH/project/.claude/settings.local.json")"
+
+[ "$(cd "$SCRATCH/project" && run "$PLUGIN/scripts/ownpast" state-dir)" = "$SCRATCH/state" ] ||
+  fail "the plugin's CLI script did not run the installed ownpast"
+ok "the plugin's CLI script runs the installed ownpast"
+
+stop_server || fail "the server did not stop"
+HOOK_OUTPUT="$(cd "$SCRATCH/project" && echo '{"session_id":"install-test","hook_event_name":"SessionStart","source":"startup","cwd":"'"$SCRATCH/project"'"}' |
+  run env OWNPAST_TOKEN="$TOKEN" uv run --no-project --no-config --quiet python "$PLUGIN/hooks/session-start" --context index 1/7)"
+[ "$(status /api/v1/health)" = 200 ] || fail "the SessionStart hook did not start the server"
+[ -n "$HOOK_OUTPUT" ] || fail "the SessionStart hook printed nothing"
+ok "the SessionStart hook started the server and printed the index"
+
+stop_server || fail "the server did not stop"
+ok "the server stopped"
