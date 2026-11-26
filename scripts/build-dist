@@ -7,9 +7,13 @@ PACKAGE="$ROOT/server/src/ownpast"
 pnpm --dir "$ROOT/ui" install --frozen-lockfile
 pnpm --dir "$ROOT/ui" build
 
-for copy in "$PACKAGE/ui_dist" "$PACKAGE/connector"; do
-  if [ -e "$copy" ]; then rm -r "$copy"; fi
-done
+remove_copies() {
+  for copy in "$PACKAGE/ui_dist" "$PACKAGE/connector"; do
+    if [ -e "$copy" ]; then rm -r "$copy"; fi
+  done
+}
+remove_copies
+trap remove_copies EXIT
 cp -R "$ROOT/ui/dist" "$PACKAGE/ui_dist"
 cp -R "$ROOT/connectors/claude_code" "$PACKAGE/connector"
 find "$PACKAGE/connector" -name __pycache__ -prune -exec rm -r {} +
