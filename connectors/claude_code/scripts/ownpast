@@ -6,5 +6,5 @@ if [ "$(basename "$(dirname "$PLUGIN_ROOT")")" = connectors ] && [ -f "$PLUGIN_R
 fi
 TOOL="$(uv tool dir)/ownpast"
 CLI="$TOOL/bin/ownpast"
-[ -x "$CLI" ] || CLI="$TOOL/Scripts/ownpast.exe"
+[ -x "$CLI" ] || [ ! -e "$TOOL/Scripts/ownpast.exe" ] || CLI="$TOOL/Scripts/ownpast.exe"
 exec "$CLI" "$@"

@@ -166,14 +166,16 @@ def executable(path: Path, text: str) -> None:
     path.chmod(0o755)
 
 
-def run_plugin_script(script: Path, tmp_path: Path, installed_as: str = "bin/ownpast") -> str:
-    """The plugin's CLI script, with a uv that names `tmp_path/tools` as its tool folder and echoes anything else."""
+def run_plugin_script(script: Path, tmp_path: Path, installed_as: str | None = "bin/ownpast") -> str:
+    """The plugin's CLI script, with a uv that names `tmp_path/tools` as its tool folder and echoes anything else; its
+    output, else its error."""
     tools = tmp_path / "tools"
     executable(
         tmp_path / "bin" / "uv",
         f'#!/bin/sh\nif [ "$1 $2" = "tool dir" ]; then echo "{tools}"; else echo "uv $*"; fi\n',
     )
-    executable(tools / "ownpast" / installed_as, '#!/bin/sh\necho "installed ownpast $*"\n')
+    if installed_as:
+        executable(tools / "ownpast" / installed_as, '#!/bin/sh\necho "installed ownpast $*"\n')
     result = subprocess.run(
         [str(script), "state-dir"],
         env={"PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin", "HOME": str(tmp_path)},
@@ -181,7 +183,7 @@ def run_plugin_script(script: Path, tmp_path: Path, installed_as: str = "bin/own
         text=True,
         check=False,
     )
-    return result.stdout.strip()
+    return result.stdout.strip() or result.stderr.strip()
 
 
 def test_the_plugin_script_in_a_checkout_runs_the_checkouts_cli(tmp_path: Path) -> None:
@@ -206,6 +208,15 @@ def test_the_plugin_script_outside_a_checkout_runs_a_windows_tool_installs_cli(t
     assert run_plugin_script(plugin / "scripts" / "ownpast", tmp_path, "Scripts/ownpast.exe") == (
         "installed ownpast state-dir"
     )
+
+
+def test_the_plugin_script_without_a_tool_install_names_the_posix_cli_it_looked_for(tmp_path: Path) -> None:
+    plugin = tmp_path / "site-packages" / "ownpast" / "connector"
+    shutil.copytree(REPO / "connectors" / "claude_code" / "scripts", plugin / "scripts")
+
+    error = run_plugin_script(plugin / "scripts" / "ownpast", tmp_path, installed_as=None)
+
+    assert "ownpast/bin/ownpast" in error and "Scripts" not in error
 
 
 def test_the_plugin_script_copied_beside_a_server_folder_still_runs_the_uv_tool_installs_cli(tmp_path: Path) -> None:
