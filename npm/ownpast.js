@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Runs the ownpast CLI from PyPI: installs it as a uv tool when none is installed or the installed one is older than
-// this package, then runs that tool's ownpast with the same arguments, stdio and exit code.
 "use strict";
 
 const { spawnSync } = require("node:child_process");

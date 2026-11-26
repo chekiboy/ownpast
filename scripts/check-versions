@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Checks that a release tag, server/pyproject.toml, the plugin's plugin.json, npm/package.json and the LICENSE's Licensed
-# Work name the same version.
+# Checks that a release tag, server/pyproject.toml, the plugin's plugin.json, npm/package.json and the LICENSE's
+# Licensed Work name the same version.
 #
 #   scripts/check-versions v0.6.0
 set -euo pipefail
