@@ -9,7 +9,7 @@ One page per module, each saying what the module is for, how it behaves and whic
 | [Curation](curation.md) | Keeping the memory tidy: a report of proposed changes that you decide on |
 | [Migration](migration.md) | Bringing memory you already have into Ownpast |
 | [Journal and session end](journal.md) | What the agent writes down when a session ends |
-| [Reports](reports.md) | Where journals, session reports and curation reports show up, and how to open them |
+| [Reports](reports.md) | Where journals, session reports, curation reports and decisions pages show up, the sessions they came from, and how to open them |
 | [Claude Code plugin](claude-code-plugin.md) | The skills and hooks that connect Claude Code to Ownpast |
 | [MCP layer](mcp.md) | The same memory and journal for any MCP client |
 | [Command line](cli.md) | Every `ownpast` command in one list |
