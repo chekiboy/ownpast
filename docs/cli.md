@@ -4,7 +4,7 @@
 
 Run it from the server folder with `uv run ownpast …`, from anywhere with `uv run --project <ownpast>/server ownpast …`, or through the plugin's wrapper script `connectors/claude_code/scripts/ownpast`, which needs nothing installed. `ownpast --help` and `ownpast <command> --help` show the same list with every option.
 
-`whaat`, the command's name before 0.6, still works as a second name, and a `WHAAT_TOKEN` is still read when `OWNPAST_TOKEN` is not set, until 1.0.
+`whaat`, the command's name before 0.6, still works as a second name, and every `WHAAT_*` setting (such as `WHAAT_TOKEN`) is still read when its `OWNPAST_*` name is not set, until 1.0.
 
 ## Running Ownpast
 
@@ -12,10 +12,11 @@ Run it from the server folder with `uv run ownpast …`, from anywhere with `uv 
 |---|---|
 | `ownpast serve` | Runs the server in the foreground |
 | `ownpast ensure` | Starts the server in the background, unless it already runs |
-| `ownpast app` | Opens the app in its own window, without tabs or an address bar |
-| `ownpast open <report id>` | Opens a report in the app |
+| `ownpast app` | Opens the app in its own window, without tabs or an address bar (Chrome, Chromium, Edge or Brave; else the default browser), and prints its address |
+| `ownpast open <report id>` | Opens a report in the app and prints its address |
 | `ownpast show <report id>` | Prints a report as JSON |
 | `ownpast openapi` | Prints the API contract |
+| `ownpast state-dir` | Prints this instance's state folder, where its admin token, the identities' tokens and, in an install, the plugin are |
 
 ## Identities and connecting
 
@@ -32,8 +33,8 @@ More: [Identities](identities.md), [MCP layer](mcp.md).
 | Command | What it does |
 |---|---|
 | `ownpast memory where [path]` | Where the memory of a folder lives; `--path store\|state\|personal` prints one location |
-| `ownpast memory index task="…"` | The triggers that apply to the current repo |
-| `ownpast memory open file=… because="…"` | Reads one memory and logs why |
+| `ownpast memory index task="…" [part=<n>] [known=<digest>] [path=<dir> \| repo=<key>]` | The triggers that apply to the current repo, in parts |
+| `ownpast memory open file=… because="…" [purpose=…]` | Reads one memory and logs why |
 | `ownpast memory dump dir=… purpose=… because="…"` | Reads a whole folder, to tidy, review or save |
 | `ownpast memory save` | Saves a memory (JSON on stdin) and commits it, with the JSON's `reason` in the commit message |
 | `ownpast memory delete <path> [--reason <why>]` | Removes a wrong memory and its index line |
@@ -57,11 +58,18 @@ More: [Memory](memory.md).
 | `ownpast journal save-curation` | Saves a curation report |
 | `ownpast journal save-applied` | Writes the commits into the applied rows |
 | `ownpast journal discarded` | Proposals you rejected earlier |
-| `ownpast decisions save` | Saves a decisions page read from stdin and prints its address |
-| `ownpast decisions wait` | Waits until you answer a decisions page, then prints your answer, one line per question |
 | `ownpast wait curation --report <id>` / `ownpast wait migration --plan <id>` | Waits until you act on that report's or plan's page, then prints the call Ownpast composed from it |
 
 More: [Curation](curation.md).
+
+## Decisions pages
+
+| Command | What it does |
+|---|---|
+| `ownpast decisions save` | Saves a decisions page read from stdin and prints its address |
+| `ownpast decisions wait` | Waits until you answer a decisions page, then prints your answer, one line per question |
+
+More: [Reports](reports.md).
 
 ## Migration
 
