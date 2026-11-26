@@ -1,6 +1,6 @@
 # Migration
 
-Migration brings memory you already have into a Ownpast identity, so the agent does not start from zero. It only reads the sources: your old memory keeps working, and stays your fallback.
+Migration brings memory you already have into an Ownpast identity, so the agent does not start from zero. It only reads the sources: your old memory keeps working, and stays your fallback.
 
 Run it once, right after you create an identity, if you have an earlier memory on this machine.
 
@@ -35,7 +35,7 @@ The agent's report lists, group by group, what came over and what did not, and h
 
 It also names what in your setup still points at the old memory, such as old memory skills or settings, and changes none of it. You decide.
 
-A memory that landed in the wrong layer can be moved afterwards. A loose folder's group that nothing changed since can be reverted and imported again with a new target.
+A memory that landed in the wrong layer can be moved afterwards with `ownpast memory move`, which keeps its age and recall history (see [Memory](memory.md)). A loose folder's group that nothing changed since can be reverted and imported again with a new target.
 
 ## Commands
 
