@@ -58,7 +58,7 @@ def get_health(request: Request) -> Health:
 
 class Restart(BaseModel):
     ui_built: bool = Field(
-        description="Whether `pnpm build` rebuilt the checkout's UI first; false for a `OWNPAST_UI_DIR`."
+        description="Whether `pnpm build` rebuilt the checkout's UI first; false for an `OWNPAST_UI_DIR`."
     )
 
 

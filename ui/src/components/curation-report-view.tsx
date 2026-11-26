@@ -13,8 +13,8 @@ import { ACTIONS, MemoryMap } from "@/components/curation/memory-map";
 import { Panel } from "@/components/report-frame";
 import { PasteLine } from "@/components/start-line";
 import { useTranslation } from "@/i18n";
-import "@/styles/curation.css";
 import { readStored } from "@/lib/stored";
+import "@/styles/curation.css";
 
 /* The curation report page: the memory map, the
    proposals as cards with their diagrams, the filter and selection toolbar, Send / Revert / Done handed to the

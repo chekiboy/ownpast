@@ -9,9 +9,9 @@ import {
   useMemoryLabels,
 } from "@/components/memory/memory-parts";
 import { useTranslation } from "@/i18n";
+import { readStored, removeStored } from "@/lib/stored";
 import "@/styles/report.css";
 import "@/styles/memory.css";
-import { readStored, removeStored } from "@/lib/stored";
 
 export type Placed = MemoryCard & { layer: string; dir: string };
 
