@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Checks that a release tag, server/pyproject.toml and the plugin's plugin.json name the same version.
+#
+#   scripts/check-versions v0.6.0
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
+TAG="${1#v}"
+PYPROJECT="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$ROOT/server/pyproject.toml")"
+PLUGIN="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$ROOT/connectors/claude_code/.claude-plugin/plugin.json")"
+
+if [ "$TAG" != "$PYPROJECT" ] || [ "$TAG" != "$PLUGIN" ]; then
+  echo "the versions differ: tag $TAG, server/pyproject.toml $PYPROJECT, plugin.json $PLUGIN" >&2
+  exit 1
+fi
+echo "version $TAG"
