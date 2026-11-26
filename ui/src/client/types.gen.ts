@@ -2881,7 +2881,7 @@ export type Restart = {
     /**
      * Ui Built
      *
-     * Whether `pnpm build` rebuilt the checkout's UI first; false for a `WHAAT_UI_DIR`.
+     * Whether `pnpm build` rebuilt the checkout's UI first; false for a `OWNPAST_UI_DIR`.
      */
     ui_built: boolean;
 };

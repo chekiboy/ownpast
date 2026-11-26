@@ -1,4 +1,6 @@
 import json
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -136,3 +138,20 @@ def test_a_server_answering_under_either_name_counts_as_running(
     monkeypatch.setattr(cli.urllib.request, "urlopen", lambda url, timeout: Answer())
 
     assert (cli._probe(Settings(shared_roots={}, identities={}, state_dir=tmp_path)) is not None) is found
+
+
+def test_the_command_still_runs_under_its_old_name() -> None:
+    old = Path(sys.executable).parent / "whaat"
+    assert old.is_file(), "the whaat console script is not installed"
+
+    result = subprocess.run([str(old), "--help"], capture_output=True, text=True)
+
+    assert (result.returncode, "openapi" in result.stdout, "connect" in result.stdout) == (0, True, True)
+
+
+def test_the_plugin_script_under_its_old_name_runs_the_ownpast_cli() -> None:
+    forwarder = Path(__file__).resolve().parents[2] / "connectors" / "claude_code" / "scripts" / "whaat"
+
+    result = subprocess.run([str(forwarder), "state-dir", "--help"], capture_output=True, text=True)
+
+    assert (result.returncode, "state folder" in result.stdout) == (0, True)

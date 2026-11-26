@@ -19,7 +19,6 @@ export function authToken(): string {
     window.ownpast?.token ??
     window.whaat?.token ??
     document.querySelector<HTMLMetaElement>('meta[name="ownpast-token"]')?.content ??
-    document.querySelector<HTMLMetaElement>('meta[name="whaat-token"]')?.content ??
     ""
   );
 }

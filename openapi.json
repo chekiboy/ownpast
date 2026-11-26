@@ -4589,7 +4589,7 @@
       "Restart": {
         "properties": {
           "ui_built": {
-            "description": "Whether `pnpm build` rebuilt the checkout's UI first; false for a `WHAAT_UI_DIR`.",
+            "description": "Whether `pnpm build` rebuilt the checkout's UI first; false for a `OWNPAST_UI_DIR`.",
             "title": "Ui Built",
             "type": "boolean"
           }
@@ -5655,7 +5655,7 @@
   },
   "info": {
     "summary": "Not just an agent. An agent with a past.",
-    "title": "Whaat?!",
+    "title": "Ownpast",
     "version": "0.5.0"
   },
   "openapi": "3.1.0",

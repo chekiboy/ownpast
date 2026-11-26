@@ -23,7 +23,7 @@ def test_every_hook_runs_its_script_through_uv_without_the_session_repo_s_python
         assert Path(script).is_file(), script
 
 
-SESSION_START = Path(__file__).resolve().parents[2] / "connectors" / "claude_code" / "hooks" / "session-start"
+SESSION_START = PLUGIN / "hooks" / "session-start"
 
 
 @pytest.mark.parametrize(

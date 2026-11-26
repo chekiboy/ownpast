@@ -13,7 +13,7 @@ INDEX_LINE_LIMIT = 150
 SKILL_DIR = Path(__file__).resolve().parents[4] / "connectors/claude_code/skills/memory-curation"
 BRIEF_FILE = SKILL_DIR / "judge-brief.md"
 REFUTE_FILE = SKILL_DIR / "refute-brief.md"
-WHAAT = Path(__file__).resolve().parents[4] / "connectors/claude_code/scripts/ownpast"
+CLI = Path(__file__).resolve().parents[4] / "connectors/claude_code/scripts/ownpast"
 
 Candidate = tuple[str, str, str]
 
@@ -83,7 +83,7 @@ def _dump(rel: str, who: str, dump: str = "cli") -> str:
     because = f"curation {who} of {rel or 'global'}"
     if dump == "mcp":
         return f'memory_dump(dir="{rel or "."}", purpose="curate", because="{because}")'
-    return f'{WHAAT} memory dump dir={rel or "."} purpose=curate because="{because}"'
+    return f'{CLI} memory dump dir={rel or "."} purpose=curate because="{because}"'
 
 
 def _refs(s: Scan) -> str:
