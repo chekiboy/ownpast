@@ -1,9 +1,11 @@
 import json
 import os
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from ownpast import config
 from ownpast.config import (
     SETTING_PREFIXES,
     IdentityConfigError,
@@ -173,6 +175,28 @@ def test_the_shared_reports_and_the_browser_come_from_their_settings(
     assert settings.shared_roots == {"team": Path("/shared/team")}
     assert settings.shared_report_dirs == {"team": ("reviews",)}
     assert settings.browser == "Firefox"
+
+
+def test_settings_read_no_claude_name_but_claude_code_s_own_config_dir(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[str] = []
+
+    class Recording(dict[str, str]):
+        def get(self, key: str, default: Any = None) -> Any:
+            asked.append(key)
+            return super().get(key, default)
+
+    for name in (*OWN_NAMES, "OWNPAST_INSTANCE", "OWNPAST_IDENTITIES", "OWNPAST_DEFAULT_IDENTITY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("OWNPAST_STATE_DIR", str(tmp_path / "state-dir"))
+    monkeypatch.setattr(os, "environ", Recording(os.environ))
+    monkeypatch.setattr(config, "_settings_env", lambda _: Recording())
+
+    load_settings(tmp_path / "settings.json")
+
+    assert [name for name in asked if name.startswith("CLAUDE_") and name != "CLAUDE_CONFIG_DIR"] == []
+    assert "OWNPAST_BROWSER" in asked
 
 
 @pytest.mark.parametrize(
