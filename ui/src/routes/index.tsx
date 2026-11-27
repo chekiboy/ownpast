@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { MemoryCard, ReportSummary } from "@/client";
 import { browseMemoriesOptions, listReportsOptions, memoryAnalysisOptions } from "@/client/@tanstack/react-query.gen";
-import { cardLevel, LEVEL_ORDER, nameOf, useMemoryLabels } from "@/components/memory/memory-parts";
+import { cardLevel, LEVELS, nameOf, useMemoryLabels } from "@/components/memory/memory-parts";
 import { LEVEL_COLOUR } from "@/components/memory/memory-split";
 import { ModuleBar, ModuleBarSection } from "@/components/shell/module-bar";
 import { Skeleton } from "@/components/shell/skeleton";
@@ -169,7 +169,7 @@ function Home() {
             )}
           </div>
           <div className="ov-hbar">
-            {LEVEL_ORDER.filter((l) => levels.get(l)).map((l) => (
+            {LEVELS.filter((l) => levels.get(l)).map((l) => (
               <Link
                 key={l}
                 to="/memory"
@@ -180,7 +180,7 @@ function Home() {
             ))}
           </div>
           <div className="ov-legend">
-            {LEVEL_ORDER.filter((l) => levels.get(l)).map((l) => (
+            {LEVELS.filter((l) => levels.get(l)).map((l) => (
               <Link key={l} to="/memory" search={{ level: l }} title={labels.level(l)}>
                 <i style={{ background: LEVEL_COLOUR[l] }} />
                 {l} <b>{levels.get(l)}</b>

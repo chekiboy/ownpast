@@ -6,7 +6,7 @@ type KindInfo = {
   stripe: string;
 };
 
-const KINDS: Record<string, string> = {
+const KINDS = {
   review: "bg-stripe-red",
   development: "bg-stripe-orange",
   investigation: "bg-stripe-yellow",
@@ -14,26 +14,19 @@ const KINDS: Record<string, string> = {
   "session-report": "bg-stripe-blue",
   journal: "bg-stripe-violet",
   decisions: "bg-stripe-orange",
-};
-const KNOWN = [
-  "review",
-  "development",
-  "investigation",
-  "memory-curation",
-  "session-report",
-  "journal",
-  "decisions",
-] as const;
+} as const;
+type Kind = keyof typeof KINDS;
+const isKind = (kind: string): kind is Kind => Object.hasOwn(KINDS, kind);
 
 /** A report kind's colour, and its name and description in the chosen language; a kind we do not know shows as it is. */
 export function useKindInfo(): (kind: string) => KindInfo {
   const { t } = useTranslation();
   return (kind) =>
-    (KNOWN as readonly string[]).includes(kind)
+    isKind(kind)
       ? {
-          label: t(`reports.kinds.${kind as (typeof KNOWN)[number]}.label`),
-          description: t(`reports.kinds.${kind as (typeof KNOWN)[number]}.description`),
-          stripe: KINDS[kind] ?? "bg-muted-foreground",
+          label: t(`reports.kinds.${kind}.label`),
+          description: t(`reports.kinds.${kind}.description`),
+          stripe: KINDS[kind],
         }
       : { label: kind, description: "", stripe: "bg-muted-foreground" };
 }

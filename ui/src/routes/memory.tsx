@@ -5,7 +5,7 @@ import type { MemoryCard, MemoryGraph } from "@/client";
 import { browseMemoriesOptions, memoryAnalysisOptions, memoryGraphOptions } from "@/client/@tanstack/react-query.gen";
 import { Connections, type Distilled } from "@/components/memory/connections";
 import { DrawingSplit } from "@/components/memory/drawing-split";
-import { cardLevel, LAYER_ORDER, LEVEL_ORDER, nameOf, useMemoryLabels } from "@/components/memory/memory-parts";
+import { cardLevel, LAYERS, LEVELS, nameOf, useMemoryLabels } from "@/components/memory/memory-parts";
 import { LEVEL_COLOUR, MemorySheet, MemorySplit, type Placed } from "@/components/memory/memory-split";
 import { ModuleBar, ModuleBarSection } from "@/components/shell/module-bar";
 import { Skeleton } from "@/components/shell/skeleton";
@@ -27,6 +27,7 @@ type MemorySearch = {
   m?: string;
 };
 const VIEWS: MemoryView[] = ["list", "graph", "rings", "analysis"];
+const layerRank = (layer: string) => (LAYERS as readonly string[]).indexOf(layer);
 const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
 
 export const Route = createFileRoute("/memory")({
@@ -63,7 +64,7 @@ function MemoryPage() {
   usePageHeading(sectionTitle("Memory"), [{ label: t(`memory.views.${view ?? "list"}`) }]);
   const placed: Placed[] = (chosen?.layers ?? [])
     .slice()
-    .sort((a, b) => LAYER_ORDER.indexOf(a.layer) - LAYER_ORDER.indexOf(b.layer) || a.dir.localeCompare(b.dir))
+    .sort((a, b) => layerRank(a.layer) - layerRank(b.layer) || a.dir.localeCompare(b.dir))
     .flatMap((l) => l.memories.map((memory) => ({ ...memory, layer: l.layer, dir: l.dir })));
   const all = placed.map(({ layer: _l, dir: _d, ...memory }) => memory);
   const needle = (q ?? "").toLowerCase();
@@ -177,7 +178,7 @@ function MemoryModuleBar({
               {t("memory.page.allShort")}
               <span className="c">{placed.length}</span>
             </button>
-            {LAYER_ORDER.filter((name) => byLayer.has(name)).map((name) => {
+            {LAYERS.filter((name) => byLayer.has(name)).map((name) => {
               const dirs = byLayer.get(name) ?? new Map<string, number>();
               const many = dirs.size > 1;
               const isOpen = open.has(name);
@@ -220,7 +221,7 @@ function MemoryModuleBar({
             })}
           </ModuleBarSection>
           <ModuleBarSection title={t("memory.page.trust")}>
-            {LEVEL_ORDER.filter((name) => levels.has(name)).map((name) => (
+            {LEVELS.filter((name) => levels.has(name)).map((name) => (
               <button
                 type="button"
                 key={name}

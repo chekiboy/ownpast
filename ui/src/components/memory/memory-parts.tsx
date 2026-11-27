@@ -1,9 +1,8 @@
 import type { CardValidity, MemoryCard } from "@/client";
 import { useTranslation } from "@/i18n";
 
-export const LAYER_ORDER = ["core", "personal", "global", "project", "repo"];
-const LAYERS = ["core", "personal", "global", "project", "repo"] as const;
-const LEVELS = ["certain", "likely", "uncertain", "stale", "history", "unscored"] as const;
+export const LAYERS = ["core", "personal", "global", "project", "repo"] as const;
+export const LEVELS = ["certain", "likely", "uncertain", "stale", "history", "unscored"] as const;
 const HALFLIFE_TYPES = ["project", "reference", "feedback", "user"] as const;
 const isOne = <T extends string>(list: readonly T[], value: string): value is T => list.includes(value as T);
 
@@ -23,7 +22,6 @@ export const TYPE_COLOUR: Record<string, string> = {
   user: "var(--red)",
 };
 const OUTCOMES = ["held", "misled", "irrelevant"] as const;
-export const LEVEL_ORDER = ["certain", "likely", "uncertain", "stale", "history", "unscored"];
 
 export function cardLevel(memory: MemoryCard): string {
   return (memory.validity && levelOf(memory.validity)) || "unscored";

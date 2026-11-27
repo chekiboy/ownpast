@@ -2,6 +2,7 @@ import type { MemoryMap as MemoryMapData } from "@/client";
 import { useTranslation } from "@/i18n";
 
 export const ACTIONS = ["delete", "merge", "move", "split", "trim", "retrigger", "verify", "fix"] as const;
+export const STORE_LEVELS = ["global", "project", "repo"] as const;
 
 const range = (lo: number, hi: number) => (lo !== hi ? `${lo}–${hi}` : `${hi}`);
 
@@ -18,9 +19,9 @@ export function MemoryMap({
   onPick: (file: string) => void;
 }) {
   const { t } = useTranslation();
-  const levels = (["global", "project", "repo"] as const)
-    .map((level) => ({ level, dirs: map.dirs.filter((dir) => dir.level === level) }))
-    .filter((group) => group.dirs.length > 0);
+  const levels = STORE_LEVELS.map((level) => ({ level, dirs: map.dirs.filter((dir) => dir.level === level) })).filter(
+    (group) => group.dirs.length > 0,
+  );
   return (
     <section className="cur-map sh-paper">
       <div className="cur-maphead">
