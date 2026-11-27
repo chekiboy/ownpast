@@ -74,7 +74,8 @@ A read that is not a recall names its purpose, so it is not counted as one: `ope
 a memory or an index), `purpose=curate`, `purpose=review`. A pass over a whole dir (curation, a review of
 the store) is `dump dir=<dir> purpose=curate|review|save because="<why>"`: every memory of the dir in one call,
 one log line. After `open` or `dump`, a Read of the same file is allowed, which the Edit tool needs before it
-can update it. `purpose=load` is the personal core a SessionStart hook asks you to open before your first reply.
+can update it. `purpose=load` opens a personal core file that a session or subagent start hook asks you to open
+before your first reply.
 
 A hook of the ownpast plugin (recall-guard) declines a direct read of a memory or personal memory file and answers
 with the command to use.
