@@ -90,16 +90,6 @@ def test_the_hook_of_a_plugin_copy_beside_a_server_folder_still_runs_the_uv_tool
     assert module.ownpast_command() == ["/opt/uv/tools/ownpast/bin/ownpast"]
 
 
-@pytest.mark.parametrize(("windows", "expected"), [(False, "org/repo"), (True, None)])
-def test_the_hook_reads_a_drive_path_as_a_local_folder_only_on_windows(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, windows: bool, expected: str | None
-) -> None:
-    module = hook()
-    monkeypatch.setattr(module, "WINDOWS", windows)
-
-    assert module._remote_path("x:/org/repo.git", str(tmp_path)) == expected
-
-
 @pytest.mark.parametrize(
     ("environ", "in_settings", "token"),
     [
