@@ -416,8 +416,8 @@ export const memoryAnalysisQueryKey = (options?: Options<MemoryAnalysisData>) =>
 /**
  * Memory Analysis
  *
- * The analysis of this identity's kept distillate, for the memory page's Elemzés to draw: the arc, the heatmap,
- * the autonomy ladder and changed views, the hub sessions and my reading.
+ * The analysis of this identity's kept distillate, for the memory page's Analysis view to draw: the arc, the
+ * heatmap, the autonomy ladder and changed views, the hub sessions and my reading.
  */
 export const memoryAnalysisOptions = (options?: Options<MemoryAnalysisData>) => queryOptions<MemoryAnalysisResponse, MemoryAnalysisError, MemoryAnalysisResponse, ReturnType<typeof memoryAnalysisQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -987,7 +987,8 @@ export const recallSeenMutation = (options?: Partial<Options<RecallSeenData>>): 
 /**
  * Recall Start
  *
- * memory-where --context: one SessionStart hook's part of an index or of the personal core, the loads logged.
+ * One SessionStart hook's part of the start text: an index part, the memory map or the personal core, the loads
+ * logged.
  */
 export const recallStartMutation = (options?: Partial<Options<RecallStartData>>): UseMutationOptions<RecallStartResponse, RecallStartError, Options<RecallStartData>> => {
     const mutationOptions: UseMutationOptions<RecallStartResponse, RecallStartError, Options<RecallStartData>> = {

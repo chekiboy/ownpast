@@ -281,8 +281,8 @@ export const saveSessionReport = <ThrowOnError extends boolean = false>(options:
 /**
  * Memory Analysis
  *
- * The analysis of this identity's kept distillate, for the memory page's Elemzés to draw: the arc, the heatmap,
- * the autonomy ladder and changed views, the hub sessions and my reading.
+ * The analysis of this identity's kept distillate, for the memory page's Analysis view to draw: the arc, the
+ * heatmap, the autonomy ladder and changed views, the hub sessions and my reading.
  */
 export const memoryAnalysis = <ThrowOnError extends boolean = false>(options?: Options<MemoryAnalysisData, ThrowOnError>): RequestResult<MemoryAnalysisResponses, MemoryAnalysisErrors, ThrowOnError> => (options?.client ?? client).get<MemoryAnalysisResponses, MemoryAnalysisErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -696,7 +696,8 @@ export const recallSeen = <ThrowOnError extends boolean = false>(options: Option
 /**
  * Recall Start
  *
- * memory-where --context: one SessionStart hook's part of an index or of the personal core, the loads logged.
+ * One SessionStart hook's part of the start text: an index part, the memory map or the personal core, the loads
+ * logged.
  */
 export const recallStart = <ThrowOnError extends boolean = false>(options: Options<RecallStartData, ThrowOnError>): RequestResult<RecallStartResponses, RecallStartErrors, ThrowOnError> => (options.client ?? client).post<RecallStartResponses, RecallStartErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

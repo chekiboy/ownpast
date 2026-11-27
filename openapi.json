@@ -6465,7 +6465,7 @@
     },
     "/api/v1/memory/analysis": {
       "get": {
-        "description": "The analysis of this identity's kept distillate, for the memory page's Elemz\u00e9s to draw: the arc, the heatmap,\nthe autonomy ladder and changed views, the hub sessions and my reading.",
+        "description": "The analysis of this identity's kept distillate, for the memory page's Analysis view to draw: the arc, the\nheatmap, the autonomy ladder and changed views, the hub sessions and my reading.",
         "operationId": "memory_analysis",
         "parameters": [
           {
@@ -7900,7 +7900,7 @@
     },
     "/api/v1/memory/recall/start": {
       "post": {
-        "description": "memory-where --context: one SessionStart hook's part of an index or of the personal core, the loads logged.",
+        "description": "One SessionStart hook's part of the start text: an index part, the memory map or the personal core, the loads\nlogged.",
         "operationId": "recall_start",
         "requestBody": {
           "content": {
