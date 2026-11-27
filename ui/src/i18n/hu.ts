@@ -187,7 +187,7 @@ export const hu = {
     changed: "Felülírt nézetek",
     hubs: "Csomópont-sessionök",
     hubsSub:
-      "Azok a beszélgetések, amelyek mind a négy desztillátum-fájlba adtak tételt — ezek kötik össze a legtöbb szálat (szám: hivatkozások a négy fájlban).",
+      "A desztillátum által csomópontnak jelölt sessionök, mindegyik a desztillátum hozzá tartozó számával, dátumával és jegyzetével.",
     asOf: "Állapot: {{to}}.",
     footer: "forrás: az identitás desztillátuma, a mappájában a distilled/graph",
   },

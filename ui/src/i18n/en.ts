@@ -183,7 +183,7 @@ export const en = {
     changed: "Superseded views",
     hubs: "Hub sessions",
     hubsSub:
-      "The conversations that gave an item to all four distillate files: they tie the most threads together (number: references in the four files).",
+      "The sessions the distillate marks as hubs, each with the distillate's number for it, its date and its note.",
     asOf: "As of {{to}}.",
     footer: "source: this identity's distillate, from distilled/graph in its folder",
   },
