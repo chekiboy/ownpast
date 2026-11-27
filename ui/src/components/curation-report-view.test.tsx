@@ -172,4 +172,30 @@ describe("CurationReportView", () => {
     expect(primary()).toBeEnabled();
     expect(screen.getByRole("dialog")).toHaveTextContent("probe refusal");
   });
+
+  it("keeps a Done dialog opened during a Send to its own label when the Send is refused", async () => {
+    localStorage.setItem("ownpast-curation:r1", JSON.stringify({ sel: [1], disc: [], notes: {} }));
+    let refuse = () => {};
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) =>
+      (input as Request).method === "POST"
+        ? new Promise<Response>((resolve) => {
+            refuse = () => resolve(new Response('{"detail":"probe refusal"}', { status: 409 }));
+          })
+        : Promise.resolve(new Response('{"rows":[]}', { status: 200 })),
+    );
+    renderView();
+
+    fireEvent.click(screen.getAllByText("Send to session")[0] as HTMLElement);
+    fireEvent.click(primary());
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getAllByText("Done, nothing more to do")[0] as HTMLElement);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(primary()).toHaveTextContent("Sending…");
+    await act(async () => refuse());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    expect(primary()).toHaveTextContent("Done, send it");
+    expect(primary()).toBeEnabled();
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("probe refusal");
+  });
 });

@@ -17,8 +17,9 @@ import { readStored } from "@/lib/stored";
 import "@/styles/curation.css";
 
 const RISKY = new Set(["delete", "merge", "move"]);
-// Send, Revert and Done share one key, so a reopened confirm stays disabled while any of them is on its way
+// Send, Revert and Done share this key prefix, so a reopened confirm stays disabled while any of them is on its way
 const SENDING = ["curation-send"];
+type SendKind = "decisions" | "revert" | "done";
 type Draft = { sel: number[]; disc: number[]; notes: Record<string, string> };
 
 const isApplied = (row: CurationRow) => Boolean((row.applied ?? "").replace(/[\s—]/g, ""));
@@ -134,9 +135,9 @@ export function CurationReportView({
       return { ...d, notes };
     });
 
-  const decisions = useMutation({ ...sendDecisionsMutation(), mutationKey: SENDING });
-  const revert = useMutation({ ...sendRevertMutation(), mutationKey: SENDING });
-  const done = useMutation({ ...sendDoneMutation(), mutationKey: SENDING });
+  const decisions = useMutation({ ...sendDecisionsMutation(), mutationKey: [...SENDING, "decisions"] });
+  const revert = useMutation({ ...sendRevertMutation(), mutationKey: [...SENDING, "revert"] });
+  const done = useMutation({ ...sendDoneMutation(), mutationKey: [...SENDING, "done"] });
   const refresh = () => {
     void queryClient.invalidateQueries();
   };
@@ -200,6 +201,7 @@ export function CurationReportView({
       );
     setModal(
       <ConfirmModal
+        kind="decisions"
         kicker={kicker}
         title={apply.length ? t("curation.modal.sendTitle", { count: apply.length }) : t("curation.bar.saveDiscards")}
         confirm={t("curation.modal.sendIt")}
@@ -227,6 +229,7 @@ export function CurationReportView({
     const call = `/ownpast:memory-curation revert-applied-rows report=${reportId} rows=${row.n} confirmed=report-page`;
     setModal(
       <ConfirmModal
+        kind="revert"
         kicker={kicker}
         title={t("curation.modal.revertTitle", { n: row.n })}
         confirm={t("curation.modal.sendIt")}
@@ -270,6 +273,7 @@ export function CurationReportView({
     const unsent = rows.filter((row) => selected.has(row.n)).length;
     setModal(
       <ConfirmModal
+        kind="done"
         kicker={kicker}
         title={t("curation.modal.doneTitle")}
         confirm={t("curation.modal.doneSend")}
@@ -591,6 +595,7 @@ function Modal({
 }
 
 function ConfirmModal({
+  kind,
   kicker,
   title,
   confirm,
@@ -598,6 +603,7 @@ function ConfirmModal({
   onConfirm,
   children,
 }: {
+  kind: SendKind;
   kicker: string;
   title: string;
   confirm: string;
@@ -609,9 +615,12 @@ function ConfirmModal({
   const [ownErrors, setErrors] = useState<string[]>([]);
   const [clicked, setClicked] = useState(false);
   const sending = useIsMutating({ mutationKey: SENDING }) > 0;
-  const sends = useMutationState({ filters: { mutationKey: SENDING }, select: (mutation) => mutation.state });
-  // a dialog opened while a send is on its way shows that send's refusal as its own
-  const [watched] = useState(() => (sending ? sends[sends.length - 1]?.submittedAt : undefined));
+  const sends = useMutationState({
+    filters: { mutationKey: [...SENDING, kind] },
+    select: (mutation) => mutation.state,
+  });
+  // a dialog opened while a send of its own kind is on its way shows that send's refusal as its own
+  const [watched] = useState(() => sends.find((send) => send.status === "pending")?.submittedAt);
   const refused = sends.find(
     (send) => watched !== undefined && send.submittedAt === watched && send.status === "error",
   );
