@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Installs a built wheel the way a user does, with uv alone, and runs a user's first steps against it in a scratch
 # home: start, the UI with no node, health, a restart, connect, the plugin's CLI script, the SessionStart hook starting
-# the server, and an upgrade onto another Python version. Nothing outside the scratch folder is read or written, apart
-# from uv's cache and its Python installs.
+# the server and printing the memory map, and an upgrade onto another Python version. Nothing outside the scratch
+# folder is read or written, apart from uv's cache and its Python installs.
 #
 #   scripts/install-test server/dist/ownpast-<version>-py3-none-any.whl [port]
 set -euo pipefail
@@ -45,7 +45,8 @@ post_as_admin() {
 }
 started() { get /api/v1/health | run "$PY" -c 'import json, sys; print(json.load(sys.stdin)["started"])'; }
 
-# the plugin's first SessionStart hook, as hooks.json names it
+# the plugin's SessionStart hook for the memory map, as hooks.json names it; a fresh identity has no personal core, so
+# the map is the SessionStart output it always gets
 start_by_hook() {
   stop_server || fail "the server did not stop"
   local event output
@@ -54,11 +55,14 @@ start_by_hook() {
     run env OWNPAST_TOKEN="$TOKEN" "$PY" -c '
 import json, subprocess, sys
 plugin = sys.argv[1]
-hook = json.load(open(plugin + "/hooks/hooks.json"))["hooks"]["SessionStart"][0]["hooks"][0]
+groups = json.load(open(plugin + "/hooks/hooks.json"))["hooks"]["SessionStart"]
+hook = next(h for group in groups for h in group["hooks"] if h["args"][-2:] == ["map", "1/1"])
 args = [arg.replace("${CLAUDE_PLUGIN_ROOT}", plugin) for arg in hook["args"]]
 sys.exit(subprocess.run([hook["command"], *args]).returncode)' "$PLUGIN")" || fail "the SessionStart hook failed"
   [ "$(status /api/v1/health)" = 200 ] || fail "the SessionStart hook did not start the server"
-  [ -n "$output" ] || fail "the SessionStart hook printed nothing"
+  echo "$output" | grep -q '^## Memory map$' || fail "the SessionStart hook printed no memory map: $output"
+  echo "$output" | grep -q '^\[memory\] The memory index is not in this context: before your first reply' ||
+    fail "the SessionStart hook did not name the Skill tool call that gives the index: $output"
 }
 
 stop_server() {
@@ -139,7 +143,8 @@ ok "the plugin's CLI script runs the installed ownpast"
 
 start_by_hook
 [ -z "$(find "$PLUGIN" -name __pycache__)" ] || fail "a hook wrote bytecode into the plugin folder"
-ok "the SessionStart hook started the server and printed the index, writing nothing into the plugin folder"
+ok "the SessionStart hook started the server and printed the memory map with the index's Skill tool call, writing" \
+  "nothing into the plugin folder"
 
 FROM="$(ls "$SCRATCH/tools/ownpast/lib")"
 TO=3.11

@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
 """SessionStart hook: memory-where --context on this identity's memory, one part of one level per hook command.
 
-    session-start --context index N/M                 part N of the index memory-recall gives, logged under this
-                                                      session, so a recall with its digest as known= answers in one
-                                                      line; the last hook names the next part when there are more
     session-start --context map 1/1                   the memory map, printed as is, after a note on any CLAUDE.md that
-                                                      still names a skill under the plugin's old name
+                                                      still names a skill under the plugin's old name, and then the
+                                                      Skill tool call that gives the index
     session-start --context personal N/M              part N of M of the personal core, as additionalContext
     session-start --context compact 1/1               PreCompact of the main agent: logs the compaction before the
                                                       SessionStart that follows it, and prints nothing; a compaction
                                                       precomputed beside the turn and then dropped is logged too
 
 ownpast builds each part and logs the core files it puts in (purpose=load), so memory-frame names them as already in the
-context. The repo key comes from the event's cwd here, as memory-where resolves it. When ownpast does not answer, the
-hook starts it through the plugin's CLI once and asks again; without a token it prints nothing.
+context. The index is not put in: a hook's output is capped, so a long index needed one hook per part, and the recall
+skill gives all of it. When ownpast does not answer, the hook starts it through the plugin's CLI once and asks again;
+without a token it prints nothing.
 """
 
 from __future__ import annotations
@@ -24,10 +23,14 @@ import sys
 
 import ownpast_hook
 
-LEVELS = ("map", "personal", "index", "compact")
+LEVELS = ("map", "personal", "compact")
 # the plugin's name before 0.6; a CLAUDE.md written then names its skills this way
 OLD_SKILL_PREFIX = "whaat:"
 CLAUDE_MD_NAMES = ("CLAUDE.md", "CLAUDE.local.md", os.path.join(".claude", "CLAUDE.md"))
+INDEX_CALL = (
+    "[memory] The memory index is not in this context: before your first reply, call the Skill tool with skill"
+    ' `ownpast:memory-recall` and args `index task="<what the message asks for>"` and read every part it gives.\n'
+)
 
 
 def main():
@@ -42,9 +45,6 @@ def main():
     if not isinstance(event, dict):
         event = {}
     cwd = event.get("cwd") or os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
-    if args[1] == "index":
-        print_index_part(event, cwd, part, parts)
-        return
     if args[1] == "map":
         print_old_skill_names(cwd)
     payload = {
@@ -69,7 +69,7 @@ def main():
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}},
                          ensure_ascii=False))
     else:
-        print(text)
+        print(text + (INDEX_CALL if args[1] == "map" else ""))
 
 
 def claude_md_files(cwd):
@@ -101,32 +101,6 @@ def print_old_skill_names(cwd):
             "`ownpast:<name>`: the memory-recall rule's skill is `ownpast:memory-recall`. `ownpast connect` rewrites "
             "the rule; every other line stays the user's to change.\n"
         )
-
-
-def print_index_part(event, cwd, part, hooks):
-    """Logged as the main agent's own parts, so its first recall with known= gets one line."""
-    body = {"session": event.get("session_id") or "", "task": "session start: the index of this repo", "cwd": cwd,
-            "key": ownpast_hook.repo_key(cwd), "part": part}
-    found = ownpast_hook.call("/api/v1/memory/recall/index", body, refused={})
-    if found is None and ownpast_hook.lookup("TOKEN") and ownpast_hook.ensure_server():
-        found = ownpast_hook.call("/api/v1/memory/recall/index", body, refused={})
-    if not found or not found.get("text"):
-        return
-    total = found["parts"]
-    if part == total:
-        footer = f"That was the last part ({total} of {total}).\n"
-    elif part == hooks:
-        footer = (
-            f"[memory] the index continues in part {part + 1} of {total}: call the Skill tool with skill"
-            f' `ownpast:memory-recall` and args `index task="<what you are doing>" part={part + 1}`\n'
-        )
-    else:
-        footer = ""
-    print((found["text"] + footer).rstrip("\n"))
-    ownpast_hook.call(
-        "/api/v1/memory/recall/seen",
-        {"session": body["session"], "agent": "", "digest": found["digest"], "part": part, "parts": total},
-    )
 
 
 if __name__ == "__main__":

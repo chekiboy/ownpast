@@ -1,5 +1,6 @@
 import importlib.machinery
 import importlib.util
+import io
 import json
 import os
 import subprocess
@@ -7,10 +8,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from fastapi.testclient import TestClient
-
-from ownpast.config import Settings
-from tests.conftest import TOKEN, write
 
 PLUGIN = Path(__file__).resolve().parents[2] / "connectors" / "claude_code"
 
@@ -72,43 +69,35 @@ def test_a_subagent_core_too_long_for_the_hooks_ends_with_the_skill_tool_call(
     )
 
 
-def test_an_index_longer_than_the_hooks_ends_the_last_hook_with_the_skill_tool_call_for_the_next_part(
-    client: TestClient,
-    settings: Settings,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    from ownpast.memory import recall
+def test_session_start_puts_in_the_core_and_the_map_but_no_index_part() -> None:
+    hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
 
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(write(tmp_path / "gitconfig", "[user]\n\tname = T\n\temail = t@x\n")))
-    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    token = client.post("/api/v1/identities", json={"id": "trial"}, headers={"Authorization": f"Bearer {TOKEN}"})
-    auth = {"Authorization": f"Bearer {token.json()['token']}"}
-    memory = settings.state_dir / "identities" / "trial" / "memory"
-    write(memory / "MEMORY.md", "".join(f"- feedback_g{n}.md — When g{n} happens\n" for n in range(40)))
-    monkeypatch.setattr(recall, "PART_BUDGET", 80)
+    levels = [hook["args"][8:10] for group in hooks["SessionStart"] for hook in group["hooks"]]
+
+    assert levels == [["map", "1/1"], ["personal", "1/3"], ["personal", "2/3"], ["personal", "3/3"]]
+
+
+def test_the_map_at_session_start_ends_with_the_skill_tool_call_that_gives_the_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
     monkeypatch.syspath_prepend(str(PLUGIN / "hooks"))
     loader = importlib.machinery.SourceFileLoader("session_start", str(SESSION_START))
     module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
     loader.exec_module(module)
-    monkeypatch.setattr(
-        module.ownpast_hook, "call", lambda path, body, refused=None: client.post(path, json=body, headers=auth).json()
-    )
+    memory_map = "## Memory map\n- `group/repo` (3)\n"
+    asked: list[str] = []
+    monkeypatch.setattr(module.ownpast_hook, "call", lambda path, body: asked.append(path) or {"text": memory_map})
+    monkeypatch.setattr(sys, "argv", ["session-start", "--context", "map", "1/1"])
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"cwd": str(tmp_path), "session_id": "s"})))
 
-    module.print_index_part({"session_id": "s"}, str(tmp_path), 3, 7)
-    middle = capsys.readouterr().out
-    module.print_index_part({"session_id": "s"}, str(tmp_path), 7, 7)
-    last = capsys.readouterr().out
+    module.main()
 
-    total = int(last.split("\n")[1].split(" part 7/")[1].split(" ")[0])
-    assert total > 8
-    assert middle.startswith("store ") and "index continues" not in middle and "run index again" not in middle
-    assert last.endswith(
-        f"[memory] the index continues in part 8 of {total}: call the Skill tool with skill"
-        ' `ownpast:memory-recall` and args `index task="<what you are doing>" part=8`\n'
+    assert asked == ["/api/v1/memory/recall/start"]
+    assert capsys.readouterr().out == memory_map + (
+        "[memory] The memory index is not in this context: before your first reply, call the Skill tool with skill"
+        ' `ownpast:memory-recall` and args `index task="<what the message asks for>"` and read every part it gives.\n\n'
     )
-    assert "run index again" not in last
 
 
 @pytest.mark.parametrize(
