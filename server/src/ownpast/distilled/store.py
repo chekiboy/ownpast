@@ -19,7 +19,7 @@ def load_graph(folder: Path) -> DistilledGraph | None:
 
 
 def load_analysis(folder: Path) -> DistilledAnalysis | None:
-    """The analysis sets of the identity's distillate and my reading of them, or None when it keeps no distillate."""
+    """The analysis sets of the identity's distillate and the reading of them, or None when it keeps no distillate."""
     graph = load_graph(folder)
     if graph is None:
         return None

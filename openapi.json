@@ -1325,7 +1325,7 @@
         "type": "object"
       },
       "DistilledAnalysis": {
-        "description": "The distillate's analysis sets for the memory page's Elemz\u00e9s: what the Eml\u00e9kgr\u00e1f showed under its graph.",
+        "description": "The distillate's analysis sets for the memory page's analysis view, with the span they cover.",
         "properties": {
           "batches": {
             "items": {
@@ -1342,7 +1342,7 @@
             "type": "array"
           },
           "first": {
-            "description": "The first transcript batch's start, as the Eml\u00e9kgr\u00e1f names its span.",
+            "description": "The distillate's first day: the graph's own `first`, else its earliest node date.",
             "title": "First",
             "type": "string"
           },
@@ -3979,7 +3979,7 @@
         "type": "object"
       },
       "Reading": {
-        "description": "My reading of the distillate (graph_template.html's last section), kept as data in graph/reading.json.",
+        "description": "A reading of the distillate's analysis, with its caveats, kept as data in graph/reading.json.",
         "properties": {
           "caveats": {
             "items": {
