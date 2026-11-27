@@ -82,7 +82,6 @@ function Reflection({ block }: { block: JournalBlock }) {
   );
 }
 
-/** The narrative and the structured reflection in boxes of their own. */
 export function JournalBlocks({
   blocks,
   idPrefix = "block",

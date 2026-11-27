@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { MigratedGroup, MigrationGroup, MigrationPlanView, MigrationSent } from "@/client";
 import {
   migrationPlanDecideMutation,
@@ -8,6 +8,7 @@ import {
   migrationPlanListOptions,
   migrationStartMutation,
 } from "@/client/@tanstack/react-query.gen";
+import { LAYERS } from "@/components/memory/memory-parts";
 import { ModuleBar, ModuleBarSection } from "@/components/shell/module-bar";
 import { PasteLine } from "@/components/start-line";
 import { useTranslation } from "@/i18n";
@@ -24,7 +25,6 @@ export const Route = createFileRoute("/settings_/identities/$identity/migrate")(
   component: Migrate,
 });
 
-const LAYERS = ["core", "personal", "global", "project", "repo"] as const;
 type Layer = (typeof LAYERS)[number];
 
 /** The layer a path below the memory root sits in, as the server's layer_of has it. */
@@ -43,7 +43,8 @@ const sourceNumber = (group: MigrationGroup) => group.id.split(":")[0] ?? "";
 /** A path as the user writes it: the home folder as ~. */
 const short = (path: string) => path.replace(/^\/(Users|home)\/[^/]+/, "~");
 
-/** How often the page asks for the identity's plans, so the one the migration session saves shows up by itself. */
+/** How often the page asks for the identity's plans, and for a sent plan until it is imported, so what the migration
+    session saves shows up by itself. */
 const PLAN_POLL_MS = 3000;
 
 /* The identity's page for bringing existing memory in: who the memory goes to is the subject of the page, the
@@ -184,7 +185,8 @@ function PlanPage({ identity, planId, persona }: { identity: string; planId: str
   const [sent, setSent] = useState<MigrationSent | null>(null);
   const query = useQuery({
     ...migrationPlanGetOptions({ path: { plan_id: planId }, query: { identity } }),
-    refetchInterval: (q) => ((q.state.data?.plan.sent_at || sent) && !q.state.data?.plan.imported_at ? 3000 : false),
+    refetchInterval: (q) =>
+      (q.state.data?.plan.sent_at || sent) && !q.state.data?.plan.imported_at ? PLAN_POLL_MS : false,
   });
   const view = query.data;
   const groups = asImported(view?.listing.groups ?? [], view?.plan.result?.groups);
@@ -219,19 +221,18 @@ function PlanPage({ identity, planId, persona }: { identity: string; planId: str
       return next;
     });
   const picked = groups.filter(isOn);
-  const totals = useMemo(() => {
-    const by = Object.fromEntries(LAYERS.map((layer) => [layer, 0])) as Record<Layer, number>;
-    let files = 0;
-    let conflicts = 0;
-    for (const group of picked) {
-      conflicts += group.conflicts.length;
-      for (const file of group.new) {
-        files += 1;
-        by[layerOf(file)] += 1;
-      }
+  const totals = {
+    by: Object.fromEntries(LAYERS.map((layer) => [layer, 0])) as Record<Layer, number>,
+    files: 0,
+    conflicts: 0,
+  };
+  for (const group of picked) {
+    totals.conflicts += group.conflicts.length;
+    for (const file of group.new) {
+      totals.files += 1;
+      totals.by[layerOf(file)] += 1;
     }
-    return { by, files, conflicts };
-  }, [picked]);
+  }
   const shown = groups.find((group) => group.id === selected) ?? groups[0];
   const sources = [...new Set(groups.map(sourceNumber))];
   const send = () =>

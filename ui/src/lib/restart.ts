@@ -2,6 +2,8 @@ import { useState } from "react";
 import { getHealth, restartServer, stopServer } from "@/client";
 
 export type StopState = "idle" | "stopping" | "stopped" | "failed";
+const STOP_WAIT_MS = 15000;
+const STEP_MS = 500;
 
 /** Stop the server and say so once it no longer answers. It starts again only from outside: the app or `ownpast serve`. */
 export function useStop(): { state: StopState; stop: () => Promise<void> } {
@@ -13,9 +15,9 @@ export function useStop(): { state: StopState; stop: () => Promise<void> } {
       setState("failed");
       return;
     }
-    const deadline = Date.now() + 15000;
+    const deadline = Date.now() + STOP_WAIT_MS;
     while (Date.now() < deadline) {
-      await new Promise((resolve) => setTimeout(resolve, 500));
+      await new Promise((resolve) => setTimeout(resolve, STEP_MS));
       try {
         await getHealth({ throwOnError: true });
       } catch {
@@ -30,7 +32,6 @@ export function useStop(): { state: StopState; stop: () => Promise<void> } {
 
 export type RestartState = "idle" | "restarting" | "failed";
 const WAIT_MS = 30000;
-const STEP_MS = 500;
 
 /** Restart the server and reload once a new process answers (its `started` changes). The server builds the checkout's
     UI first and refuses when the build fails, with the end of its output. */

@@ -33,7 +33,7 @@ function SessionsPage() {
     { label: t("shell.reports"), to: "/reports" },
     { label: t("reports.sessions") },
   ]);
-  const { data } = useQuery(listReportsOptions());
+  const { data, isPending } = useQuery(listReportsOptions());
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
@@ -107,7 +107,8 @@ function SessionsPage() {
           onChange={(event) => set(() => setQuery(event.target.value))}
         />
       </div>
-      {part.length === 0 && <p className="mem-none">{t("decisions.noSessions")}</p>}
+      {isPending && <p className="mem-none">{t("reports.loading")}</p>}
+      {!isPending && part.length === 0 && <p className="mem-none">{t("decisions.noSessions")}</p>}
       {part.map((session, index) => (
         <Fragment key={session.id}>
           {(index === 0 || part[index - 1]?.day !== session.day) && (

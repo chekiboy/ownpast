@@ -464,25 +464,6 @@
   box-shadow: 0 0 24px rgb(242 194 48 / 0.18);
   border-color: var(--orange);
 }
-.pp {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
-}
-.pp h2,
-.pp h3 {
-  margin: 0;
-  padding: 12px 16px 8px;
-  font: 700 11px var(--font-mono);
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-.pp h3 {
-  padding-top: 14px;
-  font-size: 10px;
-}
 
 /* settings: one place for what the app remembers */
 .st-pane {

@@ -2,7 +2,7 @@ import type { MemoryCard, MemoryGraph } from "@/client";
 import { nameOf } from "@/components/memory/memory-parts";
 import { useTranslation } from "@/i18n";
 
-export type DistilledNode = {
+type DistilledNode = {
   label: string;
   type: string;
   detail: string;

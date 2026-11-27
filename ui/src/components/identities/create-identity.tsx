@@ -63,7 +63,6 @@ export function CreateIdentity({ onCreated }: { onCreated?: (identity: CreatedId
   );
 }
 
-/** A token shown once: created with its identity, or regenerated, with a copy button. */
 export function TokenOnce({ issued, regenerated = false }: { issued: CreatedIdentity; regenerated?: boolean }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);

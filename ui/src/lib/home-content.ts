@@ -12,7 +12,7 @@ export const TODAY = [
   ["plugs", "var(--stripe-yellow)"],
 ] as const;
 
-export type StageStatus = "done" | "now" | "next" | "later";
+type StageStatus = "done" | "now" | "next" | "later";
 
 export const ROADMAP: readonly (readonly [
   "foundation" | "structured" | "oneScreen" | "decide" | "colleagues" | "memory",

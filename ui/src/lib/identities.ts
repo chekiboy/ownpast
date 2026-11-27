@@ -15,7 +15,6 @@ export function useMemoryCounts(): Record<string, number> {
   );
 }
 
-/** The identities the server knows; undefined while they load. */
 export function useIdentitySummaries(): IdentitySummary[] | undefined {
   return useQuery(listIdentitiesOptions()).data;
 }

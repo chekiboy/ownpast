@@ -4,7 +4,7 @@ import type { IdentitySummary, Preferences } from "@/client";
 import { useIdentitySummaries } from "@/lib/identities";
 import { usePreferences } from "@/lib/preferences";
 
-export type PersonaStatus = "loading" | "empty" | "ready";
+type PersonaStatus = "loading" | "empty" | "ready";
 
 type PersonaState = { chosen: string | null; choose: (identity: string) => void };
 
@@ -25,7 +25,7 @@ export function PersonaProvider({ children }: { children: ReactNode }) {
 
 /** The identity the app opens with: the fixed one of the settings, or the
     one chosen last; the server's default when that is gone or not set; else the first. */
-export function startIdentity(preferences: Preferences, identities: IdentitySummary[]): string | null {
+function startIdentity(preferences: Preferences, identities: IdentitySummary[]): string | null {
   const ids = identities.map((who) => who.id);
   const { open_with = "last", last = null } = preferences.identity ?? {};
   const wanted = open_with === "last" ? last : open_with;

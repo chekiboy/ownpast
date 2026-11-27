@@ -42,6 +42,16 @@ describe("Sessions page", () => {
     expect(screen.getByText("1–1 / 1")).toBeInTheDocument();
   });
 
+  it("says it is loading, not that no session matches, until the list comes", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise<Response>(() => {}));
+    const Page = Route.options.component as () => React.ReactNode;
+    renderIn(() => <Page />);
+
+    expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByText("No session matches.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Loading reports…")).toBeInTheDocument();
+  });
+
   it("lists the open report's session in the module bar", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(listing([...sessions, waiting]));
     renderIn(() => <ReportsModuleBar session="00000003" />);

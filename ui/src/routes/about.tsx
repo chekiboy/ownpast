@@ -21,7 +21,6 @@ const SECTIONS = [
   ["ab-road", "road"],
 ] as const;
 
-/* What Ownpast is. */
 function About() {
   const { t } = useTranslation();
   usePageHeading(sectionTitle("About"), [{ label: t("about.title") }]);

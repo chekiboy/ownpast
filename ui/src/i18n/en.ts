@@ -128,7 +128,7 @@ export const en = {
       trust: "Trust",
       types: "Types",
       distillate: "Distillate",
-      distillateTitle: "The 2026-10-16 distillate: self-image, relationship, lexicon and gotchas, from the transcripts",
+      distillateTitle: "The identity's distillate: self-image, relationship, lexicon and gotchas, from the transcripts",
       distillatePrefix: "Distillate · ",
       brain: "Brain",
       brainMeta: "{{memories}} memories · {{edges}} connections",
@@ -182,9 +182,9 @@ export const en = {
     changed: "Superseded views",
     hubs: "Hub sessions",
     hubsSub:
-      "The conversations of the 9 transcript batches (09-02 → 10-15) that gave an item to all four files: they tie the most threads together (number: references in the four files). As of 2026-{{to}}: the four files have not changed since 10-16, so there is no new hub session.",
+      "The conversations that gave an item to all four distillate files: they tie the most threads together (number: references in the four files). As of {{to}}.",
     footer:
-      "source: distilled/self, relationship, lexicon, gotchas + notes/batch-01..09 + journal 10-16..{{to}} + shared store",
+      "source: the distillate's four files (self, relationship, lexicon, gotchas), its transcript notes, the journal up to {{to}} and the shared store",
   },
   home: {
     title: "Home",
@@ -371,7 +371,6 @@ export const en = {
       Evidence: "Evidence",
       undo: "Undo",
       revert: "Revert applied row {{n}}",
-      revertSent: "Revert sent",
       note: "Note",
       notePlaceholder: "Optional: what the session should know or do differently for this row",
       noNoteSent: "No note was sent with this row",
@@ -576,7 +575,6 @@ export const en = {
     section: "Migration",
     title: "Bring memory in",
     kicker: "Identity · bring memory in",
-    action: "bring memory in",
     stamp: "into {{name}}",
     meta: "{{folder}} · instance {{instance}} · imported by the session that holds {{name}}'s token",
     mismatch:
@@ -624,8 +622,6 @@ export const en = {
     start: "Start the migration",
     lineNote: "Paste this line into a terminal of your own: the session makes the plan and then waits for this page.",
     lineWaiting: "A migration session of this identity already waits for this page; this line starts another one.",
-    plans: "Plans",
-    open: "open",
     failed: "It did not go through: {{detail}}",
   },
   languages: {

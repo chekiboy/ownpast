@@ -11,7 +11,7 @@ type Format = Body["format"];
 type BodyOf<F extends Format> = Extract<Body, { format: F }>;
 type Pin = [string, string | null | undefined];
 
-export type ReportView<F extends Format> = {
+type ReportView<F extends Format> = {
   pins?: (body: BodyOf<F>) => Pin[];
   render: (body: BodyOf<F>, report: ReportDetail) => ReactNode;
 };
