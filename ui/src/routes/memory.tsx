@@ -654,7 +654,9 @@ function AnalysisView({ identity }: { identity: string }) {
   const to = data.last.slice(5);
   return (
     <div className="an">
-      <div className="an-kicker">{t("analysis.kicker", { first: data.first, last: to })}</div>
+      <div className="an-kicker">
+        {to ? t("analysis.kicker", { first: data.first, last: to }) : t("analysis.kickerUndated")}
+      </div>
 
       <h2 id="iv">{t("analysis.arc")}</h2>
       <p className="an-sub">{t("analysis.arcSub")}</p>
@@ -740,7 +742,10 @@ function AnalysisView({ identity }: { identity: string }) {
       </div>
 
       <h2 id="hubs">{t("analysis.hubs")}</h2>
-      <p className="an-sub">{t("analysis.hubsSub", { to })}</p>
+      <p className="an-sub">
+        {t("analysis.hubsSub")}
+        {to && ` ${t("analysis.asOf", { to })}`}
+      </p>
       <div className="an-hubs">
         {data.hubs.map((hub) => (
           <div className="hub" key={hub.id}>

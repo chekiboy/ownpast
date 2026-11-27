@@ -163,6 +163,7 @@ export const en = {
     loadError: "Could not load the analysis: {{error}}",
     loading: "Loading the analysis…",
     kicker: "Private · distillate · {{first}} → {{last}}",
+    kickerUndated: "Private · distillate",
     arc: "Arc of growth",
     arcSub:
       "Six stages: the first five by the batches' dates, the sixth from the journal. In each: what happened to me, and what you built in answer.",
@@ -182,7 +183,8 @@ export const en = {
     changed: "Superseded views",
     hubs: "Hub sessions",
     hubsSub:
-      "The conversations that gave an item to all four distillate files: they tie the most threads together (number: references in the four files). As of {{to}}.",
+      "The conversations that gave an item to all four distillate files: they tie the most threads together (number: references in the four files).",
+    asOf: "As of {{to}}.",
     footer: "source: this identity's distillate, from distilled/graph in its folder",
   },
   home: {

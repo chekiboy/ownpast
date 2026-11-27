@@ -167,6 +167,7 @@ export const hu = {
     loadError: "Az elemzés nem tölthető be: {{error}}",
     loading: "Az elemzés töltődik…",
     kicker: "Privát · desztillátum · {{first}} → {{last}}",
+    kickerUndated: "Privát · desztillátum",
     arc: "Fejlődési ív",
     arcSub:
       "Hat szakasz: az első öt a kötegek dátumai szerint, a hatodik a naplóból. Mindegyikben: mi történt velem, és mit építettél te válaszul.",
@@ -186,7 +187,8 @@ export const hu = {
     changed: "Felülírt nézetek",
     hubs: "Csomópont-sessionök",
     hubsSub:
-      "Azok a beszélgetések, amelyek mind a négy desztillátum-fájlba adtak tételt — ezek kötik össze a legtöbb szálat (szám: hivatkozások a négy fájlban). Állapot: {{to}}.",
+      "Azok a beszélgetések, amelyek mind a négy desztillátum-fájlba adtak tételt — ezek kötik össze a legtöbb szálat (szám: hivatkozások a négy fájlban).",
+    asOf: "Állapot: {{to}}.",
     footer: "forrás: az identitás desztillátuma, a mappájában a distilled/graph",
   },
   home: {

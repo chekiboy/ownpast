@@ -60,43 +60,55 @@ describe("Memory page drawings", () => {
   });
 
   it("leaves out the user's line of a phase that has none", async () => {
-    const analysis = {
-      first: "2026-01-01",
-      last: "2026-02-01",
-      batches: [],
-      changed: [],
-      heat: [],
-      hubs: [],
-      ladder: [],
-      reading: null,
-      phases: [
-        { span: "01-01", title: "Start", me: "I began.", user: null },
-        { span: "02-01", title: "Later", me: "I went on.", user: "They asked." },
-      ],
-    };
-    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
-      const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
-      const body = { "/api/v1/memory/browse": browse, "/api/v1/memory/analysis": analysis }[url.pathname];
-      return Promise.resolve(
-        body
-          ? new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } })
-          : new Response("{}", { status: 404 }),
-      );
-    });
-    client.setConfig({ baseUrl: "http://localhost" });
-    const root = createRootRoute();
-    const routeTree = root.addChildren([
-      MemoryRoute.update({ id: "/memory", path: "/memory", getParentRoute: () => root } as never),
-    ]);
-    const history = createMemoryHistory({ initialEntries: ["/memory?view=analysis&identity=demo"] });
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <RouterProvider router={createRouter({ routeTree, history })} />
-      </QueryClientProvider>,
-    );
+    renderAnalysis({ first: "2026-01-01", last: "2026-02-01" });
 
     expect(await screen.findByText("They asked.")).toBeInTheDocument();
     const phases = [...document.querySelectorAll(".an-phase")];
     expect(phases.map((phase) => phase.querySelectorAll(".who.user").length)).toEqual([0, 1]);
   });
+
+  it("names no date in the analysis texts of a distillate without dates", async () => {
+    renderAnalysis({ first: "", last: "" });
+
+    expect(await screen.findByText("They asked.")).toBeInTheDocument();
+    expect(document.querySelector(".an-kicker")).toHaveTextContent(/^Private · distillate$/);
+    const texts = [...document.querySelectorAll(".an-sub, .an-foot")].map((node) => node.textContent ?? "");
+    expect(texts.filter((text) => /As of|up to|→/.test(text))).toEqual([]);
+  });
 });
+
+function renderAnalysis(dates: { first: string; last: string }) {
+  const analysis = {
+    ...dates,
+    batches: [],
+    changed: [],
+    heat: [],
+    hubs: [],
+    ladder: [],
+    reading: null,
+    phases: [
+      { span: "01-01", title: "Start", me: "I began.", user: null },
+      { span: "02-01", title: "Later", me: "I went on.", user: "They asked." },
+    ],
+  };
+  vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), "http://localhost");
+    const body = { "/api/v1/memory/browse": browse, "/api/v1/memory/analysis": analysis }[url.pathname];
+    return Promise.resolve(
+      body
+        ? new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } })
+        : new Response("{}", { status: 404 }),
+    );
+  });
+  client.setConfig({ baseUrl: "http://localhost" });
+  const root = createRootRoute();
+  const routeTree = root.addChildren([
+    MemoryRoute.update({ id: "/memory", path: "/memory", getParentRoute: () => root } as never),
+  ]);
+  const history = createMemoryHistory({ initialEntries: ["/memory?view=analysis&identity=demo"] });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={createRouter({ routeTree, history })} />
+    </QueryClientProvider>,
+  );
+}
