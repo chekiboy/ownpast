@@ -82,7 +82,7 @@ def memory_map(roots: Roots) -> str:
     return (
         "## Memory map\n"
         "Built by ownpast when a session or a subagent starts; there is no file to edit."
-        " Kinds: the global index (the store root, imported above) holds cross-project practice;"
+        " Kinds: the global index (the store root) holds cross-project practice;"
         " `<group>/` holds what is true for every repo of a group; `<group>/<repo>/` holds one codebase's facts;"
         " the personal dir (paths `personal:…`) holds the user and working together."
         " Types: feedback (how to work), project (a fact about a codebase or domain),"

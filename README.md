@@ -31,7 +31,7 @@ The agent decides what to remember and writes it; Ownpast saves it, puts the rig
 
 A conversation is temporary. An identity should not be.
 
-Ownpast separates the model that performs the reasoning from the persistent context that gives an agent continuity. An identity has its own memory, journal and reports, and can carry that history across sessions. This does not mean that every past detail is loaded all the time: a small core and the relevant memory indexes are made available at session start, while specific memories are recalled when the task calls for them.
+Ownpast separates the model that performs the reasoning from the persistent context that gives an agent continuity. An identity has its own memory, journal and reports, and can carry that history across sessions. This does not mean that every past detail is loaded all the time: a small core and a map of the memory are put in at session start, and the agent reads the relevant indexes and recalls specific memories when the task calls for them.
 
 The system is built around five connected concerns:
 

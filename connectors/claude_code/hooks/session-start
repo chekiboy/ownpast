@@ -10,9 +10,8 @@
                                                       precomputed beside the turn and then dropped is logged too
 
 ownpast builds each part and logs the core files it puts in (purpose=load), so memory-frame names them as already in the
-context. The index is not put in: a hook's output is capped, so a long index needed one hook per part, and the recall
-skill gives all of it. When ownpast does not answer, the hook starts it through the plugin's CLI once and asks again;
-without a token it prints nothing.
+context. The index is not put in: the recall skill gives all of it, past the cap on each hook's output. When ownpast
+does not answer, the hook starts it through the plugin's CLI once and asks again; without a token it prints nothing.
 """
 
 from __future__ import annotations
@@ -69,7 +68,7 @@ def main():
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}},
                          ensure_ascii=False))
     else:
-        print(text + (INDEX_CALL if args[1] == "map" else ""))
+        print(text + INDEX_CALL)
 
 
 def claude_md_files(cwd):
