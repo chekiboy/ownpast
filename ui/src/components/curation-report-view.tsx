@@ -209,7 +209,6 @@ export function CurationReportView({
         confirm={t("curation.modal.sendIt")}
         onClose={close}
         onConfirm={submit}
-        pending={decisions.isPending}
       >
         {risky > 0 && <p className="cur-warn">{t("curation.modal.risky", { count: risky })}</p>}
         {newDiscards.length > 0 && <p>{t("curation.modal.discarding", { count: newDiscards.length })}</p>}
@@ -236,7 +235,6 @@ export function CurationReportView({
         title={t("curation.modal.revertTitle", { n: row.n })}
         confirm={t("curation.modal.sendIt")}
         onClose={close}
-        pending={revert.isPending}
         onConfirm={(setError) =>
           revert.mutate(
             { body: { report_id: reportId, n: row.n } },
@@ -280,7 +278,6 @@ export function CurationReportView({
         title={t("curation.modal.doneTitle")}
         confirm={t("curation.modal.doneSend")}
         onClose={close}
-        pending={done.isPending}
         onConfirm={(setError) =>
           done.mutate(
             { body: { report_id: reportId } },
@@ -603,7 +600,6 @@ function ConfirmModal({
   confirm,
   onClose,
   onConfirm,
-  pending,
   children,
 }: {
   kicker: string;
@@ -611,11 +607,11 @@ function ConfirmModal({
   confirm: string;
   onClose: () => void;
   onConfirm: (setError: (error: string) => void) => void;
-  pending: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
   const [errors, setErrors] = useState<string[]>([]);
+  const [pending, setPending] = useState(false);
   return (
     <Modal title={title} kicker={kicker} onClose={onClose}>
       {children}
@@ -633,7 +629,13 @@ function ConfirmModal({
           type="button"
           className="primary"
           disabled={pending}
-          onClick={() => onConfirm((error) => setErrors((list) => [...list, error]))}
+          onClick={() => {
+            setPending(true);
+            onConfirm((error) => {
+              setPending(false);
+              setErrors((list) => [...list, error]);
+            });
+          }}
         >
           {pending ? t("curation.modal.sending") : errors.length ? t("curation.modal.retry") : confirm}
         </button>
