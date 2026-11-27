@@ -31,7 +31,7 @@ function levelOf(validity: CardValidity): string | null {
   return validity.history ? "history" : (validity.level ?? null);
 }
 
-/* The halflife by the memory's type: an estimate, shown only on the opened card. */
+/* The halflife by the memory's type: an estimate. */
 const HALFLIFE: Record<(typeof HALFLIFE_TYPES)[number], number> = {
   project: 30,
   reference: 90,

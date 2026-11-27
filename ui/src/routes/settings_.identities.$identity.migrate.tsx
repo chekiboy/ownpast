@@ -43,8 +43,7 @@ const sourceNumber = (group: MigrationGroup) => group.id.split(":")[0] ?? "";
 /** A path as the user writes it: the home folder as ~. */
 const short = (path: string) => path.replace(/^\/(Users|home)\/[^/]+/, "~");
 
-/** How often the page asks for the identity's plans, and for a sent plan until it is imported, so what the migration
-    session saves shows up by itself. */
+/** The page polls, so what the migration session saves shows up by itself. */
 const PLAN_POLL_MS = 3000;
 
 /* The identity's page for bringing existing memory in: who the memory goes to is the subject of the page, the

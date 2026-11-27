@@ -16,10 +16,6 @@ import { useTranslation } from "@/i18n";
 import { readStored } from "@/lib/stored";
 import "@/styles/curation.css";
 
-/* The curation report page: the memory map, the proposals as cards with their diagrams, the filter and selection
-   toolbar, Send / Revert / Done handed to the curation session that waits for this page (`ownpast wait curation`), or
-   shown to paste when none waits. */
-
 const RISKY = new Set(["delete", "merge", "move"]);
 // Send, Revert and Done share one key, so a reopened confirm stays disabled while any of them is on its way
 const SENDING = ["curation-send"];
