@@ -128,7 +128,7 @@ def subagent_core(roots: Roots) -> str:
     return "\n".join(parts)
 
 
-def personal_start(roots: Roots, source: str, part: int, parts: int, session: str, cli: str) -> str | None:
+def personal_start(roots: Roots, source: str, part: int, parts: int, session: str) -> str | None:
     """Part `part` of `parts` of the personal core, whole files packed under the cap. Each file put in is logged like
     a recall open (purpose=load)."""
     personal, session = roots.personal, session[:8]
@@ -157,8 +157,12 @@ def personal_start(roots: Roots, source: str, part: int, parts: int, session: st
     body = "\n".join(text for _, text in shown)
     if part == parts and len(chunks) > parts:
         rest = [name for chunk in chunks[parts:] for name, _ in chunk]
-        body += "\n[memory] core continues beyond the hooks; before your first reply, open:\n" + "\n".join(
-            f'  "{cli}" memory open file={PERSONAL}core/{name} because="session start: core" purpose=load'
+        body += (
+            "\n[memory] core continues beyond the hooks; before your first reply, open each core file it cut,"
+            " one Skill tool call per file:\n"
+        ) + "\n".join(
+            "  call the Skill tool with skill `ownpast:memory-recall` and args"
+            f' `open file={PERSONAL}core/{name} because="session start: core" purpose=load`'
             for name in rest
         )
     at = _now()
@@ -209,7 +213,6 @@ def session_start(
     session: str,
     source: str,
     key: list[str] | None,
-    cli: str,
     outline: bool = False,
 ) -> dict[str, object]:
     """What one SessionStart hook prints: plain text for an index level, additionalContext for the personal core."""
@@ -219,7 +222,7 @@ def session_start(
     if level == "personal" and outline:
         return {"text": personal_outline(roots), "additional_context": False}
     if level == "personal":
-        text = personal_start(roots, source, part, parts, session, cli)
+        text = personal_start(roots, source, part, parts, session)
         return {"text": text, "additional_context": True}
     if level == "global":
         return {"text": index_block("global", roots.store, part, parts) or None, "additional_context": False}

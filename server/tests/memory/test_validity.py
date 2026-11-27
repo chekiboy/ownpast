@@ -368,6 +368,24 @@ def test_level_names_each_memory_as_memory_validity_does(
     ]
 
 
+def test_level_scores_a_memory_saved_after_the_days_scores(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    post(client, trial, "validity/level", paths=["acme/shop/feedback_new.md"])
+    post(
+        client,
+        trial,
+        "memories",
+        path="acme/shop/feedback_later.md",
+        content=memory_file("feedback_later", source="measured"),
+        trigger="When later",
+    )
+
+    text = post(client, trial, "validity/level", paths=["acme/shop/feedback_later.md"]).json()["text"]
+
+    assert text == "acme/shop/feedback_later.md: certain 1.00 (0 days, source measured)"
+
+
 def test_a_returning_memory_carries_its_truthness_and_validity(
     client: TestClient, trial: dict[str, str], folder: Path
 ) -> None:

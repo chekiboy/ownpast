@@ -233,7 +233,6 @@ def recall_start(call: StartCall, service: MemoryServiceDep, identity: IdentityD
         call.session,
         call.source,
         call.key,
-        call.cli,
         call.outline,
     )
 
@@ -282,7 +281,8 @@ def validity_refresh(service: MemoryServiceDep, identity: IdentityDep) -> Text:
 
 @router.post("/validity/level", response_model=Text)
 def validity_level(call: LevelCall, service: MemoryServiceDep, identity: IdentityDep) -> Text:
-    """memory-validity level: score and level of these memories, rescoring a stale file first."""
+    """memory-validity level: score and level of these memories, rescoring first when the scores file is stale or
+    leaves one of them out."""
     return Text(text=validity.levels(service.roots(identity), call.paths))
 
 

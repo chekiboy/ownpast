@@ -230,7 +230,10 @@ class StartCall(Strict):
     session: str = ""
     source: str = ""
     key: list[str] | None = Field(default=None, min_length=2, max_length=2)
-    cli: str = Field(description="The plugin's ownpast CLI path, for the open commands of a core over the hooks.")
+    cli: str = Field(
+        default="",
+        description="Ignored; accepted so hooks that still send it keep working.",
+    )
     outline: bool = Field(
         default=False,
         description="Personal level only: one line per core file (its description and first sentence), nothing logged;"

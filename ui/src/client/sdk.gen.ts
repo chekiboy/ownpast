@@ -752,7 +752,8 @@ export const memoryRings = <ThrowOnError extends boolean = false>(options?: Opti
 /**
  * Validity Level
  *
- * memory-validity level: score and level of these memories, rescoring a stale file first.
+ * memory-validity level: score and level of these memories, rescoring first when the scores file is stale or
+ * leaves one of them out.
  */
 export const validityLevel = <ThrowOnError extends boolean = false>(options: Options<ValidityLevelData, ThrowOnError>): RequestResult<ValidityLevelResponses, ValidityLevelErrors, ThrowOnError> => (options.client ?? client).post<ValidityLevelResponses, ValidityLevelErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

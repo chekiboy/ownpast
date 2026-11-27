@@ -128,7 +128,8 @@ CORE_PARTS = 50
 
 
 def start_body(session: str, part: int, parts: int, **more: object) -> dict[str, object]:
-    """A personal-level session-start call, as the hook sends it; the CLI path is only for its open lines."""
+    """A personal-level session-start call, as the hook sends it; the empty `cli` is for a server before 0.6, which
+    still requires it."""
     return {"level": "personal", "part": part, "parts": parts, "session": session, "source": "mcp", "cli": "", **more}
 
 

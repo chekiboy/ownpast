@@ -121,9 +121,12 @@ def test_a_core_over_the_hooks_ends_with_the_open_commands(
 
     assert "# personal:core/a.md" in text
     assert text.endswith(
-        "[memory] core continues beyond the hooks; before your first reply, open:\n"
-        '  "/p/ownpast" memory open file=personal:core/b.md because="session start: core" purpose=load\n'
-        '  "/p/ownpast" memory open file=personal:core/c.md because="session start: core" purpose=load'
+        "[memory] core continues beyond the hooks; before your first reply, open each core file it cut,"
+        " one Skill tool call per file:\n"
+        "  call the Skill tool with skill `ownpast:memory-recall` and args"
+        ' `open file=personal:core/b.md because="session start: core" purpose=load`\n'
+        "  call the Skill tool with skill `ownpast:memory-recall` and args"
+        ' `open file=personal:core/c.md because="session start: core" purpose=load`'
     )
     assert [e["file"] for e in logged(folder)] == ["personal:core/a.md"]
 

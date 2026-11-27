@@ -12,7 +12,7 @@ from mcp.client import Client
 from mcp.server.mcpserver.exceptions import ToolError
 
 from ownpast.config import Settings
-from ownpast.mcp_server import IDENTITY_FIRST, INSTRUCTIONS, INSTRUCTIONS_BUDGET, build
+from ownpast.mcp_server import IDENTITY_FIRST, INSTRUCTIONS, INSTRUCTIONS_BUDGET, build, start_body
 from tests.conftest import TOKEN, write
 from tests.journal.samples import BLOCK
 from tests.journal.samples import REPORT as SESSION_REPORT
@@ -503,3 +503,7 @@ def test_an_empty_reason_over_mcp_is_refused_as_the_api_refuses_it(
 
     assert saved.content[0].text.startswith("Error executing tool memory_save: ")
     assert deleted.content[0].text.startswith("Error executing tool memory_delete: ")
+
+
+def test_the_start_body_still_carries_cli_for_a_server_before_0_6() -> None:
+    assert start_body("abcd1234", 1, 1).get("cli") == ""

@@ -5447,7 +5447,8 @@
         "description": "One SessionStart hook, or the PreCompact hook with level `compact`, which only logs the compaction: which level\nand part, the hook event's session and source, the repo key from its cwd.",
         "properties": {
           "cli": {
-            "description": "The plugin's ownpast CLI path, for the open commands of a core over the hooks.",
+            "default": "",
+            "description": "Ignored; accepted so hooks that still send it keep working.",
             "title": "Cli",
             "type": "string"
           },
@@ -5509,8 +5510,7 @@
         "required": [
           "level",
           "part",
-          "parts",
-          "cli"
+          "parts"
         ],
         "title": "StartCall",
         "type": "object"
@@ -8100,7 +8100,7 @@
     },
     "/api/v1/memory/validity/level": {
       "post": {
-        "description": "memory-validity level: score and level of these memories, rescoring a stale file first.",
+        "description": "memory-validity level: score and level of these memories, rescoring first when the scores file is stale or\nleaves one of them out.",
         "operationId": "validity_level",
         "requestBody": {
           "content": {

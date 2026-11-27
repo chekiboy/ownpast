@@ -360,10 +360,14 @@ def refresh_summary(roots: Roots) -> str:
 
 
 def levels(roots: Roots, paths: list[str]) -> str:
+    """The day's scores leave out a memory saved after they were made, so a path missing from them rescores once."""
     data = load(roots)
+    found = [entry_of(path, data) for path in paths]
+    if any(entry is None for _, entry in found):
+        data = refresh(roots)
+        found = [entry_of(path, data) for path in paths]
     lines = []
-    for path in paths:
-        rel, entry = entry_of(path, data)
+    for rel, entry in found:
         if entry is None:
             lines.append(f"{rel}: not a memory in the store")
         elif "history" in entry:

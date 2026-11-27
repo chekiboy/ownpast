@@ -3338,9 +3338,9 @@ export type StartCall = {
     /**
      * Cli
      *
-     * The plugin's ownpast CLI path, for the open commands of a core over the hooks.
+     * Ignored; accepted so hooks that still send it keep working.
      */
-    cli: string;
+    cli?: string;
     /**
      * Key
      */

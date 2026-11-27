@@ -1069,7 +1069,8 @@ export const memoryRingsOptions = (options?: Options<MemoryRingsData>) => queryO
 /**
  * Validity Level
  *
- * memory-validity level: score and level of these memories, rescoring a stale file first.
+ * memory-validity level: score and level of these memories, rescoring first when the scores file is stale or
+ * leaves one of them out.
  */
 export const validityLevelMutation = (options?: Partial<Options<ValidityLevelData>>): UseMutationOptions<ValidityLevelResponse, ValidityLevelError, Options<ValidityLevelData>> => {
     const mutationOptions: UseMutationOptions<ValidityLevelResponse, ValidityLevelError, Options<ValidityLevelData>> = {

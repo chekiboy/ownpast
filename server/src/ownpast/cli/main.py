@@ -649,7 +649,8 @@ def validity_refresh() -> None:
 
 @validity_app.command("level")
 def validity_level(paths: Annotated[list[str], typer.Argument(help="Memory paths, relative or absolute.")]) -> None:
-    """Score and level of these memories, rescoring a file from an earlier day first."""
+    """Score and level of these memories, rescoring first when the scores file is from an earlier day or leaves one
+    of them out."""
     _print_text(_memory_call("validity/level", {"paths": paths}))
 
 
