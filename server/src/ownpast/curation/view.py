@@ -149,7 +149,7 @@ def row_files(row: CurationRow, resolve: Callable[[str], File | None]) -> tuple[
         m = re.search(r"`([\w.-]+(?:/[\w.-]+)*)/?`", target)
         if m:
             dest = m.group(1).strip("/")
-        elif re.search(r"\bglobal\b|<store>", target, re.I):
+        elif re.search(r"\b(global|root)\b|<store>", target, re.I):
             dest = ""
     return files, into, dest
 

@@ -29,8 +29,6 @@ def problems(memory_dir: str, rows: list[CurationRow]) -> list[str]:
         if "merge" in acts and into is None:
             say("`merge` needs a target that is another existing memory")
         if "move" in acts:
-            if dest is None and re.search(r"\broot\b", row.target or "", re.I):
-                dest = ""
             if dest is None:
                 say("`move` needs a target dir (in backticks) or the root")
             elif any(f[0] == dest for f in files):
