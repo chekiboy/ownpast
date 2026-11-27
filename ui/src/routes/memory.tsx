@@ -68,11 +68,12 @@ function MemoryPage() {
     .flatMap((l) => l.memories.map((memory) => ({ ...memory, layer: l.layer, dir: l.dir })));
   const all = placed.map(({ layer: _l, dir: _d, ...memory }) => memory);
   const needle = (q ?? "").toLowerCase();
+  const chosenLevels = level?.split(",");
   const shown = placed.filter(
     (memory) =>
       (!layer || memory.layer === layer) &&
       (!dir || memory.dir === dir) &&
-      (!level || level.split(",").includes(cardLevel(memory))) &&
+      (!chosenLevels || chosenLevels.includes(cardLevel(memory))) &&
       (!needle ||
         [memory.path, memory.body, ...Object.values(memory.frontmatter)].some((value) =>
           String(value).toLowerCase().includes(needle),
@@ -138,6 +139,7 @@ function MemoryModuleBar({
   go: (next: Partial<MemorySearch>) => void;
 }) {
   const { view, layer, dir, level } = search;
+  const chosenLevels = level?.split(",") ?? [];
   const { t } = useTranslation();
   const labels = useMemoryLabels();
   const [open, setOpen] = useState<Set<string>>(new Set(layer ? [layer] : []));
@@ -226,8 +228,12 @@ function MemoryModuleBar({
                 type="button"
                 key={name}
                 title={labels.level(name)}
-                className={`sh-item${level?.split(",").includes(name) ? " on" : ""}`}
-                onClick={() => go({ ...list, level: level === name ? undefined : name })}
+                className={`sh-item${chosenLevels.includes(name) ? " on" : ""}`}
+                onClick={() => {
+                  const rest = chosenLevels.filter((chosen) => chosen !== name);
+                  const next = chosenLevels.includes(name) ? rest : [name];
+                  go({ ...list, level: next.length ? next.join(",") : undefined });
+                }}
               >
                 <i className="dot" style={{ background: LEVEL_COLOUR[name] }} />
                 {name}

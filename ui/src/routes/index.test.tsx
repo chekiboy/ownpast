@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IdentityMemory, MemoryCard } from "@/client";
 import { client } from "@/client/client.gen";
@@ -39,24 +39,28 @@ function server(input: RequestInfo | URL): Promise<Response> {
 
 afterEach(() => vi.restoreAllMocks());
 
+function renderAt(path: string) {
+  client.setConfig({ baseUrl: "http://localhost" });
+  const root = createRootRoute();
+  const routeTree = root.addChildren([
+    HomeRoute.update({ id: "/", path: "/", getParentRoute: () => root } as never),
+    MemoryRoute.update({ id: "/memory", path: "/memory", getParentRoute: () => root } as never),
+  ]);
+  const history = createMemoryHistory({ initialEntries: [path] });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ModuleBarProvider>
+        <ModuleBarSlot />
+        <RouterProvider router={createRouter({ routeTree, history })} />
+      </ModuleBarProvider>
+    </QueryClientProvider>,
+  );
+}
+
 describe("Home", () => {
   it("opens as many memories to check as its tile counts, with their levels marked in the module bar", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(server);
-    client.setConfig({ baseUrl: "http://localhost" });
-    const root = createRootRoute();
-    const routeTree = root.addChildren([
-      HomeRoute.update({ id: "/", path: "/", getParentRoute: () => root } as never),
-      MemoryRoute.update({ id: "/memory", path: "/memory", getParentRoute: () => root } as never),
-    ]);
-    const history = createMemoryHistory({ initialEntries: ["/?identity=demo"] });
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <ModuleBarProvider>
-          <ModuleBarSlot />
-          <RouterProvider router={createRouter({ routeTree, history })} />
-        </ModuleBarProvider>
-      </QueryClientProvider>,
-    );
+    renderAt("/?identity=demo");
 
     const tile = (await screen.findByText("memories to check")).closest("a") as HTMLAnchorElement;
     expect(tile.querySelector("b")).toHaveTextContent("2");
@@ -68,5 +72,26 @@ describe("Home", () => {
     expect(marked).toEqual(
       expect.arrayContaining([expect.stringMatching(/^uncertain/), expect.stringMatching(/^stale/)]),
     );
+  });
+
+  it("takes a marked level out of a combined level filter when it is clicked in the module bar", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(server);
+    renderAt("/memory?identity=demo&level=uncertain,stale");
+    expect(await screen.findByText("b_unsure")).toBeInTheDocument();
+
+    fireEvent.click(
+      [...document.querySelectorAll(".sh-item.on")].find((item) =>
+        item.textContent?.startsWith("uncertain"),
+      ) as Element,
+    );
+
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    expect(screen.queryByText("c_old")).toBeInTheDocument();
+    expect(screen.queryByText("b_unsure")).not.toBeInTheDocument();
+    const markedLevels = [...document.querySelectorAll(".sh-item.on")]
+      .map((item) => item.textContent ?? "")
+      .filter((text) => /^(certain|likely|uncertain|stale)/.test(text));
+    expect(markedLevels).toEqual([expect.stringMatching(/^stale/)]);
   });
 });
