@@ -69,6 +69,10 @@ def card_of(root: Path, path: Path) -> MemoryCard:
     )
 
 
+def name_of(card: MemoryCard) -> str:
+    return card.frontmatter.get("name") or Path(card.path).stem
+
+
 def names(line: str, name: str) -> bool:
     """The same match memory-recall uses to find a memory's index line."""
     return _index_match(line, name) is not None
@@ -157,7 +161,7 @@ class MemoryService:
         nodes: dict[str, GraphNode] = {}
         for card in cards:
             rel = Path(card.path)
-            name = card.frontmatter.get("name") or rel.stem
+            name = name_of(card)
             nodes[name] = GraphNode(
                 id=name,
                 path=card.path,
@@ -169,10 +173,10 @@ class MemoryService:
                 indexed=card.indexed,
                 validity=card.validity,
             )
-        by_stem = {Path(card.path).stem: card.frontmatter.get("name") or Path(card.path).stem for card in cards}
+        by_stem = {Path(card.path).stem: name_of(card) for card in cards}
         edges: list[GraphEdge] = []
         for card in cards:
-            source = card.frontmatter.get("name") or Path(card.path).stem
+            source = name_of(card)
             for target in dict.fromkeys(LINK.findall(card.body)):
                 edges.append(GraphEdge(source=source, target=target, kind="link"))
             if card.frontmatter.get("supersedes"):

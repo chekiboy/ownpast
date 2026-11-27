@@ -54,6 +54,7 @@ from ownpast.memory.service import (
     commit_or_warn,
     index_of,
     make_dirs,
+    name_of,
     set_index_line,
     write_file,
 )
@@ -232,7 +233,7 @@ def link_core(folder: Path, committer: GitCommitter, warnings: list[str]) -> lis
     root = folder / MEMORY_DIR
     core = root / PERSONAL_DIR / CORE_DIR
     files = sorted(core.glob("*.md"))
-    names = {path: card_of(root, path).frontmatter.get("name") or path.stem for path in files}
+    names = {path: name_of(card_of(root, path)) for path in files}
     changed = []
     for path in files:
         named = set(LINK.findall(card_of(root, path).body))
@@ -260,7 +261,7 @@ def unlinked(root: Path, brought: list[str]) -> list[str]:
     alone = []
     for rel in brought:
         card = card_of(root, root / rel)
-        named = {card.frontmatter.get("name") or "", Path(rel).stem} - {""}
+        named = {name_of(card), Path(rel).stem}
         if not LINK.search(card.body) and not named & targets:
             alone.append(rel)
     return alone

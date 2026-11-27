@@ -15,6 +15,7 @@ from pathlib import Path
 
 from ownpast.memory.labels import Language, label
 from ownpast.memory.schemas import MemoryCard, MemoryLayerView
+from ownpast.memory.service import name_of
 from ownpast.memory.validity import DECAY_DAYS
 
 TEMPLATE = Path(__file__).parent / "views" / "rings_template.html"
@@ -38,9 +39,7 @@ def render(identity: str, layers: list[MemoryLayerView], embed: bool = False, la
         f"{layer.dir if layer.layer in ('project', 'repo') else layer.layer}"
         for i, layer in enumerate(themed)
     }
-    id_of_path = {
-        card.path: card.frontmatter.get("name") or Path(card.path).stem for layer in layers for card in layer.memories
-    }
+    id_of_path = {card.path: name_of(card) for layer in layers for card in layer.memories}
     cards = []
     levels: Counter[str] = Counter()
     whens: Counter[str] = Counter()
@@ -86,7 +85,7 @@ def render(identity: str, layers: list[MemoryLayerView], embed: bool = False, la
             )
     core = [
         {
-            "name": card.frontmatter.get("name") or Path(card.path).stem,
+            "name": name_of(card),
             "text": card.frontmatter.get("description") or "",
         }
         for layer in layers
