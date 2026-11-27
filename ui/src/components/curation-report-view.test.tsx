@@ -54,6 +54,8 @@ function serverThatNeverAnswersAPost() {
     );
 }
 
+const primary = () => screen.getByRole("dialog").querySelector("button.primary") as HTMLButtonElement;
+
 const posts = (fetch: ReturnType<typeof serverThatNeverAnswersAPost>) =>
   fetch.mock.calls.filter(([input]) => (input as Request).method === "POST").length;
 
@@ -94,5 +96,27 @@ describe("CurationReportView", () => {
 
     expect(posts(fetch)).toBe(1);
     expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Sending…" })).toBeDisabled();
+  });
+
+  it.each([
+    ["Send", "Send to session", "Send to session"],
+    ["Done", "Done, nothing more to do", "Done, send it"],
+    ["Revert", "Revert applied row 2", "Send to session"],
+  ])("keeps %s's confirm disabled when the modal is closed and opened again mid-send", async (_, open, confirm) => {
+    localStorage.setItem("ownpast-curation:r1", JSON.stringify({ sel: [1], disc: [], notes: {} }));
+    const fetch = serverThatNeverAnswersAPost();
+    renderView();
+
+    fireEvent.click(screen.getAllByText(open)[0] as HTMLElement);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: confirm }));
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(screen.getAllByText(open)[0] as HTMLElement);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(primary()).toHaveTextContent("Sending…");
+    expect(primary()).toBeDisabled();
+    fireEvent.click(primary());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    expect(posts(fetch)).toBe(1);
   });
 });

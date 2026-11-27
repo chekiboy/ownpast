@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { CurationReportBody, CurationRow, DecisionsSent, RowFigure } from "@/client";
 import {
@@ -21,6 +21,8 @@ import "@/styles/curation.css";
    shown to paste when none waits. */
 
 const RISKY = new Set(["delete", "merge", "move"]);
+// Send, Revert and Done share one key, so a reopened confirm stays disabled while any of them is on its way
+const SENDING = ["curation-send"];
 type Draft = { sel: number[]; disc: number[]; notes: Record<string, string> };
 
 const isApplied = (row: CurationRow) => Boolean((row.applied ?? "").replace(/[\s—]/g, ""));
@@ -136,9 +138,9 @@ export function CurationReportView({
       return { ...d, notes };
     });
 
-  const decisions = useMutation(sendDecisionsMutation());
-  const revert = useMutation(sendRevertMutation());
-  const done = useMutation(sendDoneMutation());
+  const decisions = useMutation({ ...sendDecisionsMutation(), mutationKey: SENDING });
+  const revert = useMutation({ ...sendRevertMutation(), mutationKey: SENDING });
+  const done = useMutation({ ...sendDoneMutation(), mutationKey: SENDING });
   const refresh = () => {
     void queryClient.invalidateQueries();
   };
@@ -609,7 +611,9 @@ function ConfirmModal({
 }) {
   const { t } = useTranslation();
   const [errors, setErrors] = useState<string[]>([]);
-  const [pending, setPending] = useState(false);
+  const [clicked, setClicked] = useState(false);
+  const sending = useIsMutating({ mutationKey: SENDING }) > 0;
+  const pending = clicked || sending;
   return (
     <Modal title={title} kicker={kicker} onClose={onClose}>
       {children}
@@ -628,9 +632,9 @@ function ConfirmModal({
           className="primary"
           disabled={pending}
           onClick={() => {
-            setPending(true);
+            setClicked(true);
             onConfirm((error) => {
-              setPending(false);
+              setClicked(false);
               setErrors((list) => [...list, error]);
             });
           }}
