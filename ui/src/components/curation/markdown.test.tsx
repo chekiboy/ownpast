@@ -38,6 +38,12 @@ describe("inline markdown", () => {
     expect(p.querySelector("strong")?.textContent).toBe("note");
   });
 
+  it("leaves a ** followed by a space literal before a closing ** with no space", () => {
+    const p = paragraph("a ** b** c");
+    expect(p.textContent).toBe("a ** b** c");
+    expect(p.querySelector("strong")).toBeNull();
+  });
+
   it("renders links, also inside bold", () => {
     const p = paragraph("see [docs](https://example.com/a) and **read [this](https://example.com/b)**");
     const links = [...p.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")]);
