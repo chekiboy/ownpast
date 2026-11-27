@@ -34,7 +34,7 @@ def test_envelopes_are_derived_from_path_and_header(settings: Settings) -> None:
         "session": None,
         "repo": "acme/shop",
         "ticket": "ABC-101",
-        "writer": "review-code",
+        "writer": None,
         "identity": None,
         "tags": [],
     }

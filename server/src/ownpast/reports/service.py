@@ -32,12 +32,7 @@ MISSING_MARKER_WARNING = f"private by location: no {PRIVATE_MARKER} marker above
 MISMATCHED_IDENTITY_WARNING = "its envelope names {named}, but it lies in the private folder of {owner}"
 
 WRITERS = {
-    "review": "review-code",
-    "development": "start-ticket-pure",
-    "investigation": "investigate-pure",
     "memory-curation": "memory-curation",
-    "session-report": "self-model-journal",
-    "journal": "self-model-journal",
     "decisions": "ownpast:decisions",
 }
 DATE_IN_NAME = re.compile(r"(\d{4})-?(\d{2})-?(\d{2})")

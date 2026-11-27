@@ -113,7 +113,7 @@ def test_ownpast_is_the_default_and_the_live_archive_stays_claudes_while_another
 ) -> None:
     for name in ("OWNPAST_INSTANCE", "OWNPAST_IDENTITIES", "OWNPAST_DEFAULT_IDENTITY"):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setenv("CLAUDE_PRIVATE_ARCHIVE", "/live/archive")
+    monkeypatch.setenv("OWNPAST_LIVE_IDENTITIES", '{"claude": "/live/archive"}')
     monkeypatch.setenv("OWNPAST_STATE_DIR", str(tmp_path / "state-dir"))
     for name, value in env.items():
         monkeypatch.setenv(name, value)
@@ -135,11 +135,10 @@ def test_two_identities_that_differ_only_in_case_are_refused(tmp_path: Path, mon
 
 
 OWN_NAMES = ("OWNPAST_LIVE_IDENTITIES", "OWNPAST_SHARED_REPORTS", "OWNPAST_BROWSER")
-OLDER_NAMES = ("CLAUDE_PRIVATE_ARCHIVE", "CLAUDE_ARTIFACTS_ROOT", "CLAUDE_FW_STATE_DIR", "CLAUDE_REPORT_BROWSER")
 
 
 def settings_with(env: dict[str, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
-    for name in (*OWN_NAMES, *OLDER_NAMES, "OWNPAST_INSTANCE", "OWNPAST_IDENTITIES", "OWNPAST_DEFAULT_IDENTITY"):
+    for name in (*OWN_NAMES, "OWNPAST_INSTANCE", "OWNPAST_IDENTITIES", "OWNPAST_DEFAULT_IDENTITY"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("OWNPAST_STATE_DIR", str(tmp_path / "state-dir"))
     for name, value in env.items():
@@ -159,44 +158,21 @@ def test_live_identities_name_their_folders_on_the_live_instance_only(
     assert "nova" not in dev.identities
 
 
-def test_the_own_names_win_over_the_older_ones(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    settings = settings_with(
-        {
-            "OWNPAST_LIVE_IDENTITIES": '{"nova": "/live/nova"}',
-            "CLAUDE_PRIVATE_ARCHIVE": "/live/archive",
-            "OWNPAST_SHARED_REPORTS": '{"team": {"path": "/shared/team", "dirs": ["reviews"]}}',
-            "CLAUDE_ARTIFACTS_ROOT": "/older/artifacts",
-            "OWNPAST_BROWSER": "Firefox",
-            "CLAUDE_REPORT_BROWSER": "Safari",
-        },
-        tmp_path,
-        monkeypatch,
-    )
-
-    assert "claude" not in settings.identities
-    assert settings.shared_roots == {"team": Path("/shared/team")}
-    assert settings.shared_report_dirs == {"team": ("reviews",)}
-    assert settings.browser == "Firefox"
-
-
-def test_the_older_names_still_work_when_the_own_ones_are_not_set(
+def test_the_shared_reports_and_the_browser_come_from_their_settings(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     settings = settings_with(
         {
-            "CLAUDE_PRIVATE_ARCHIVE": "/live/archive",
-            "CLAUDE_ARTIFACTS_ROOT": "/older/artifacts",
-            "CLAUDE_FW_STATE_DIR": "/older/state",
-            "CLAUDE_REPORT_BROWSER": "Safari",
+            "OWNPAST_SHARED_REPORTS": '{"team": {"path": "/shared/team", "dirs": ["reviews"]}}',
+            "OWNPAST_BROWSER": "Firefox",
         },
         tmp_path,
         monkeypatch,
     )
 
-    assert settings.identities.get("claude") == Path("/live/archive")
-    assert settings.shared_roots == {"artifacts": Path("/older/artifacts"), "fw-state": Path("/older/state")}
-    assert settings.shared_report_dirs == {"artifacts": ("reviews", "investigations"), "fw-state": ("memory-curation",)}
-    assert settings.browser == "Safari"
+    assert settings.shared_roots == {"team": Path("/shared/team")}
+    assert settings.shared_report_dirs == {"team": ("reviews",)}
+    assert settings.browser == "Firefox"
 
 
 @pytest.mark.parametrize(

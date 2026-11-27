@@ -45,6 +45,7 @@ def settings(tmp_path: Path) -> Settings:
     write(tmp_path / "state/tokens/claude", hashlib.sha256(CLAUDE_TOKEN.encode()).hexdigest())
     return Settings(
         shared_roots={"artifacts": artifacts, "fw-state": fw_state},
+        shared_report_dirs={"artifacts": ("reviews", "investigations"), "fw-state": ("memory-curation",)},
         identities={"claude": claude, "second": second},
         state_dir=tmp_path / "state",
         default_identity="claude",

@@ -15,15 +15,8 @@ LEGACY_HOSTNAME_SUFFIX = "whaat.localhost"
 # each setting is OWNPAST_<name>; WHAAT_<name>, its name before 0.6, is still read until 1.0
 SETTING_PREFIXES = ("OWNPAST_", "WHAAT_")
 DEFAULT_IDENTITY = "wHaat"
-# the older name of OWNPAST_LIVE_IDENTITIES: CLAUDE_PRIVATE_ARCHIVE is this identity's folder on the live instance
-ARCHIVE_IDENTITY = "claude"
 # where memory-lint looks for local clones to check stale paths against; none unless MEMORY_REPO_ROOTS names them
 DEFAULT_MEMORY_REPO_ROOTS = ""
-# the older names of OWNPAST_SHARED_REPORTS: each names one shared root, whose report dirs are fixed
-LEGACY_SHARED_ROOTS = {
-    "artifacts": ("CLAUDE_ARTIFACTS_ROOT", ("reviews", "investigations")),
-    "fw-state": ("CLAUDE_FW_STATE_DIR", ("memory-curation",)),
-}
 SHARED_ROOT_KEY = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 # a report's id starts with its root's key, and an identity's own root is private-<identity>
 PRIVATE_ROOT_PREFIX = "private-"
@@ -63,9 +56,7 @@ class Settings:
     shared_roots: dict[str, Path]
     identities: dict[str, Path]
     state_dir: Path
-    shared_report_dirs: dict[str, tuple[str, ...]] = field(
-        default_factory=lambda: {key: dirs for key, (_, dirs) in LEGACY_SHARED_ROOTS.items()}
-    )
+    shared_report_dirs: dict[str, tuple[str, ...]] = field(default_factory=dict)
     default_identity: str = DEFAULT_IDENTITY
     host: str = DEFAULT_HOST
     port: int = DEFAULT_PORT
@@ -207,15 +198,8 @@ def load_settings(settings_file: Path | None = None) -> Settings:
     )
     hostname_suffix = LEGACY_HOSTNAME_SUFFIX if from_before_0_6 else HOSTNAME_SUFFIX
     if live:
-        live_identities = _live_identities(setting("LIVE_IDENTITIES"))
-        if not live_identities and (archive := lookup("CLAUDE_PRIVATE_ARCHIVE")):
-            live_identities = {ARCHIVE_IDENTITY: Path(archive).expanduser()}
-        identities = {**live_identities, **identities}
-    shared = _shared_reports(setting("SHARED_REPORTS")) or {
-        key: (Path(value).expanduser(), dirs)
-        for key, (name, dirs) in LEGACY_SHARED_ROOTS.items()
-        if (value := lookup(name))
-    }
+        identities = {**_live_identities(setting("LIVE_IDENTITIES")), **identities}
+    shared = _shared_reports(setting("SHARED_REPORTS"))
     if not any(same_identity(default_identity, identity) for identity in identities):
         identities[default_identity] = instance_identity_folder(instance_state_dir, default_identity)
     custom_ui_dir = setting("UI_DIR")
@@ -230,7 +214,7 @@ def load_settings(settings_file: Path | None = None) -> Settings:
         instance=instance,
         hostname=setting("HOSTNAME") or (hostname_suffix if live else f"{instance}.{hostname_suffix}"),
         ui_dir=Path(custom_ui_dir).expanduser() if custom_ui_dir else DEFAULT_UI_DIR,
-        browser=setting("BROWSER") or lookup("CLAUDE_REPORT_BROWSER"),
+        browser=setting("BROWSER"),
         agent_token=setting("TOKEN"),
         memory_repo_roots=tuple(
             Path(root).expanduser()
