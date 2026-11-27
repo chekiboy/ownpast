@@ -119,4 +119,28 @@ describe("CurationReportView", () => {
 
     expect(posts(fetch)).toBe(1);
   });
+
+  it("enables the confirm again as Retry when the server refuses, and a click sends again", async () => {
+    localStorage.setItem("ownpast-curation:r1", JSON.stringify({ sel: [1], disc: [], notes: {} }));
+    const fetch = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation((input) =>
+        Promise.resolve(
+          (input as Request).method === "POST"
+            ? new Response('{"detail":"already sent"}', { status: 409 })
+            : new Response('{"rows":[]}', { status: 200 }),
+        ),
+      );
+    renderView();
+
+    fireEvent.click(screen.getAllByText("Done, nothing more to do")[0] as HTMLElement);
+    fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Done, send it" }));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(primary()).toHaveTextContent("Retry");
+    expect(primary()).toBeEnabled();
+    fireEvent.click(primary());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    expect(fetch.mock.calls.filter(([input]) => (input as Request).method === "POST").length).toBe(2);
+  });
 });
