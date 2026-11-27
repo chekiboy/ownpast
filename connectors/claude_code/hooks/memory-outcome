@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""PostToolUse (Read) hook: a Read of a memory is logged, and a history, uncertain or stale memory is named.
-
-ownpast logs the read in the identity's memory-reads.log and scores it from memory-validity.json; the note says to check
-the memory before acting on it, or never to act on a superseded one. Index files and personal memories are not logged.
-A Read of any file that is no `.md` costs no request.
-"""
+"""PostToolUse (Read) hook: a Read of a memory is logged, and a history, uncertain or stale memory is named."""
 
 from __future__ import annotations
 

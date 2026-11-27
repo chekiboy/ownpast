@@ -86,8 +86,7 @@ A file with no index line that another file `supersedes` is history: never act o
 4. Its index line is `- <name>.md — <same trigger>` in that dir's `MEMORY.md` (a core file: `- core/<name>.md — …`
    in `<personal>/MEMORY.md`). The index is a recall trigger list: it says when to open the file, not what the file says.
    `<personal>/core/` changes only when the user asked for it or said yes to it in this session; quote their
-   words in your reply. Anything else about them or your work together is a new `<personal>/` file, which the
-   weekly self-model-journal may propose folding into the core.
+   words in your reply. Anything else about them or your work together is a new `<personal>/` file.
 5. Write the file and the trigger through ownpast, which writes the file as given, sets that index line, and
    commits only those paths: put `{"path": "<the file's path>", "content": "<the whole file>", "trigger":
    "<same trigger>", "unindex": ["<path of a memory this one supersedes>"], "reason": "<why it is saved or changed,

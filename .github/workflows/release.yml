@@ -27,6 +27,12 @@ jobs:
       - run: scripts/check-versions "$GITHUB_REF_NAME"
       - run: npm test
         working-directory: npm
+      - run: uv run pytest
+        working-directory: server
+      - run: uv run ruff check
+        working-directory: server
+      - run: uv run ruff format --check
+        working-directory: server
       - run: scripts/build-dist
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -97,7 +103,6 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      # npm never packs a symbolic link, so the package gets copies
       - run: cp README.md LICENSE npm/
       # a trusted publisher can only be added to a package that exists, so the first version is published by hand
       - working-directory: npm

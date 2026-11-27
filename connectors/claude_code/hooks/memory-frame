@@ -1,18 +1,9 @@
 #!/usr/bin/env python3
-"""Hook companion of ownpast:memory-recall: frames what a recall reads, so a memory arrives as the user's rule.
+"""PostToolUse (Bash) and UserPromptSubmit hook of ownpast:memory-recall: puts an opened memory into the context.
 
-    PostToolUse (Bash)     after a `ownpast memory open` for a recall or load (which prints only one line) ownpast puts
-                           the memory itself into the context as a `Memory: <file>` note, once per agent: what this
-                           agent's context already holds (an earlier put-in, or the main session's core since the last
-                           compaction) is named, not repeated; force=1 repeats it. Curate, review and save reads stay in
-                           the tool result as data. After an index answer it checks the parts against what this
-                           agent itself read (a subagent shares its session) and adds a line when they differ
-    UserPromptSubmit       one line: every message gets a memory-recall index before the reply; nothing
-                           in a session with no ownpast token, where the plugin is loaded but not connected
-
-A tool result reaches the model as data; hook context arrives as a separate note from the harness. The note only names
-the memory; the rules for using one live in the skill. Only an `opened: <file> -> <path>` line or an index answer's
-header reaches the server; any other Bash call costs no request.
+A tool result reaches the model as data; hook context arrives as a separate note from the harness, so the memory a
+recall opens comes as a note. Only an `opened: <file> -> <path>` line or an index answer's header reaches the server;
+any other Bash call costs no request.
 """
 
 from __future__ import annotations

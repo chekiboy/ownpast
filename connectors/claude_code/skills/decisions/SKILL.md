@@ -37,7 +37,8 @@ I wait for the answer in the background and go on from it.
    ${CLAUDE_SKILL_DIR}/../../scripts/ownpast decisions save --session <session8> --slug <slug> [--ticket ABC-101] [--tag <tag>] < <scratchpad>/decisions.json
    ```
 
-   Give the user the `page:` address it prints.
+   Give the user the `page:` address it prints. Keep the `report_id` from the JSON it prints above that line: the
+   wait in step 3 needs it.
 
 3. Wait with `run_in_background`, so the session wakes when the user sends:
 

@@ -326,7 +326,7 @@ For the agent that works through Ownpast, yes: a hook declines writes into Claud
 Yes. The migration reads a memory store, a personal memory folder, Claude Code's auto-memory and a subagent's memory, and imports the groups you choose. It never changes the sources. See [Migration](https://github.com/chekiboy/ownpast/blob/main/docs/migration.md).
 
 ### Which operating systems are supported?
-macOS, which is where it is used every day. Linux has been tested in a Debian container, with the server, the app window and real Claude Code sessions, but not yet on a Linux desktop. WSL2 and native Windows have groundwork in the code and have not been tried yet.
+macOS, which is where it is used every day. Linux has been tested in a Debian container, with the server, the app window and real Claude Code sessions, but not yet on a Linux desktop. WSL2 and native Windows have groundwork in the code and have not been tried yet. The Claude Code plugin's hooks are POSIX-only: they expect `/`-separated paths.
 
 ### What license does Ownpast use?
 Version 0.2.0 and later, including 0.5.0, are licensed under the Business Source License 1.1, which makes the code source-available, not open source. Release 0.1.0 remains under the Apache License 2.0. See [License](#license).

@@ -19,7 +19,6 @@ OTHER_INSTANCE_PORT = 1112
 TIMEOUT_SECONDS = 2.0
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLI = os.path.join(PLUGIN, "scripts", "ownpast")
-# the server project beside this plugin; run without bash, which a Windows hook may not have
 SERVER = os.path.normpath(os.path.join(PLUGIN, "..", "..", "server"))
 WINDOWS = os.name == "nt"
 # the last line of what an agent gets at its start (session-start, subagent-start): no hook puts the index in
@@ -82,6 +81,7 @@ def call(path: str, payload: dict[str, object] | None = None) -> dict[str, objec
 
 
 def ownpast_command():
+    """The ownpast CLI as an argv that runs without bash, which a Windows hook may not have."""
     in_checkout = os.path.basename(os.path.dirname(PLUGIN)) == "connectors" and os.path.isfile(
         os.path.join(SERVER, "pyproject.toml")
     )

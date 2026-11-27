@@ -101,8 +101,8 @@ when it conflicts with the row or is unclear, ask before applying that row. With
 were confirmed on the page, risky ones listed by action, and that counts as the yes; otherwise rows holding
 `delete`, `merge` or `move` only with their explicit yes.
 
-- Re-check a `delete` or `verify` row of a repo memory on a fresh clone (`/git-checkout-pure`) before
-  acting, with git as `(cd <clone> && git …)`; a report is a week old.
+- Re-check a `delete` or `verify` row of a repo memory against the repo's current origin before acting, since
+  the code may have changed after the report.
 - A row's `actions` run in the listed order as one change; stop the row at the first that fails.
 - Make each change through the memory skill's Save rules: format, budget, index line in the right
   dir's `MEMORY.md`; save with `W memory save`, remove with `W memory delete <path>`, and move to another dir with

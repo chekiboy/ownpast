@@ -30,8 +30,7 @@ noted again.
 2. For each candidate left, propose, in the reply, a new skill or an addition to the skill that already covers
    that work:
    - its name and trigger, i.e. when it should fire;
-   - its level: one repo's `.claude/skills/`, or `~/.claude/skills/` with its source in the framework repo's
-     `.claude/templates/skills/` when it holds across projects;
+   - its level: one repo's `.claude/skills/`, or `~/.claude/skills/` when it holds across projects;
    - what it bundles (script, steps) and which recipe memories it takes over; those shrink to the traps the
      skill does not cover.
 3. Ask once whether to build each one, one choice per question. Build it only on the user's yes; a no drops it.

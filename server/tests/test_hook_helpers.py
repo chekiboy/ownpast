@@ -8,6 +8,8 @@ from types import ModuleType
 
 import pytest
 
+from ownpast import config
+
 HOOK = Path(__file__).resolve().parents[2] / "connectors" / "claude_code" / "hooks" / "ownpast_hook.py"
 
 
@@ -137,3 +139,21 @@ def test_the_recall_guard_lets_the_cli_through_under_either_name(command: str, r
         sys.path.remove(str(HOOK.parent))
 
     assert module.runs_recall(command.split()) is runs
+
+
+def test_the_hooks_look_for_the_server_where_the_server_listens_and_read_its_setting_names() -> None:
+    module = hook()
+
+    assert (
+        module.DEFAULT_HOST,
+        module.DEFAULT_PORT,
+        module.OTHER_INSTANCE_PORT,
+        module.LIVE_INSTANCE,
+        module.SETTING_PREFIXES,
+    ) == (
+        config.DEFAULT_HOST,
+        config.DEFAULT_PORT,
+        config.OTHER_INSTANCE_PORT,
+        config.LIVE_INSTANCE,
+        config.SETTING_PREFIXES,
+    )

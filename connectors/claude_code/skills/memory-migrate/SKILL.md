@@ -19,15 +19,14 @@ When this text and the server disagree, the server's answer wins.
 
 A source is a dir and its `kind`:
 - `store`: a layered store, global files at the root, `<group>/`, `<group>/<repo>/`. Each layer is one group.
-  On Claude Code it is usually `CLAUDE_MEMORY_STORE`.
-- `personal`: a personal memory dir with its `core/`; one group, into `personal/`. Usually
-  `$CLAUDE_PRIVATE_ARCHIVE/memory`, unless that archive is this identity's own folder (step 2).
+- `personal`: a personal memory dir with its `core/`; one group, into `personal/`.
 - `loose`: one flat dir that goes to the layer you name in `target`: Claude Code's auto-memory
   (`~/.claude/projects/<project path, / as ->/memory/`) and a subagent's memory (`<repo>/.claude/agent-memory/<agent>/`).
 
 Look in those places and in the repos under the user's work folders; skip dirs with no `.md` memory and the
-auto-memory of scratch or temp folders. Ask the user for any source you could not find. The state dir
-(`CLAUDE_MEMORY_STATE`) is not a source; name it in the plan, so its outcome log comes along with the import.
+auto-memory of scratch or temp folders. Ask the user for any source you could not find. A store's state
+dir, which holds its `memory-outcomes.log`, is not a source; name it in the plan's `state`, so its outcome log comes
+along with the import.
 
 A loose dir keeps the project it was saved under. Claude Code keeps its auto-memory per project folder, and a
 subagent's memory lives in the repo it was kept in (`<repo>/.claude/agent-memory/<agent>/`); either goes to that
@@ -61,9 +60,8 @@ they are; `--json` gives the whole answer. Claude Code writes its own memory in 
 ownpast converts a loose group's files on the way, the same way every time, so never convert them yourself.
 
 If the plan warns that the personal memory still sits at the memory root, this identity's folder holds an older
-memory in place: on the live instance, `claude`'s folder is the private archive. Tell the user. On their yes run
-`ownpast memory move-personal`, which moves that memory into `personal/` in one commit, keeping the history of tracked
-files. On a no, stop before the import and say so: until the move, the import refuses to write the root.
+memory in place. Tell the user. On their yes run `ownpast memory move-personal`, which moves that memory into
+`personal/` in one commit, keeping the history of tracked files. On a no, stop before the import and say so: until the move, the import refuses to write the root.
 
 ## 3. The user chooses on the page
 
@@ -130,10 +128,10 @@ Tell the user, group by group, what came over and what did not:
   without the user's word.
 
 Then read the `CLAUDE.md` files that load in this setup, and search its settings files by name only, with
-`grep -o` so that only the matched name prints (`CLAUDE_MEMORY_[A-Z_]*`, `OWNPAST_[A-Z_]*`, `WHAAT_[A-Z_]*`, the store path, the old
-skills' names): a settings file holds tokens, so never print a line or a value from it. Name what still points at the
-old memory: the old memory skills, a store path or a `CLAUDE_MEMORY_*` key, an import of a store's `MEMORY.md`, and a
-session-end step that saves memory the old way. Report these and change nothing: ownpast helps and warns, and the user
-decides.
+`grep -o` so that only the matched text prints (`OWNPAST_[A-Z_]*`, `WHAAT_[A-Z_]*`, each old memory folder's path, the
+old skills' names): a settings file holds tokens, so never print a line or a value from it. Name what still points at
+the old memory: the old memory skills, a setting whose value is an old memory folder's path, an import of a store's
+`MEMORY.md`, and a session-end step that saves memory the old way. Report these and change nothing: ownpast helps and
+warns, and the user decides.
 
 Never delete or edit a source after the import. It stays the user's fallback.
