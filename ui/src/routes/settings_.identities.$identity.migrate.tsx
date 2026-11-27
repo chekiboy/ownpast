@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { MigratedGroup, MigrationGroup, MigrationPlanView, MigrationSent } from "@/client";
 import {
   migrationPlanDecideMutation,
@@ -219,19 +219,18 @@ function PlanPage({ identity, planId, persona }: { identity: string; planId: str
       return next;
     });
   const picked = groups.filter(isOn);
-  const totals = useMemo(() => {
-    const by = Object.fromEntries(LAYERS.map((layer) => [layer, 0])) as Record<Layer, number>;
-    let files = 0;
-    let conflicts = 0;
-    for (const group of picked) {
-      conflicts += group.conflicts.length;
-      for (const file of group.new) {
-        files += 1;
-        by[layerOf(file)] += 1;
-      }
+  const totals = {
+    by: Object.fromEntries(LAYERS.map((layer) => [layer, 0])) as Record<Layer, number>,
+    files: 0,
+    conflicts: 0,
+  };
+  for (const group of picked) {
+    totals.conflicts += group.conflicts.length;
+    for (const file of group.new) {
+      totals.files += 1;
+      totals.by[layerOf(file)] += 1;
     }
-    return { by, files, conflicts };
-  }, [picked]);
+  }
   const shown = groups.find((group) => group.id === selected) ?? groups[0];
   const sources = [...new Set(groups.map(sourceNumber))];
   const send = () =>

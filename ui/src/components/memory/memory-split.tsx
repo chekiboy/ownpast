@@ -37,7 +37,7 @@ function storedWidth(key: string): number | null {
   }
 }
 
-export function groupOf(memory: Placed, layerName: (layer: string) => string): string {
+function groupOf(memory: Placed, layerName: (layer: string) => string): string {
   return memory.layer === "project" || memory.layer === "repo" ? memory.dir : layerName(memory.layer);
 }
 

@@ -1,7 +1,7 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from "react";
 
 export type Crumb = { label: string; to?: "/reports" | "/memory" };
-export type PageHeading = { title: string; crumbs: Crumb[]; source?: string };
+type PageHeading = { title: string; crumbs: Crumb[]; source?: string };
 
 const APP_NAME = "Ownpast";
 

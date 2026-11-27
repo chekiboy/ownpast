@@ -138,9 +138,9 @@ export function CurationReportView({
       return { ...d, notes };
     });
 
-  const decisions = useMutation({ ...sendDecisionsMutation() });
-  const revert = useMutation({ ...sendRevertMutation() });
-  const done = useMutation({ ...sendDoneMutation() });
+  const decisions = useMutation(sendDecisionsMutation());
+  const revert = useMutation(sendRevertMutation());
+  const done = useMutation(sendDoneMutation());
   const refresh = () => {
     void queryClient.invalidateQueries();
   };

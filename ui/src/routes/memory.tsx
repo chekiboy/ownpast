@@ -293,7 +293,6 @@ function BrainView({
   useEffect(() => {
     if (ready) post({ ownpast: "select", id: selected });
   }, [ready, selected]);
-  const choose = onSelect;
   const types = ready ? Object.entries(ready.types).filter(([key]) => ready.counts[key]) : [];
   const live = types.filter(([key]) => !key.startsWith(DISTILLED));
   const layer = types.filter(([key]) => key.startsWith(DISTILLED));
@@ -345,7 +344,7 @@ function BrainView({
         </ModuleBar>
       )}
       <DrawingSplit
-        onClose={() => choose(null)}
+        onClose={() => onSelect(null)}
         toolbar={
           <div className="sh-tb">
             <h1>{t("memory.page.brain")}</h1>
@@ -380,8 +379,7 @@ function BrainView({
               memories={memories}
               distilled={ready?.distilled ?? null}
               graph={graph ?? null}
-              links
-              onLink={choose}
+              onLink={onSelect}
             />
           ) : null
         }
@@ -396,14 +394,12 @@ function DrawingDetail({
   memories,
   distilled = null,
   graph = null,
-  links = false,
   onLink,
 }: {
   selected: string;
   memories: MemoryCard[];
   distilled?: BrainReady["distilled"];
   graph?: MemoryGraph | null;
-  links?: boolean;
   onLink: (name: string) => void;
 }) {
   const { t } = useTranslation();
@@ -471,7 +467,7 @@ function DrawingDetail({
           <b>{selected}</b>: {t("memory.page.ghost")}
         </p>
       )}
-      {links && <Connections name={selected} memories={memories} graph={graph} distilled={distilled} onLink={onLink} />}
+      <Connections name={selected} memories={memories} graph={graph} distilled={distilled} onLink={onLink} />
     </>
   );
 }
@@ -549,7 +545,6 @@ function RingsView({
   useEffect(() => {
     if (ready) post({ ownpast: "select", id: selected });
   }, [ready, selected]);
-  const choose = onSelect;
   if (failed) return <p className="font-mono text-destructive">{t("memory.page.ringsError", { error: failed })}</p>;
   if (!html) return <p className="font-mono text-muted-foreground">{t("memory.page.loadingRings")}</p>;
   const total = ready ? Object.values(ready.levelCounts).reduce((a, n) => a + n, 0) : 0;
@@ -589,7 +584,7 @@ function RingsView({
         </ModuleBar>
       )}
       <DrawingSplit
-        onClose={() => choose(null)}
+        onClose={() => onSelect(null)}
         toolbar={
           <div className="sh-tb">
             <h1>{t("memory.page.rings")}</h1>
@@ -616,7 +611,7 @@ function RingsView({
         frame={<iframe ref={frame} className="dv-frame" title={t("memory.page.ringsFrame")} srcDoc={html} />}
         detail={
           selected ? (
-            <DrawingDetail selected={selected} memories={memories} graph={graph ?? null} links onLink={choose} />
+            <DrawingDetail selected={selected} memories={memories} graph={graph ?? null} onLink={onSelect} />
           ) : null
         }
       />

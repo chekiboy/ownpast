@@ -1,6 +1,6 @@
 import { useTranslation } from "@/i18n";
 
-export type KindInfo = {
+type KindInfo = {
   label: string;
   description: string;
   stripe: string;

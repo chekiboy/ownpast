@@ -166,7 +166,7 @@ function SizeBar({ size, budget }: { size: number; budget: number }) {
   );
 }
 
-export function levelOf(dir: string): "global" | "project" | "repo" {
+function levelOf(dir: string): "global" | "project" | "repo" {
   if (!dir) return "global";
   return dir.includes("/") ? "repo" : "project";
 }

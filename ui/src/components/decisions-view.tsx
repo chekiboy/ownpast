@@ -33,7 +33,7 @@ export function DecisionsView({ body, reportId }: { body: DecisionsBody; reportI
   const canGoBack = useCanGoBack();
   const [answers, setAnswers] = useState<Record<number, RowAnswer>>({});
   const [tile, setTile] = useState<Tile>("all");
-  const send = useMutation({ ...answerDecisionsMutation() });
+  const send = useMutation(answerDecisionsMutation());
   const sent = Boolean(body.sent_at);
   const answerOf = (row: Row): RowAnswer => answers[row.n] ?? {};
   const set = (n: number, answer: RowAnswer) => setAnswers((all) => ({ ...all, [n]: { ...all[n], ...answer } }));

@@ -6,7 +6,7 @@ import { en } from "./en";
 import { hu } from "./hu";
 
 export const LANGUAGES = ["en", "hu"] as const;
-export type Language = (typeof LANGUAGES)[number];
+type Language = (typeof LANGUAGES)[number];
 const KEY = "ownpast-lang";
 
 declare module "i18next" {
@@ -63,5 +63,4 @@ export function useLanguage(): { language: Language; setLanguage: (language: Lan
   return { language, setLanguage };
 }
 
-export type { TFunction } from "i18next";
 export { useTranslation };
