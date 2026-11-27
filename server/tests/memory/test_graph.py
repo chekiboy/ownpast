@@ -179,12 +179,13 @@ def test_the_analysis_serves_the_kept_distillate_sets_and_my_reading_and_needs_a
     sets = {
         "batches": ["09-02→09-22", "09-23→10-01"],
         "heat": [{"id": "f1", "label": "Kihagyott kapu", "ep": [1], "mention": [2], "verdict": "MARAD", "note": "n"}],
-        "phases": [{"span": "09-02 → 09-23", "title": "Határok", "me": "m", "robi": "r"}],
+        "phases": [{"span": "09-02 → 09-23", "title": "Határok", "me": "m", "user": "r"}],
         "ladder": [{"date": "09-17", "text": "Push csak kérésre."}],
         "changed": [{"date": "09-17", "old": "Soha ne pusholj", "new": "Push csak kifejezett kérésre"}],
         "hubs": [{"id": "9be49ccb", "date": "10-15", "n": "21", "text": "Identitás."}],
     }
     graph = {
+        "first": "2026-09-02",
         "types": {"failure": {"label": "Visszatérő hiba", "color": "#e0442b"}},
         "kinds": {},
         "nodes": [
@@ -203,6 +204,7 @@ def test_the_analysis_serves_the_kept_distillate_sets_and_my_reading_and_needs_a
 
     assert missing.status_code == 404
     assert unread["reading"] is None
-    phases = [{"span": "09-02 → 09-23", "title": "Határok", "me": "m", "user": "r"}]
-    assert {key: analysis[key] for key in sets} == sets | {"phases": phases}
+    assert {key: analysis[key] for key in sets} == sets
     assert (analysis["first"], analysis["last"], analysis["reading"]) == ("2026-09-02", "2026-10-16", reading)
+    write(folder / "graph.json", json.dumps({key: value for key, value in graph.items() if key != "first"}))
+    assert client.get("/api/v1/memory/analysis", headers=trial).json()["first"] == "2026-10-01"

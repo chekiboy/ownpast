@@ -1,4 +1,4 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Labelled(BaseModel):
@@ -36,7 +36,7 @@ class Phase(BaseModel):
     span: str
     title: str
     me: str
-    user: str = Field(validation_alias=AliasChoices("user", "robi"))  # older data names the user `robi`
+    user: str
 
 
 class LadderStep(BaseModel):
@@ -66,6 +66,7 @@ class DistilledGraph(BaseModel):
     kinds: dict[str, Labelled]
     nodes: list[DistilledNode]
     edges: list[DistilledEdge]
+    first: str = ""
     batches: list[str] = []
     heat: list[HeatRow] = []
     phases: list[Phase] = []
