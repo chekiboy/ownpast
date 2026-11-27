@@ -20,7 +20,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from ownpast.memory.layout import ALL_TYPES, HOOK_CAP, INDEX_NAME, PERSONAL_DIR
+from ownpast.memory.layout import ALL_TYPES, HOOK_CAP, INDEX_NAME
 from ownpast.memory.recall import Roots
 from ownpast.memory.validity import (
     DECAY_DAYS,
@@ -30,9 +30,11 @@ from ownpast.memory.validity import (
     SOURCE_BASE,
     as_date,
     commit_times,
+    days_of,
     git,
     index_entries,
     is_memory_file,
+    is_personal,
     parse,
     personal_names_and_supersedes,
     recall_outcomes,
@@ -133,10 +135,6 @@ def default_ref(repo: str) -> str | None:
     return None
 
 
-def _personal(rel: str) -> bool:
-    return rel == PERSONAL_DIR or rel.startswith(PERSONAL_DIR + os.sep)
-
-
 def _name_key(name: str) -> str:
     key = name.strip().lower().replace("-", "_")
     for typ in ALL_TYPES:
@@ -182,12 +180,11 @@ def scan(roots: Roots, repo_roots: list[Path], dup_threshold: float = DUP_THRESH
     listings: list[tuple[str, list[str], dict[str, str]]] = []
     vocabulary = when_vocabulary()
     first, changed_at = commit_times(store)
-    added = {p: t[:10] for p, t in first.items()}
-    last = {p: t[:10] for p, t in changed_at.items()}
+    added, last = days_of(first), days_of(changed_at)
     for d, dirs, names in os.walk(store):
         rel = os.path.relpath(d, store)
         rel = "" if rel == "." else rel
-        dirs[:] = sorted(x for x in dirs if not x.startswith(".") and not _personal(os.path.join(rel, x)))
+        dirs[:] = sorted(x for x in dirs if not x.startswith(".") and not is_personal(os.path.join(rel, x)))
         mds = sorted(n for n in names if is_memory_file(d, n, store))
         idx = os.path.join(d, INDEX_NAME)
         if not mds and not os.path.exists(idx):
@@ -327,44 +324,41 @@ def scan(roots: Roots, repo_roots: list[Path], dup_threshold: float = DUP_THRESH
                 stale.append((p, cand))
 
     return Scan(
-        store,
-        files,
-        listings,
-        problems,
-        sizes,
-        dups,
-        levels,
-        history,
-        undated,
-        weak,
-        noisy,
-        misled,
-        refs,
-        repos,
-        stale,
-        dup_threshold,
+        store=store,
+        files=files,
+        listings=listings,
+        problems=problems,
+        sizes=sizes,
+        dups=dups,
+        levels=levels,
+        history=history,
+        undated=undated,
+        weak=weak,
+        noisy=noisy,
+        misled=misled,
+        refs=refs,
+        repos=repos,
+        stale=stale,
+        dup_threshold=dup_threshold,
     )
 
 
 def lint(roots: Roots, repo_roots: list[Path], dup_threshold: float = DUP_THRESHOLD) -> str:
     s = scan(roots, repo_roots, dup_threshold)
-    store, sizes, problems, dups, levels = s.store, s.sizes, s.problems, s.dups, s.levels
-    history, undated, weak, noisy, misled, refs = s.history, s.undated, s.weak, s.noisy, s.misled, s.refs
-    repos, stale, files = s.repos, s.stale, s.files
-    out = [f"# memory-lint — {store}\n", "## Index sizes\n"]
+    out = [f"# memory-lint — {s.store}\n", "## Index sizes\n"]
     out.append(f"| Dir | Entries | Chars | Hook parts ({HOOK_CAP} chars each) |\n|---|---|---|---|")
-    for rel, count, chars in sizes:
+    for rel, count, chars in s.sizes:
         out.append(f"| {rel} | {count} | {chars} | {-(-chars // HOOK_CAP)} |")
-    out.append(f"\n## Problems ({len(problems)})\n")
-    if problems:
+    out.append(f"\n## Problems ({len(s.problems)})\n")
+    if s.problems:
         out.append("| File | Check | Detail |\n|---|---|---|")
-        for p, check, detail in sorted(problems, key=lambda x: (x[1], x[0])):
+        for p, check, detail in sorted(s.problems, key=lambda x: (x[1], x[0])):
             out.append(f"| {p} | {check} | {detail.replace('|', '/')} |")
-    out.append(f"\n## Duplicate candidates ({len(dups)}, name+description word overlap ≥ {dup_threshold})\n")
-    for j, a, b in sorted(dups, reverse=True):
+    out.append(f"\n## Duplicate candidates ({len(s.dups)}, name+description word overlap ≥ {dup_threshold})\n")
+    for j, a, b in sorted(s.dups, reverse=True):
         out.append(f"- {j:.2f} {a} ↔ {b}")
-    tally = [f"{name} {levels[name]}" for _, name in LEVELS if name in levels]
-    tally += [f"history {len(history)}"] + ([f"undated {undated}"] if undated else [])
+    tally = [f"{name} {s.levels[name]}" for _, name in LEVELS if name in s.levels]
+    tally += [f"history {len(s.history)}"] + ([f"undated {s.undated}"] if s.undated else [])
     out.append(f"\n## Validity ({', '.join(tally)})\n")
     out.append(
         f"The source weight minus {DECAY_PER_DAY * DECAY_DAYS:.1f} per {DECAY_DAYS} days since the latest of"
@@ -375,22 +369,22 @@ def lint(roots: Roots, repo_roots: list[Path], dup_threshold: float = DUP_THRESH
         " Stale files are `verify` candidates;"
     )
     out.append("history files are superseded and never acted on.\n")
-    for score, p, level, age, source in sorted(weak):
+    for score, p, level, age, source in sorted(s.weak):
         out.append(f"- {level} {score:.2f}: {p} ({age} days, source {source})")
-    for old, by in sorted(history.items()):
+    for old, by in sorted(s.history.items()):
         out.append(f"- history: {old}, superseded by {by}")
-    out.append(f"\n## Recall outcomes ({len(noisy)} noisy triggers, {len(misled)} misled)\n")
-    for times, stem in sorted(noisy, reverse=True):
+    out.append(f"\n## Recall outcomes ({len(s.noisy)} noisy triggers, {len(s.misled)} misled)\n")
+    for times, stem in sorted(s.noisy, reverse=True):
         out.append(f"- irrelevant {times}×: {stem} — its index line fires for the wrong tasks (`retrigger`)")  # noqa: RUF001
-    for stem in misled:
+    for stem in s.misled:
         out.append(f"- misled: {stem} — check that it was fixed or superseded")
-    out.append(f"\n## Stale candidates ({len(stale)}): backticked paths missing from the repo's origin default ref\n")
-    for repo, (ref, date, tree) in sorted(refs.items()):
+    out.append(f"\n## Stale candidates ({len(s.stale)}): backticked paths missing from the repo's origin default ref\n")
+    for repo, (ref, date, tree) in sorted(s.refs.items()):
         out.append(f"- {repo}: {ref or 'no origin ref'} @ {date or '?'}, {len(tree)} files")
-    unmapped = sorted({rel for _, _, rel in files.values() if rel.count("/") >= 1 and rel not in repos})
+    unmapped = sorted({rel for _, _, rel in s.files.values() if rel.count("/") >= 1 and rel not in s.repos})
     if unmapped:
         out.append(f"- not checked, no local clone found: {', '.join(unmapped)}")
     out.append("")
-    for p, cand in stale:
+    for p, cand in s.stale:
         out.append(f"- {p}: `{cand}`")
     return "\n".join(out)

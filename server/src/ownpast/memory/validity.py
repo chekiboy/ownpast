@@ -19,7 +19,7 @@ import tempfile
 
 from ownpast.identities.registry import STATE_DIR_NAME
 from ownpast.memory.layout import DIR_MODE, INDEX_NAME, MEMORY_MAP, PERSONAL, PERSONAL_DIR
-from ownpast.memory.recall import LOG_NAME, Roots, log_events
+from ownpast.memory.recall import Roots, log_events
 
 SOURCE_BASE: dict[str | None, float] = {"measured": 1.0, "user-decision": 1.0, "inference": 0.75, None: 0.9}
 UNSET_CODE_BASE = 0.8
@@ -41,7 +41,7 @@ class OutcomeError(ValueError):
     """A call memory-outcome would refuse, with its message."""
 
 
-def _personal(rel: str) -> bool:
+def is_personal(rel: str) -> bool:
     return rel == PERSONAL_DIR or rel.startswith(PERSONAL_DIR + os.sep)
 
 
@@ -93,7 +93,11 @@ def load_origins(store: str) -> dict[str, dict[str, str]]:
 def commit_dates(store: str) -> tuple[dict[str, str], dict[str, str]]:
     """Per current path: the day it was first added and the day it last changed, as `commit_times` finds them."""
     added, last = commit_times(store)
-    return {p: t[:10] for p, t in added.items()}, {p: t[:10] for p, t in last.items()}
+    return days_of(added), days_of(last)
+
+
+def days_of(times: dict[str, str]) -> dict[str, str]:
+    return {path: time[:10] for path, time in times.items()}
 
 
 def commit_times(store: str) -> tuple[dict[str, str], dict[str, str]]:
@@ -273,7 +277,7 @@ def score_store(store: str, state: str, today: datetime.date) -> dict[str, dict[
         **{fm["supersedes"]: rel for rel, (fm, _) in sorted(files.items()) if fm.get("supersedes")},
     }
     first, changed = commit_times(store)
-    added = {p: t[:10] for p, t in first.items()}
+    added = days_of(first)
     held, counts = recall_outcomes(state, {os.path.basename(p)[:-3]: changed.get(p, "") for p in files})
     entries: dict[str, dict[str, object]] = {}
     for rel, (fm, indexed) in sorted(files.items()):
@@ -382,7 +386,7 @@ def read_note(roots: Roots, session: str, path: str) -> str | None:
     """memory-outcome --hook: log a Read of a memory (not an index, not personal) and name a history, uncertain or
     stale one; None when there is nothing to say."""
     rel = os.path.relpath(os.path.realpath(path), roots.store)
-    if rel.startswith("..") or not rel.endswith(".md") or os.path.basename(rel) == INDEX_NAME or _personal(rel):
+    if rel.startswith("..") or not rel.endswith(".md") or os.path.basename(rel) == INDEX_NAME or is_personal(rel):
         return None
     _append(roots, READS_LOG, ["read", rel, session[:8]])
     _, entry = entry_of(path, load(roots))
@@ -409,26 +413,20 @@ def reads(roots: Roots, session: str) -> str:
             parts = line.split("\t")
             if len(parts) == 4 and parts[3] == session and parts[2] not in seen:
                 seen.append(parts[2])
-    recall = roots.state / LOG_NAME
-    if recall.exists():
-        for line in recall.read_text(encoding="utf-8").splitlines():
-            try:
-                event = json.loads(line)
-            except ValueError:
-                continue
-            if not isinstance(event, dict) or event.get("session") != session:
-                continue
-            if event.get("op") == "open":
-                files = [event.get("file")]
-            elif event.get("op") == "dump":
-                files = event.get("files") or []
-            else:
-                continue
-            for rel in files:
-                entry = f"{rel} — {event.get('purpose', 'recall')}, because: {event.get('because', '')}"
-                seen = [s for s in seen if s != rel]
-                if entry not in seen:
-                    seen.append(entry)
+    for event in log_events(roots):
+        if event.get("session") != session:
+            continue
+        if event.get("op") == "open":
+            files = [event.get("file")]
+        elif event.get("op") == "dump" and isinstance(dumped := event.get("files"), list):
+            files = dumped
+        else:
+            continue
+        for rel in files:
+            entry = f"{rel} — {event.get('purpose', 'recall')}, because: {event.get('because', '')}"
+            seen = [s for s in seen if s != rel]
+            if entry not in seen:
+                seen.append(entry)
     return "\n".join(seen) if seen else f"no store reads logged for session {session}"
 
 
@@ -473,7 +471,7 @@ def accept(roots: Roots, session: str, outcome: str, paths: list[str]) -> tuple[
             else os.path.relpath(os.path.realpath(os.path.join(store, given)), store)
         )
         path = os.path.join(store, rel)
-        if rel.startswith(PERSONAL) or _personal(rel):
+        if rel.startswith(PERSONAL) or is_personal(rel):
             lines.append(f"skipped {given}: personal memories are not scored, so their outcomes are not recorded")
         elif not is_memory_file(os.path.dirname(path), os.path.basename(rel), store) or not os.path.isfile(path):
             lines.append(f"skipped {given}: not a memory file in the store (use the path `reads` prints)")
