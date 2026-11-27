@@ -7,7 +7,7 @@ import os
 from typing import Any
 
 from ownpast.config import CONNECTOR
-from ownpast.curation.guards import INDEX_LINE_LIMIT
+from ownpast.memory.layout import INDEX_LINE_LIMIT
 from ownpast.memory.lint import Scan
 
 SKILL_DIR = CONNECTOR / "skills/memory-curation"

@@ -4,9 +4,9 @@ names the row, so the agent fixes it and saves again."""
 import re
 
 from ownpast.curation.view import resolver, row_files, scan_store
+from ownpast.memory.layout import INDEX_LINE_LIMIT
 from ownpast.reports.types.memory_curation import CurationRow
 
-INDEX_LINE_LIMIT = 150
 BUILDS_ON = re.compile(r"\b(needs?|after|leaves?|builds? on|once)\b", re.I)
 
 

@@ -10,3 +10,4 @@ DIR_MODE = 0o700
 FILE_MODE = 0o600
 ALL_TYPES = ("feedback", "project", "reference", "user")
 HOOK_CAP = 9500  # below Claude Code's 10,000-character cap on one hook's output
+INDEX_LINE_LIMIT = 150
