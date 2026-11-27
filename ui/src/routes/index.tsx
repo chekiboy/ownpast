@@ -35,7 +35,6 @@ function kindOf(kind: string): [string, string] {
   return kind === "memory" ? MEMORY_EVENT : (KIND[kind] ?? ["var(--muted)", kind]);
 }
 
-/* The home: who the persona is, what happened, what waits for you. */
 function Home() {
   usePageHeading("Ownpast");
   const { persona } = usePersona();

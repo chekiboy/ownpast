@@ -255,8 +255,8 @@ const toggled = (set: Set<string>, key: string) => {
   return next;
 };
 
-/* The Emlékagy as the memory page's drawing: the frame draws only the brain (embed); the toolbar, the module bar's
-   type filters and the details pane are this page's, and the two talk through messages. */
+/* The brain drawing: the frame draws only the brain (embed); the toolbar, the module bar's type filters and the
+   details pane are this page's, and the two talk through messages. */
 function BrainView({
   identity,
   memories,
@@ -389,7 +389,6 @@ function BrainView({
   );
 }
 
-/* The details of a point of a drawing: a memory's sheet as on the list, the core's files, or a distillate entry. */
 function DrawingDetail({
   selected,
   memories,
@@ -508,8 +507,8 @@ type RingsReady = {
   when: Record<string, number>;
 };
 
-/* The Memória-gyűrűk as the memory page's drawing: the frame draws only the rings (embed); the level and "when"
-   filters sit in the module bar, the toolbar and the details pane are this page's. */
+/* The rings drawing: the frame draws only the rings (embed); the level and "when" filters sit in the module bar, the
+   toolbar and the details pane are this page's. */
 function RingsView({
   identity,
   memories,
@@ -631,8 +630,8 @@ const VERDICT_COLOUR: Record<string, [string, string]> = {
 };
 const WARN_VIEW = /élő memória/; // i18n-content
 
-/* The distillate's analysis, as the Emlékgráf showed it under its graph: the arc, the heatmap, the ladder and the
-   changed views, the hub sessions and my reading, one page drawn from the server's data. */
+/* The distillate's analysis: the arc, the heatmap, the ladder and the changed views, the hub sessions and the reading,
+   one page drawn from the server's data. */
 function AnalysisView({ identity }: { identity: string }) {
   const { data, error, isPending } = useQuery(memoryAnalysisOptions({ query: { identity } }));
   const { t } = useTranslation();
@@ -793,8 +792,6 @@ function CurationSection() {
   );
 }
 
-/* Bringing existing memory into the persona: next to
-   curation, where memory work starts; the page itself is the persona's own (Settings › Identities). */
 function MigrationSection() {
   const { t } = useTranslation();
   const { persona } = usePersona();

@@ -1,4 +1,4 @@
-/* The look of the session-report HTML pages (review-html's arc theme), scoped to .rp so the app shell stays as it is. */
+/* The look of the report pages, scoped to .rp so the app shell stays as it is. */
 .rp {
   --bg2: #211e19;
   --edge: #3b362d;
@@ -616,7 +616,7 @@
   font-size: 14px;
 }
 
-/* The Elemzés: the Emlékgráf's analysis sections (distilled/graph_template.html), on the memory page. */
+/* The memory page's analysis sections. */
 .rp .an {
   --bg: #161411;
   --hard: 7px 7px 0 rgba(0, 0, 0, 0.5);

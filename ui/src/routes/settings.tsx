@@ -25,8 +25,6 @@ const SECTIONS = [
   ["st-general", "general"],
 ] as const;
 
-/* The app's settings in one place, kept in the instance's preferences file: the language, the identity the app opens
-   with, and each identity's agent config folder. */
 function Settings() {
   const { t } = useTranslation();
   usePageHeading(sectionTitle("Settings"), [{ label: t("settings.title") }]);
@@ -78,8 +76,6 @@ function Settings() {
   );
 }
 
-/* Who ownpast works with: the identity the app opens with, the identities with their folder and token,
-   and adding one; the only place an identity is created. */
 function Identities() {
   const { t } = useTranslation();
   const { preferences, update } = usePreferences();

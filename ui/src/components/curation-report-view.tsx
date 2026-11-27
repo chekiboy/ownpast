@@ -16,11 +16,9 @@ import { useTranslation } from "@/i18n";
 import { readStored } from "@/lib/stored";
 import "@/styles/curation.css";
 
-/* The curation report page: the memory map, the
-   proposals as cards with their diagrams, the filter and selection toolbar, Send / Revert / Done handed to the
-   curation session that waits for this page (`ownpast wait curation`), or shown to paste when none waits. Two things
-   are ownpast's own: a row can be discarded, and the user's word per row is kept in the report's JSON instead of side
-   files. */
+/* The curation report page: the memory map, the proposals as cards with their diagrams, the filter and selection
+   toolbar, Send / Revert / Done handed to the curation session that waits for this page (`ownpast wait curation`), or
+   shown to paste when none waits. */
 
 const RISKY = new Set(["delete", "merge", "move"]);
 type Draft = { sel: number[]; disc: number[]; notes: Record<string, string> };
@@ -681,7 +679,6 @@ function SentModal({ result, applied, onClose }: { result: DecisionsSent; applie
   );
 }
 
-/** A row's actions in the order they run, each in its colour. */
 function Badges({ actions }: { actions: CurationRow["actions"] }) {
   return actions.map((action, i) => (
     <Fragment key={action}>

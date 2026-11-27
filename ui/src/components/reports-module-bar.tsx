@@ -7,7 +7,6 @@ import { useTranslation } from "@/i18n";
 import { useKindInfo } from "@/lib/report-kinds";
 import { groupSessions } from "@/lib/sessions";
 
-/** The Reports module's own bar: the open report's session with its documents, then the ways in. */
 export function ReportsModuleBar({ session, current }: { session?: string | null; current?: string }) {
   const { t } = useTranslation();
   const kindInfo = useKindInfo();
