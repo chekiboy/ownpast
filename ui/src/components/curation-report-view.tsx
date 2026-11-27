@@ -1,4 +1,4 @@
-import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { CurationReportBody, CurationRow, DecisionsSent, RowFigure } from "@/client";
 import {
@@ -606,9 +606,16 @@ function ConfirmModal({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const [errors, setErrors] = useState<string[]>([]);
+  const [ownErrors, setErrors] = useState<string[]>([]);
   const [clicked, setClicked] = useState(false);
   const sending = useIsMutating({ mutationKey: SENDING }) > 0;
+  const sends = useMutationState({ filters: { mutationKey: SENDING }, select: (mutation) => mutation.state });
+  // a dialog opened while a send is on its way shows that send's refusal as its own
+  const [watched] = useState(() => (sending ? sends[sends.length - 1]?.submittedAt : undefined));
+  const refused = sends.find(
+    (send) => watched !== undefined && send.submittedAt === watched && send.status === "error",
+  );
+  const errors = refused ? [errorText(refused.error), ...ownErrors] : ownErrors;
   const pending = clicked || sending;
   return (
     <Modal title={title} kicker={kicker} onClose={onClose}>
