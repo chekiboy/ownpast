@@ -12,6 +12,7 @@ APP="$TARGET/$NAME.app"
 VERSION="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$REPO/server/pyproject.toml")"
 UV="$(command -v uv)" || { echo "uv not found on PATH" >&2; exit 1; }
 WORK="$(mktemp -d)"
+trap 'rm -r "$WORK"' EXIT
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
