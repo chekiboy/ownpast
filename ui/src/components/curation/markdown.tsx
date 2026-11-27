@@ -201,8 +201,9 @@ function cells(line: string): string[] {
     .map((cell) => cell.trim());
 }
 
-/* A code span is tried first at each position, so ** inside code stays literal; bold may hold whole code spans but no
-   other **, and no space just inside its markers. */
+/* The scan reaches a code span's opening backtick before any ** inside it, and bold takes a backtick that has a partner
+   only with its whole code span, so ** inside code stays literal; bold holds no other ** and no space just inside its
+   markers. */
 const INLINE = /(`[^`]+`|\*\*(?!\s)(?:`[^`]+`|`(?![^`]*`)|[^`*]|\*(?!\*))+?(?<!\s)\*\*|\[[^\]]+\]\(https?:\/\/[^)]+\))/;
 
 export function inline(text: string): ReactNode {
