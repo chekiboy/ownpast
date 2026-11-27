@@ -102,7 +102,7 @@ def test_state_is_applied_when_rows_were_sent(settings: Settings) -> None:
 
 
 def test_meta_file_wins_over_derivation_and_a_broken_one_is_reported(settings: Settings) -> None:
-    meta = settings.shared_roots["fw-state"] / "memory-curation/2026-10-26.meta.json"
+    meta = settings.shared_roots["legacy"] / "memory-curation/2026-10-26.meta.json"
     write(meta, json.dumps({"kind": "memory-curation", "title": "From meta", "writer": "memory-curation"}))
     curation = first(settings, "memory-curation")
     assert (curation.envelope_source, curation.envelope.title) == ("meta", "From meta")
@@ -116,9 +116,9 @@ def test_meta_file_wins_over_derivation_and_a_broken_one_is_reported(settings: S
 @pytest.mark.parametrize(
     "report_id",
     [
-        "artifacts:../fw-state/memory-curation/2026-10-26.md",
+        "artifacts:../legacy/memory-curation/2026-10-26.md",
         "artifacts:reviews/acme/shop/ABC-101/missing.md",
-        "fw-state:memory-curation/2026-10-26.sent.jsonl",
+        "legacy:memory-curation/2026-10-26.sent.jsonl",
         "nowhere:reviews/x.md",
         "private-claude:.private",
         "private-claude:../second-archive/journal/2026-10-29_5011e7aa.md",
