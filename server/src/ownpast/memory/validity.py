@@ -402,6 +402,7 @@ def read_note(roots: Roots, session: str, path: str) -> str | None:
 
 
 def reads(roots: Roots, session: str) -> str:
+    session = session[:8]
     seen: list[str] = []
     path = roots.state / READS_LOG
     if path.exists():
@@ -435,6 +436,7 @@ def reads(roots: Roots, session: str) -> str:
 def session_memories(roots: Roots, session: str) -> set[str]:
     """The store memories this session recalled (opened to recall) or read with the Read tool, leaving out a Read of a
     file it opened only to save, curate or review, or dumped."""
+    session = session[:8]
     read: set[str] = set()
     path = roots.state / READS_LOG
     if path.exists():
