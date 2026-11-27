@@ -229,7 +229,8 @@ def import_groups(
 
 def link_core(folder: Path, committer: GitCommitter, warnings: list[str]) -> list[str]:
     """The core files belong together: each one that names not every other gets a `Related:` line with the missing
-    [[links]], appended, in one commit. Returns the files that got one, below the memory root."""
+    [[links]], appended, in one commit; a link names the file stem, which is what recall resolves. Returns the files
+    that got one, below the memory root."""
     root = folder / MEMORY_DIR
     core = root / PERSONAL_DIR / CORE_DIR
     files = sorted(core.glob("*.md"))
@@ -237,10 +238,10 @@ def link_core(folder: Path, committer: GitCommitter, warnings: list[str]) -> lis
     changed = []
     for path in files:
         named = set(LINK.findall(card_of(root, path).body))
-        missing = [names[other] for other in files if other != path and not {names[other], other.stem} & named]
+        missing = [other.stem for other in files if other != path and not {names[other], other.stem} & named]
         if missing:
             text = path.read_text(encoding="utf-8").rstrip("\n")
-            related = ", ".join(f"[[{name}]]" for name in missing)
+            related = ", ".join(f"[[{stem}]]" for stem in missing)
             write_file(folder, path, f"{text}\n\nRelated: {related}\n".encode())
             changed.append(path)
     if changed:

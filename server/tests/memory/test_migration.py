@@ -401,12 +401,11 @@ def test_an_import_adds_the_default_core_files_the_core_lacks_and_keeps_the_ones
     assert (core / "user_profile.md").read_text() == memory("user-profile", "Their own profile.") + (
         "\nRelated: [[agent_self]], [[user_working_relationship]], [[watch_list]]\n"
     )
-    names = {"agent_self": "agent_self", "user_profile": "user-profile"}
-    names |= {"user_working_relationship": "user_working_relationship", "watch_list": "watch_list"}
-    for stem, name in names.items():
-        others = {f"[[{n}]]" for n in names.values() if n != name}
+    stems = ["agent_self", "user_profile", "user_working_relationship", "watch_list"]
+    for stem in stems:
+        others = {f"[[{other}]]" for other in stems if other != stem}
         assert others <= set(re.findall(r"\[\[[^\]]+\]\]", (core / f"{stem}.md").read_text())), stem
-    assert sorted(imported["core_linked"]) == [f"personal/core/{stem}.md" for stem in sorted(names)]
+    assert sorted(imported["core_linked"]) == [f"personal/core/{stem}.md" for stem in stems]
     index = core.parent / "MEMORY.md"
     assert index.is_file()
     assert index.read_text().splitlines() == [
@@ -426,10 +425,14 @@ def test_an_import_adds_the_default_core_files_the_core_lacks_and_keeps_the_ones
     assert again["core_defaults"] == [] and again["core_linked"] == []
 
 
-def test_the_default_core_files_link_to_each_other_by_names_recall_finds(
-    client: TestClient, settings: Settings, trial: dict[str, str], store: Path
+def test_the_core_files_link_to_each_other_by_the_file_stems_recall_finds(
+    client: TestClient, settings: Settings, trial: dict[str, str], store: Path, tmp_path: Path
 ) -> None:
-    call(client, trial, "import", {"sources": [{"path": str(store), "kind": "store"}], "groups": ["1:."]})
+    personal = tmp_path / "archive" / "memory"
+    write(personal / "core/user_profile.md", memory("user-profile", "Their own profile."))
+    write(personal / "MEMORY.md", "")
+    sources = [{"path": str(store), "kind": "store"}, {"path": str(personal), "kind": "personal"}]
+    call(client, trial, "import", {"sources": sources, "groups": ["1:.", "2:personal"]})
 
     core = trial_root(settings) / "memory" / "personal" / "core"
     for path in sorted(core.glob("*.md")):
