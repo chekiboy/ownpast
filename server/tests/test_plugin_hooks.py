@@ -141,7 +141,7 @@ def load_hook(monkeypatch: pytest.MonkeyPatch, file_name: str) -> types.ModuleTy
     return module
 
 
-def test_the_write_guard_sends_a_personal_memory_through_memory_save_not_a_hand_written_index_line(
+def test_the_write_guard_names_the_memory_skill_call_and_the_dir_not_a_hand_written_index_line(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     module = load_hook(monkeypatch, "memory-write-guard")
@@ -151,8 +151,9 @@ def test_the_write_guard_sends_a_personal_memory_through_memory_save_not_a_hand_
 
     reason = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["permissionDecisionReason"]
     personal_bullet = reason.split("\n  - ")[1]
-    assert "/id/personal/<name>.md" in personal_bullet
-    assert "`ownpast memory save`" in personal_bullet
+    assert "/id/personal" in personal_bullet
+    assert "call the Skill tool with skill `ownpast:memory` and args `<what to remember>`" in reason
+    assert "ownpast memory save" not in reason
     assert "MEMORY.md" not in reason
 
 

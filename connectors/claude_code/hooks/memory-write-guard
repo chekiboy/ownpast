@@ -84,16 +84,16 @@ def write_targets(segment):
 def answer(path, kind):
     roots = ownpast_hook.call("/api/v1/memory/where") or {}
     personal, memory = roots.get("personal"), roots.get("memory")
-    mine = (f"    {personal}/<name>.md, saved with `ownpast memory save`, which also sets its index line"
+    mine = (f"    {personal}"
             if personal else "    (ownpast did not answer: run `ownpast memory where --path personal`)")
     reason = (
-        f"Not written: {path} is the harness's {kind}. Memories go only into ownpast, through the "
-        f"ownpast:memory skill's Save (its format, level and index line), so they are recalled, scored and "
-        f"curated instead of drifting beside it. Save it there instead:\n"
+        f"Not written: {path} is the harness's {kind}. Memories go only into ownpast, so they are recalled, scored "
+        f"and curated instead of drifting beside it. Save it there instead: call the Skill tool with skill "
+        f"`ownpast:memory` and args `<what to remember>`; its Save sets the format, the level and the index line. "
+        f"The dir it goes to:\n"
         f"  - about the user, about you, or how the two of you work together → the personal dir:\n{mine}\n"
         f"  - a fact or practice for every repo, one project or one repo → the memory root"
-        f"{f' {memory}' if memory else ''}: `\"{ownpast_hook.CLI}\" memory where <repo path>` names the dir; "
-        f"save it with `ownpast memory save`.\n"
+        f"{f' {memory}' if memory else ''}: `\"{ownpast_hook.CLI}\" memory where <repo path>` names the dir.\n"
         f"Then continue the task.")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                              "permissionDecisionReason": reason}}))
