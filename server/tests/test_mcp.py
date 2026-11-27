@@ -145,6 +145,30 @@ def test_the_journal_is_kept_under_the_clients_session_and_where_reads_its_proje
     assert json.loads(where.content[0].text)["repo"].endswith("/memory/acme/shop")
 
 
+def test_each_index_footer_names_the_memory_index_call_for_the_part_to_read_next(
+    client: TestClient, settings: Settings, token: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from ownpast.memory import recall
+
+    lines = "".join(f"- feedback_g{n}.md — When g{n} happens\n" for n in range(6))
+    write(settings.state_dir / "identities" / "trial" / "memory" / "MEMORY.md", lines)
+    monkeypatch.setattr(recall, "PART_BUDGET", 80)
+    last, first = calls(
+        client,
+        settings,
+        token,
+        ("memory_index", {"task": "doing x in the shop", "part": 6}),
+        ("memory_index", {"task": "doing x in the shop"}),
+    )
+
+    assert first.content[0].text.endswith("Part 1 of 6: call memory_index again with part=2 for the next part.\n")
+    assert last.content[0].text.endswith(
+        "Not complete yet: this session has not read part 1, 2, 3, 4, 5. Call memory_index again with part=1,"
+        " then each other part named here.\n"
+    )
+    assert "index again" not in last.content[0].text.replace("memory_index again", "")
+
+
 def test_without_a_client_session_a_process_keeps_one_of_its_own(
     client: TestClient, settings: Settings, token: str
 ) -> None:

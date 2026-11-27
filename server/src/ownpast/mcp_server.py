@@ -206,7 +206,9 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
             },
         )
         text = str(found["text"]).replace(OPEN_LINE, MCP_OPEN_LINE) + str(found["footer"])
-        return text.replace("run index again", "call memory_index again")
+        return text.replace("run index again", "call memory_index again").replace(
+            "Run index again", "Call memory_index again"
+        )
 
     @mcp.tool(annotations=READ_ONLY)
     def memory_open(
