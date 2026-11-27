@@ -711,8 +711,8 @@ export const recallStart = <ThrowOnError extends boolean = false>(options: Optio
 /**
  * Recall Subagent Core
  *
- * The global index, the `reach: every-agent` core files and the memory map, for the SubagentStart hook to give
- * a subagent as context.
+ * The `reach: every-agent` core files and the memory map, for the SubagentStart hook to give a subagent as
+ * context.
  */
 export const recallSubagentCore = <ThrowOnError extends boolean = false>(options?: Options<RecallSubagentCoreData, ThrowOnError>): RequestResult<RecallSubagentCoreResponses, unknown, ThrowOnError> => (options?.client ?? client).get<RecallSubagentCoreResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

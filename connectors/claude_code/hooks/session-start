@@ -26,10 +26,6 @@ LEVELS = ("map", "personal", "compact")
 # the plugin's name before 0.6; a CLAUDE.md written then names its skills this way
 OLD_SKILL_PREFIX = "whaat:"
 CLAUDE_MD_NAMES = ("CLAUDE.md", "CLAUDE.local.md", os.path.join(".claude", "CLAUDE.md"))
-INDEX_CALL = (
-    "[memory] The memory index is not in this context: before your first reply, call the Skill tool with skill"
-    ' `ownpast:memory-recall` and args `index task="<what the message asks for>"` and read every part it gives.\n'
-)
 
 
 def main():
@@ -68,7 +64,7 @@ def main():
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}},
                          ensure_ascii=False))
     else:
-        print(text + INDEX_CALL)
+        print(text + ownpast_hook.INDEX_CALL)
 
 
 def claude_md_files(cwd):

@@ -245,8 +245,8 @@ class Started(BaseModel):
 
 class SubagentCore(BaseModel):
     text: str | None = Field(
-        description="What a subagent gets as context at its start: the global index, the every-agent core files when"
-        " one is marked, then the memory map."
+        description="What a subagent gets as context at its start: the every-agent core files when one is marked,"
+        " then the memory map."
     )
 
 

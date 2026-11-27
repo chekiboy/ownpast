@@ -5574,7 +5574,7 @@
                 "type": "null"
               }
             ],
-            "description": "What a subagent gets as context at its start: the global index, the every-agent core files when one is marked, then the memory map.",
+            "description": "What a subagent gets as context at its start: the every-agent core files when one is marked, then the memory map.",
             "title": "Text"
           }
         },
@@ -7941,7 +7941,7 @@
     },
     "/api/v1/memory/recall/subagent-core": {
       "get": {
-        "description": "The global index, the `reach: every-agent` core files and the memory map, for the SubagentStart hook to give\na subagent as context.",
+        "description": "The `reach: every-agent` core files and the memory map, for the SubagentStart hook to give a subagent as\ncontext.",
         "operationId": "recall_subagent_core",
         "responses": {
           "200": {

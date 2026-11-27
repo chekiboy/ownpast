@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -50,23 +51,60 @@ def test_the_per_message_note_names_the_skill_tool_call_not_a_shell_command() ->
     assert "run memory-recall" not in note
 
 
-def test_a_subagent_core_too_long_for_the_hooks_ends_with_the_skill_tool_call(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
+def load_subagent_start(monkeypatch: pytest.MonkeyPatch, text: str) -> Any:
     monkeypatch.syspath_prepend(str(PLUGIN / "hooks"))
     loader = importlib.machinery.SourceFileLoader("subagent_start", str(PLUGIN / "hooks" / "subagent-start"))
     module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
     loader.exec_module(module)
-    monkeypatch.setattr(module.ownpast_hook, "call", lambda path: {"text": "- a memory line\n" * 2000})
-    monkeypatch.setattr(sys, "argv", ["subagent-start", "1/1"])
+    monkeypatch.setattr(module.ownpast_hook, "call", lambda path: {"text": text})
+    return module
 
-    module.main()
 
-    context = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
-    assert context.endswith(
-        "[memory] the rest does not fit the hooks: call the Skill tool with skill `ownpast:memory-recall` and"
-        ' args `index task="<what you are doing>"`\n'
+def subagent_parts(module: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> list[str]:
+    printed = []
+    for part in range(1, 5):
+        monkeypatch.setattr(sys, "argv", ["subagent-start", f"{part}/4"])
+        module.main()
+        out = capsys.readouterr().out
+        printed.append(json.loads(out)["hookSpecificOutput"]["additionalContext"] if out else "")
+    return printed
+
+
+INDEX_CALL = (
+    "[memory] The memory index is not in this context: before your first reply, call the Skill tool with skill"
+    ' `ownpast:memory-recall` and args `index task="<what the message asks for>"` and read every part it gives.\n'
+)
+
+
+def test_a_subagent_s_last_hook_part_ends_with_the_skill_tool_call_that_gives_the_index(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    module = load_subagent_start(monkeypatch, "## Personal core for every agent\nWatch.\n\n## Memory map\n")
+
+    printed = subagent_parts(module, monkeypatch, capsys)
+
+    assert printed == [
+        "[memory] for this subagent, part 1/1:\n## Personal core for every agent\nWatch.\n\n## Memory map\n\n"
+        + INDEX_CALL,
+        "",
+        "",
+        "",
+    ]
+
+
+def test_a_subagent_core_too_long_for_the_hooks_says_so_and_still_ends_with_the_skill_tool_call(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    module = load_subagent_start(monkeypatch, "- a core line\n" * 4000)
+
+    printed = subagent_parts(module, monkeypatch, capsys)
+
+    assert all(part.startswith(f"[memory] for this subagent, part {n}/4:\n") for n, part in enumerate(printed, 1))
+    assert INDEX_CALL not in "".join(printed[:3])
+    assert printed[3].endswith(
+        "\n[memory] the rest of the every-agent core and the memory map does not fit the hooks\n\n" + INDEX_CALL
     )
+    assert all(len(part) < 10_000 for part in printed)
 
 
 def test_session_start_puts_in_the_core_and_the_map_but_no_index_part() -> None:

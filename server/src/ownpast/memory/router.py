@@ -238,8 +238,8 @@ def recall_start(call: StartCall, service: MemoryServiceDep, identity: IdentityD
 
 @router.get("/recall/subagent-core", response_model=SubagentCore)
 def recall_subagent_core(service: MemoryServiceDep, identity: IdentityDep) -> SubagentCore:
-    """The global index, the `reach: every-agent` core files and the memory map, for the SubagentStart hook to give
-    a subagent as context."""
+    """The `reach: every-agent` core files and the memory map, for the SubagentStart hook to give a subagent as
+    context."""
     return SubagentCore(text=session_start.subagent_core(service.roots(identity)))
 
 

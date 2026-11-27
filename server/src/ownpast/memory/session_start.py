@@ -2,11 +2,11 @@
 
 A setup without ownpast can put the global index, the `reach: every-agent` core files and the memory map in through
 CLAUDE.md imports; ownpast writes no imports, so the global index and the map are SessionStart levels of their own,
-the every-agent files stay in the core block of the main session, and a subagent gets the global index, them and the
-map from a SubagentStart hook (subagent_core). Measured 2026-11-04 on Claude Code 2.1.318: a subagent and an
-in-process teammate run SubagentStart and no SessionStart, a teammate in its own tmux pane runs SessionStart and no
-SubagentStart, so each agent gets the text once. Each hook's output is capped at 10,000 characters, so an index or the
-core is split across several hook commands (part N of M).
+the every-agent files stay in the core block of the main session, and a subagent gets them and the map from a
+SubagentStart hook (subagent_core); no agent gets the index at its start, it reads it through the recall skill.
+In Claude Code a subagent and an in-process teammate run SubagentStart and no SessionStart, and a teammate in its own
+tmux pane runs SessionStart and no SubagentStart, so each agent gets the text once. Each hook's output is capped at
+10,000 characters, so the core is split across several hook commands (part N of M).
 """
 
 import datetime
@@ -115,14 +115,10 @@ def every_agent_text(core: str, names: list[str]) -> str:
 
 
 def subagent_core(roots: Roots) -> str:
-    """What a subagent's prompt gets in front, in this order: the global
-    index, the every-agent core files when one is marked, then the memory map; the SubagentStart hook splits it
-    under the cap."""
+    """What a subagent's prompt gets in front: the every-agent core files when one is marked, then the memory map;
+    the SubagentStart hook splits it under the cap. The index is left out, as at session start: a long one would fill
+    the hooks and push the core out, and the recall skill gives all of it."""
     parts = []
-    index = os.path.join(roots.store, "MEMORY.md")
-    if os.path.isfile(index):
-        with open(index, encoding="utf-8") as handle:
-            parts.append(handle.read().strip() + "\n")
     core = os.path.join(roots.personal, "core")
     names = sorted(n for n in os.listdir(core) if n.endswith(".md")) if os.path.isdir(core) else []
     marked = [n for n in names if reaches_every_agent(os.path.join(core, n))]

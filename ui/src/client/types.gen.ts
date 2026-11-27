@@ -3419,7 +3419,7 @@ export type SubagentCore = {
     /**
      * Text
      *
-     * What a subagent gets as context at its start: the global index, the every-agent core files when one is marked, then the memory map.
+     * What a subagent gets as context at its start: the every-agent core files when one is marked, then the memory map.
      */
     text: string | null;
 };

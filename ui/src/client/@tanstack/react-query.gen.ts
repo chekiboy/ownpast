@@ -1008,8 +1008,8 @@ export const recallSubagentCoreQueryKey = (options?: Options<RecallSubagentCoreD
 /**
  * Recall Subagent Core
  *
- * The global index, the `reach: every-agent` core files and the memory map, for the SubagentStart hook to give
- * a subagent as context.
+ * The `reach: every-agent` core files and the memory map, for the SubagentStart hook to give a subagent as
+ * context.
  */
 export const recallSubagentCoreOptions = (options?: Options<RecallSubagentCoreData>) => queryOptions<RecallSubagentCoreResponse, DefaultError, RecallSubagentCoreResponse, ReturnType<typeof recallSubagentCoreQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {

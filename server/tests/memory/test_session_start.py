@@ -144,7 +144,7 @@ def test_a_subagent_gets_the_every_agent_files_without_their_frontmatter(
     )
 
 
-def test_a_subagent_gets_the_global_index_the_every_agent_core_and_the_map_in_the_order_claude_md_imports_them(
+def test_a_subagent_gets_the_every_agent_core_and_the_map_but_not_the_global_index(
     client: TestClient, trial: dict[str, str], folder: Path
 ) -> None:
     write(folder / "memory/MEMORY.md", "- feedback_a.md — when a\n- feedback_b.md — when b\n")
@@ -152,10 +152,9 @@ def test_a_subagent_gets_the_global_index_the_every_agent_core_and_the_map_in_th
 
     text = client.get("/api/v1/memory/recall/subagent-core", headers=trial).json()["text"]
 
-    index, rest = text.split("\n\n", 1)
-    assert index == "- feedback_a.md — when a\n- feedback_b.md — when b"
     core = "## Personal core for every agent\n(personal:core/watch_list.md)\nWatch.\n"
-    assert rest.startswith(core + "\n## Memory map\n")
+    assert text.startswith(core + "\n## Memory map\n")
+    assert "feedback_a.md" not in text
 
 
 def test_the_memory_map_lists_each_indexed_dir_below_the_root_with_its_count_and_leaves_personal_out(
