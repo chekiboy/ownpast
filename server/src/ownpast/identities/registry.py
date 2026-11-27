@@ -4,7 +4,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ownpast.config import IDENTITY_ID, Settings, instance_identity_folder, same_identity
+from ownpast.distilled.store import DISTILLED_DIR
 from ownpast.git import GitCommitError, GitCommitter
+from ownpast.journal.store import DECISIONS_DIR, JOURNAL_DIR, SESSION_REPORTS_DIR
 from ownpast.platform.files import write_private
 from ownpast.reports.service import PRIVATE_MARKER
 from ownpast.reports.store import Root, roots_from
@@ -12,7 +14,7 @@ from ownpast.reports.store import Root, roots_from
 TOKENS_DIR_NAME = "tokens"
 # the token itself, kept so ownpast can later write it into the identity's own agent config
 SECRETS_DIR_NAME = "identity-secrets"
-NEVER_SHARED_DIRS = ("journal", "session-reports", "memory/personal", "distilled", "decisions")
+NEVER_SHARED_DIRS = (JOURNAL_DIR, SESSION_REPORTS_DIR, "memory/personal", DISTILLED_DIR, DECISIONS_DIR)
 STATE_DIR_NAME = "state"
 
 

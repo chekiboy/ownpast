@@ -26,7 +26,7 @@ LEGACY_SHARED_ROOTS = {
 }
 SHARED_ROOT_KEY = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 # a report's id starts with its root's key, and an identity's own root is private-<identity>
-RESERVED_ROOT_PREFIX = "private-"
+PRIVATE_ROOT_PREFIX = "private-"
 SHARED_REPORTS_SHAPE = (
     'OWNPAST_SHARED_REPORTS must be a JSON object of root key → {"path": folder, "dirs": [report dirs below it]}'
 )
@@ -148,10 +148,9 @@ def _shared_reports(raw: str | None) -> dict[str, tuple[Path, tuple[str, ...]]]:
         raise SharedReportsConfigError(SHARED_REPORTS_SHAPE)
     roots = {}
     for key, root in parsed.items():
-        if not SHARED_ROOT_KEY.match(key) or key.startswith(RESERVED_ROOT_PREFIX):
+        if not SHARED_ROOT_KEY.match(key) or key.startswith(PRIVATE_ROOT_PREFIX):
             raise SharedReportsConfigError(
-                f"shared root key {key!r} must match {SHARED_ROOT_KEY.pattern}"
-                f" and not start with {RESERVED_ROOT_PREFIX}"
+                f"shared root key {key!r} must match {SHARED_ROOT_KEY.pattern} and not start with {PRIVATE_ROOT_PREFIX}"
             )
         dirs = root.get("dirs") if isinstance(root, dict) else None
         if (

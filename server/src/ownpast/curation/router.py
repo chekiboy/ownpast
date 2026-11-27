@@ -30,7 +30,7 @@ from ownpast.journal.service import JournalService
 from ownpast.journal.store import CURATION_DIR
 from ownpast.memory.service import MEMORY_DIR
 from ownpast.memory.validity import commit_dates
-from ownpast.reports.store import PRIVATE_ROOT_PREFIX
+from ownpast.reports.store import ReportFile, private_root
 from ownpast.security import require_admin, require_identity
 
 router = APIRouter(prefix="/api/v1/curation", tags=["curation"])
@@ -185,6 +185,7 @@ def discarded_proposals(request: Request, identity: IdentityDep) -> list[Discard
     registry: IdentityRegistry = request.app.state.registry
     home = registry.folder_of(identity)
     _, last_change = commit_dates(str(home / MEMORY_DIR))
+    root = private_root(identity, home)
     found: list[Discarded] = []
     for path in sorted((home / CURATION_DIR).rglob("*_memory-curation.json"), reverse=True):
         try:
@@ -192,7 +193,7 @@ def discarded_proposals(request: Request, identity: IdentityDep) -> list[Discard
         except ValueError:
             continue
         day = (document.envelope.created_date or date.min).isoformat()
-        report_id = f"{PRIVATE_ROOT_PREFIX}{identity}:{path.relative_to(home).as_posix()}"
+        report_id = ReportFile(root, path).id
         for row in document.body.rows:
             if row.decision != "reject":
                 continue

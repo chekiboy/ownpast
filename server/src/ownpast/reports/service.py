@@ -6,6 +6,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from ownpast.journal.store import CURATION_DIR, DECISIONS_DIR, JOURNAL_DIR, SESSION_REPORTS_DIR
 from ownpast.reports.exceptions import ReportNotFoundError
 from ownpast.reports.schemas import (
     Envelope,
@@ -45,21 +46,20 @@ SESSION_IN_NAME = re.compile(r"(?:_session-report_([0-9a-f]{8})_|^\d{4}-\d{2}-\d
 INVALID_DOCUMENT_WARNING = "{name} is not a valid document ({reason}); its envelope is derived from its path"
 
 
+KIND_OF_DIR = {
+    "investigations": "investigation",
+    CURATION_DIR: "memory-curation",
+    SESSION_REPORTS_DIR: "session-report",
+    JOURNAL_DIR: "journal",
+    DECISIONS_DIR: "decisions",
+}
+
+
 def kind_of(report: ReportFile) -> str:
     top_dir = report.rel_path.split("/", 1)[0]
     if top_dir == "reviews":
         return "development" if report.path.name.endswith("-development.md") else "review"
-    if top_dir == "investigations":
-        return "investigation"
-    if top_dir == "memory-curation":
-        return "memory-curation"
-    if top_dir == "session-reports":
-        return "session-report"
-    if top_dir == "journal":
-        return "journal"
-    if top_dir == "decisions":
-        return "decisions"
-    return "markdown"
+    return KIND_OF_DIR.get(top_dir, "markdown")
 
 
 def created_date_of(report: ReportFile) -> date:
