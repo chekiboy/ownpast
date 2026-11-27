@@ -70,7 +70,7 @@ const D = /*DATA*/null;
 const byId = Object.fromEntries(D.nodes.map(n => [n.id, n]));
 document.getElementById("kick").textContent = D.kicker;
 if (D.embed) document.body.classList.add("embed");
-// the distillate (2026-10-16), drawn faint: its types, kinds and ids start with "d:"
+// the distillate, drawn faint: its types, kinds and ids start with "d:"
 const isOld = t => t === "old" || t === "d:old";
 const faintLayer = !!D.distilled;
 const faint = n => faintLayer && n.type.startsWith("d:");

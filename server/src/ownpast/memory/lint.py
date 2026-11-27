@@ -7,9 +7,8 @@ the store file it names history. A broken link whose name matches exactly one me
 prefix are set aside (an older name form) gets that memory's name as a suggestion.
 Stale candidates are checked against each repo's last-fetched origin default ref, never a working tree;
 nothing is fetched. Repo roots come from MEMORY_REPO_ROOTS (colon-separated); without it, no path is checked.
-Validity: scored as memory/validity.py describes, from the `source` weight, `confirmed`, the file's first commit and
-the days it held (the identity's memory-outcomes.log). A superseded file without an index line is history: it stays out
-of the duplicate, stale and validity checks.
+Validity: scored as memory/validity.py describes. A superseded file without an index line is history: it stays out of
+the duplicate, stale and validity checks.
 Size and index-drift are reported only for a memory unchanged for FRESH_DAYS (one still being shaped is left alone),
 and size only when the body is over its budget by more than OVER_BUDGET_SLACK.
 """

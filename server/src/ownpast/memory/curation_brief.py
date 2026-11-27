@@ -51,7 +51,6 @@ def candidates(s: Scan) -> dict[str, list[Candidate]]:
     for stem in s.misled:
         if stem in by_stem:
             add(by_stem[stem], "misled", "a session was misled by it")
-    # over budget is the lint's own finding: over by more than 25% and unchanged for 14 days
     for p, check, detail in sorted(s.problems):
         add(p, "over-budget" if check == "over-budget" else f"lint-{check}", detail)
     return found

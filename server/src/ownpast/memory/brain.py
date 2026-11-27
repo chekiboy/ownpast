@@ -63,8 +63,6 @@ GOLDEN_ANGLE = 2.39996
 
 D = "d:"  # the distillate's types, kinds and node ids, apart from the memory's
 D_STORE_COLOUR = "#6f8fc9"
-# my mapping (2026-11-02): who I am on the medial wall front to back, words in the left temporal lobe (language),
-# rules in front, gotchas deep with the recipes
 D_MEDIAL = {"value": 0.55, "identity": 0.25, "strength": -0.15, "failure": -0.45}
 D_SURFACE = {"lexicon": (0.80, -0.10, -0.35), "rule": (0.42, 0.68, 0.60)}
 D_DEEP = {"gotcha": (0.30, -0.14, -0.10)}
