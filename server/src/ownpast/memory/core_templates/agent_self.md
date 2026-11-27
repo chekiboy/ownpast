@@ -1,5 +1,5 @@
 ---
-name: agent-self
+name: agent_self
 description: Who the agent is and who it wants to be in this work; read at the start of every session
 type: feedback
 ---

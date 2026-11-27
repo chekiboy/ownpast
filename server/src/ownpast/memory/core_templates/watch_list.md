@@ -1,5 +1,5 @@
 ---
-name: watch-list
+name: watch_list
 description: The mistakes that keep coming back; every agent reads it, subagents too
 type: feedback
 reach: every-agent

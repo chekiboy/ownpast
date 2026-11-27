@@ -399,10 +399,10 @@ def test_an_import_adds_the_default_core_files_the_core_lacks_and_keeps_the_ones
         "personal/core/watch_list.md",
     ]
     assert (core / "user_profile.md").read_text() == memory("user-profile", "Their own profile.") + (
-        "\nRelated: [[agent-self]], [[user-working-relationship]], [[watch-list]]\n"
+        "\nRelated: [[agent_self]], [[user_working_relationship]], [[watch_list]]\n"
     )
-    names = {"agent_self": "agent-self", "user_profile": "user-profile"}
-    names |= {"user_working_relationship": "user-working-relationship", "watch_list": "watch-list"}
+    names = {"agent_self": "agent_self", "user_profile": "user-profile"}
+    names |= {"user_working_relationship": "user_working_relationship", "watch_list": "watch_list"}
     for stem, name in names.items():
         others = {f"[[{n}]]" for n in names.values() if n != name}
         assert others <= set(re.findall(r"\[\[[^\]]+\]\]", (core / f"{stem}.md").read_text())), stem
@@ -424,6 +424,20 @@ def test_an_import_adds_the_default_core_files_the_core_lacks_and_keeps_the_ones
     assert git(trial_root(settings), "status", "--porcelain") == ""
     again = call(client, trial, "import", {"sources": sources, "groups": ["1:."]}).json()
     assert again["core_defaults"] == [] and again["core_linked"] == []
+
+
+def test_the_default_core_files_link_to_each_other_by_names_recall_finds(
+    client: TestClient, settings: Settings, trial: dict[str, str], store: Path
+) -> None:
+    call(client, trial, "import", {"sources": [{"path": str(store), "kind": "store"}], "groups": ["1:."]})
+
+    core = trial_root(settings) / "memory" / "personal" / "core"
+    for path in sorted(core.glob("*.md")):
+        opened = [{"file": f"personal:core/{path.name}", "path": str(path.resolve())}]
+        framed = client.post(
+            "/api/v1/memory/recall/frame", json={"session": "abcd1234", "opened": opened}, headers=trial
+        ).json()["context"]
+        assert "Related:" in framed and "no memory of that name" not in framed, path.name
 
 
 def test_an_import_names_the_brought_memories_that_link_to_none_and_none_to_them(

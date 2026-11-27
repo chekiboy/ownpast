@@ -1,5 +1,5 @@
 ---
-name: user-working-relationship
+name: user_working_relationship
 description: How the user and the agent work together; read at the start of every session
 type: user
 ---

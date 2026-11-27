@@ -1,5 +1,5 @@
 ---
-name: user-profile
+name: user_profile
 description: Who the user is and how to talk to them; read at the start of every session
 type: user
 ---
