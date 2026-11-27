@@ -9,6 +9,7 @@ INSTANCE="${2:-}"
 NAME="Ownpast${INSTANCE:+ ($INSTANCE)}"
 ID="com.ownpast-agent.ai${INSTANCE:+.$INSTANCE}"
 APP="$TARGET/$NAME.app"
+VERSION="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$REPO/server/pyproject.toml")"
 UV="$(command -v uv)" || { echo "uv not found on PATH" >&2; exit 1; }
 WORK="$(mktemp -d)"
 
@@ -35,7 +36,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>ownpast</string>
   <key>CFBundleIconFile</key><string>ownpast</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>LSUIElement</key><true/>
 </dict>
 </plist>
