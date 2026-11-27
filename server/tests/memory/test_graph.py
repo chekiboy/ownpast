@@ -218,7 +218,7 @@ def test_a_distillate_written_before_its_phases_named_a_user_and_its_first_day_s
         "kinds": {},
         "nodes": [{"id": "f1", "type": "failure", "label": "l", "date": "2026-10-01"}],
         "edges": [],
-        "phases": [{"span": "09-02 → 09-23", "title": "t", "me": "m", "robi": "r"}],
+        "phases": [{"span": "09-02 → 09-23", "title": "t", "me": "m", "alias": "r"}],
     }
     write(settings.state_dir / "identities/trial/distilled/graph/graph.json", json.dumps(graph))
 
