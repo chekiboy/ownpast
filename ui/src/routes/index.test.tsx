@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IdentityMemory, MemoryCard } from "@/client";
 import { client } from "@/client/client.gen";
+import { ModuleBarProvider, ModuleBarSlot } from "@/components/shell/module-bar";
 import { Route as HomeRoute } from "./index";
 import { Route as MemoryRoute } from "./memory";
 
@@ -39,7 +40,7 @@ function server(input: RequestInfo | URL): Promise<Response> {
 afterEach(() => vi.restoreAllMocks());
 
 describe("Home", () => {
-  it("opens as many memories to check as its tile counts", async () => {
+  it("opens as many memories to check as its tile counts, with their levels marked in the module bar", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(server);
     client.setConfig({ baseUrl: "http://localhost" });
     const root = createRootRoute();
@@ -50,7 +51,10 @@ describe("Home", () => {
     const history = createMemoryHistory({ initialEntries: ["/?identity=demo"] });
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <RouterProvider router={createRouter({ routeTree, history })} />
+        <ModuleBarProvider>
+          <ModuleBarSlot />
+          <RouterProvider router={createRouter({ routeTree, history })} />
+        </ModuleBarProvider>
       </QueryClientProvider>,
     );
 
@@ -60,5 +64,9 @@ describe("Home", () => {
 
     expect(await screen.findByText("b_unsure")).toBeInTheDocument();
     expect(document.querySelectorAll("[data-path]")).toHaveLength(2);
+    const marked = [...document.querySelectorAll(".sh-item.on")].map((item) => item.textContent);
+    expect(marked).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^uncertain/), expect.stringMatching(/^stale/)]),
+    );
   });
 });

@@ -226,7 +226,7 @@ function MemoryModuleBar({
                 type="button"
                 key={name}
                 title={labels.level(name)}
-                className={`sh-item${level === name ? " on" : ""}`}
+                className={`sh-item${level?.split(",").includes(name) ? " on" : ""}`}
                 onClick={() => go({ ...list, level: level === name ? undefined : name })}
               >
                 <i className="dot" style={{ background: LEVEL_COLOUR[name] }} />
