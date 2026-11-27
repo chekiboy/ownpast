@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -128,3 +129,26 @@ def test_a_session_whose_claude_md_names_the_old_skill_is_told_the_new_name(
 
     assert ("use `ownpast:<name>`" in out) is noted
     assert (str(config / "CLAUDE.md") in out or str(project.parent / "CLAUDE.md") in out) is noted
+
+
+def load_hook(monkeypatch: pytest.MonkeyPatch, file_name: str) -> types.ModuleType:
+    monkeypatch.syspath_prepend(str(PLUGIN / "hooks"))
+    loader = importlib.machinery.SourceFileLoader(file_name.replace("-", "_"), str(PLUGIN / "hooks" / file_name))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module
+
+
+def test_the_write_guard_sends_a_personal_memory_through_memory_save_not_a_hand_written_index_line(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    module = load_hook(monkeypatch, "memory-write-guard")
+    monkeypatch.setattr(module.ownpast_hook, "call", lambda path: {"personal": "/id/personal", "memory": "/id/memory"})
+
+    module.answer("/config/projects/x/memory/note.md", "auto-memory")
+
+    reason = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["permissionDecisionReason"]
+    personal_bullet = reason.split("\n  - ")[1]
+    assert "/id/personal/<name>.md" in personal_bullet
+    assert "`ownpast memory save`" in personal_bullet
+    assert "MEMORY.md" not in reason
