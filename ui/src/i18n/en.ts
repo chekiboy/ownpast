@@ -128,7 +128,7 @@ export const en = {
       trust: "Trust",
       types: "Types",
       distillate: "Distillate",
-      distillateTitle: "The 2026-10-16 distillate: self-image, relationship, lexicon and gotchas, from the transcripts",
+      distillateTitle: "The identity's distillate: self-image, relationship, lexicon and gotchas, from the transcripts",
       distillatePrefix: "Distillate · ",
       brain: "Brain",
       brainMeta: "{{memories}} memories · {{edges}} connections",

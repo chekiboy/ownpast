@@ -132,7 +132,7 @@ export const hu = {
       trust: "Megbízhatóság",
       types: "Típusok",
       distillate: "Desztillátum",
-      distillateTitle: "A 2026-10-16-i desztillátum: önkép, kapcsolat, lexikon és buktatók, a transcriptekből",
+      distillateTitle: "Az identitás desztillátuma: önkép, kapcsolat, lexikon és buktatók, a transcriptekből",
       distillatePrefix: "Desztillátum · ",
       brain: "Agy",
       brainMeta: "{{memories}} memória · {{edges}} kapcsolat",
