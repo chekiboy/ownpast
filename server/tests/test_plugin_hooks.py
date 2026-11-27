@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from ownpast.memory import session_start
+
 PLUGIN = Path(__file__).resolve().parents[2] / "connectors" / "claude_code"
 
 
@@ -152,3 +154,11 @@ def test_the_write_guard_sends_a_personal_memory_through_memory_save_not_a_hand_
     assert "/id/personal/<name>.md" in personal_bullet
     assert "`ownpast memory save`" in personal_bullet
     assert "MEMORY.md" not in reason
+
+
+def test_the_subagent_hook_splits_its_core_at_the_cap_the_server_splits_the_personal_core_at(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    module = load_hook(monkeypatch, "subagent-start")
+
+    assert module.CAP == session_start.CAP

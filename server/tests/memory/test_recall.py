@@ -1,10 +1,15 @@
+import importlib.machinery
+import importlib.util
 import json
+import types
 from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from typer.testing import CliRunner
 
+import ownpast.cli.main as cli
 from ownpast.config import Settings
 from tests.conftest import TOKEN, write
 
@@ -428,3 +433,47 @@ def test_an_index_answer_is_corrected_for_an_agent_that_did_not_read_the_parts_i
     assert main is None
     assert alone["missing"] == list(range(2, parts)) and named is None
     assert beyond.status_code == 422
+
+
+HOOKS = Path(__file__).resolve().parents[3] / "connectors" / "claude_code" / "hooks"
+
+
+def memory_frame(monkeypatch: pytest.MonkeyPatch) -> types.ModuleType:
+    monkeypatch.syspath_prepend(str(HOOKS))
+    loader = importlib.machinery.SourceFileLoader("memory_frame", str(HOOKS / "memory-frame"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    return module
+
+
+def test_the_frame_hook_reads_the_file_and_path_from_what_memory_open_prints(
+    client: TestClient, trial: dict[str, str], memory: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    hook = memory_frame(monkeypatch)
+    opened = call(client, trial, "open", file="acme/shop/feedback_r.md", because="reviewing the shop").json()
+    monkeypatch.setattr(cli, "_recall", lambda op, payload: opened)
+
+    printed = CliRunner().invoke(cli.app, ["memory", "open", "file=acme/shop/feedback_r.md", "because=r"]).stdout
+
+    assert hook.OPENED.findall(printed) == [
+        ("acme/shop/feedback_r.md", str((memory / "acme/shop/feedback_r.md").resolve()))
+    ]
+
+
+def test_the_frame_hook_reads_the_digest_and_parts_from_every_index_answer_header(
+    client: TestClient, trial: dict[str, str], memory: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from ownpast.memory import recall
+
+    hook = memory_frame(monkeypatch)
+    write(memory / "MEMORY.md", "".join(f"- feedback_g{n}.md — When g{n} happens\n" for n in range(6)))
+    monkeypatch.setattr(recall, "PART_BUDGET", 80)
+    first = call(client, trial, "index", task="review the shop", cwd="/x").json()
+    digest, parts = first["digest"], first["parts"]
+    for n in range(2, parts + 1):
+        call(client, trial, "index", task="review the shop", cwd="/x", part=n)
+    known = call(client, trial, "index", task="review the shop", cwd="/x", known=digest).json()
+
+    assert parts > 1
+    assert hook.PART.findall(first["text"] + first["footer"]) == [(digest, "1", str(parts))]
+    assert hook.UNCHANGED.findall(known["text"] + known["footer"]) == [(digest, str(parts))]
