@@ -6,7 +6,6 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -15,7 +14,7 @@ import typer
 import uvicorn
 
 from ownpast import agent
-from ownpast.config import Settings, load_settings
+from ownpast.config import Settings, claude_settings_file, load_settings
 from ownpast.git import GitCommitter
 from ownpast.handoff.store import WAIT_SECONDS
 from ownpast.health.router import APP_NAMES
@@ -146,11 +145,9 @@ def ensure() -> None:
     typer.echo(_ensure_running(load_settings()))
 
 
-def claude_settings_file(global_: bool, cwd: Path, environ: Mapping[str, str]) -> Path:
+def identity_settings_file(global_: bool, cwd: Path) -> Path:
     """The project's own local settings, or with --global the settings of the Claude config dir in use."""
-    if global_:
-        return Path(environ.get("CLAUDE_CONFIG_DIR") or "~/.claude").expanduser() / "settings.json"
-    return cwd / ".claude" / "settings.local.json"
+    return claude_settings_file() if global_ else cwd / ".claude" / "settings.local.json"
 
 
 def _connect_token(settings: Settings, identity: str) -> str:
@@ -193,8 +190,8 @@ def connect(
     project's local settings only. ownpast's plugin goes into the user's Claude settings, since Claude Code does
     not load plugin folders from a project's settings, and its recall rule into that config's CLAUDE.md, since a
     plugin cannot bring one. Starts the server when it does not run."""
-    identity_file = claude_settings_file(global_, Path.cwd(), os.environ)
-    plugin_file = claude_settings_file(True, Path.cwd(), os.environ)
+    identity_file = identity_settings_file(global_, Path.cwd())
+    plugin_file = claude_settings_file()
     try:
         agent.check_writable(identity_file)
         agent.check_writable(plugin_file)
@@ -785,18 +782,8 @@ def wait_for_decisions(
 ) -> None:
     """Wait until the user answers the page, then print the answer, one line per row. Run it in the background: it
     asks the server in short calls, so a server restart in between only delays it."""
-    settings = load_settings()
-    token = _identity_token(settings)
-    while True:
-        try:
-            collected = _post_json(settings, "/api/v1/journal/decisions/collect", {"report_id": report}, token)
-        except (urllib.error.URLError, ConnectionError, TimeoutError):
-            time.sleep(every)
-            continue
-        if collected["sent"]:
-            typer.echo(collected["text"])
-            return
-        time.sleep(every)
+    collected = _poll_until("/api/v1/journal/decisions/collect", {"report_id": report}, "sent", every)
+    typer.echo(collected["text"])
 
 
 @app.command("wait")
@@ -815,15 +802,20 @@ def wait_for_page(
     if not work:
         typer.echo(f"ownpast wait {kind} needs {'--report' if kind == 'curation' else '--plan'}", err=True)
         raise typer.Exit(2)
+    handed = _poll_until("/api/v1/handoff/next", {"kind": kind, "work": work}, "call", every)
+    typer.echo(handed["call"])
+
+
+def _poll_until(path: str, payload: dict[str, object], field: str, every: float) -> Any:
+    """POST until the answer's `field` is set; an unreachable server, as during a restart, only delays it."""
     settings = load_settings()
     token = _identity_token(settings)
     while True:
         try:
-            handed = _post_json(settings, "/api/v1/handoff/next", {"kind": kind, "work": work}, token)
+            answer = _post_json(settings, path, payload, token)
         except (urllib.error.URLError, ConnectionError, TimeoutError):
             time.sleep(every)
             continue
-        if handed["call"]:
-            typer.echo(handed["call"])
-            return
+        if answer[field]:
+            return answer
         time.sleep(every)

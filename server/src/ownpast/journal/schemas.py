@@ -89,7 +89,7 @@ class CurationRowsSaved(BaseModel):
     warnings: list[str]
 
 
-class SavedCurationReport(BaseModel):
+class SavedDocument(BaseModel):
     report_id: str
     replaced: bool
     commit: str | None
@@ -97,12 +97,12 @@ class SavedCurationReport(BaseModel):
     warnings: list[str]
 
 
-class SavedSessionReport(BaseModel):
-    report_id: str
-    replaced: bool
-    commit: str | None
-    envelope: Envelope
-    warnings: list[str]
+class SavedCurationReport(SavedDocument):
+    pass
+
+
+class SavedSessionReport(SavedDocument):
+    pass
 
 
 class DecisionsSave(Strict):
@@ -116,12 +116,8 @@ class DecisionsSave(Strict):
     report: DecisionsBodyIn
 
 
-class SavedDecisions(BaseModel):
-    report_id: str
-    replaced: bool
-    commit: str | None
-    envelope: Envelope
-    warnings: list[str]
+class SavedDecisions(SavedDocument):
+    pass
 
 
 class DecisionAnswer(Strict):

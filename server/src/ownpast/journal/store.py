@@ -1,7 +1,7 @@
 import os
 from datetime import date
 from pathlib import Path
-from typing import Protocol, TypeVar
+from typing import TypeVar
 
 from pydantic import BaseModel
 
@@ -17,22 +17,6 @@ Document = TypeVar("Document", bound=BaseModel)
 
 def month_dir(base: Path, day: date) -> Path:
     return base / f"{day.year:04d}" / f"{day.month:02d}"
-
-
-class JournalStore(Protocol):
-    def entry_path(self, folder: Path, entry_date: date, session: str) -> Path: ...
-
-    def session_reports(self, folder: Path, session: str) -> list[Path]: ...
-
-    def session_report_path(self, folder: Path, report_date: date, session: str, slug: str) -> Path: ...
-
-    def curation_report_path(self, folder: Path, report_date: date) -> Path: ...
-
-    def decisions_path(self, folder: Path, day: date, session: str, slug: str) -> Path: ...
-
-    def read(self, path: Path, model: type[Document]) -> Document | None: ...
-
-    def write(self, folder: Path, path: Path, document: BaseModel) -> bool: ...
 
 
 class FileJournalStore:

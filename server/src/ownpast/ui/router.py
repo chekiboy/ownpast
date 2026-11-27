@@ -13,12 +13,8 @@ router = APIRouter(include_in_schema=False)
 
 
 @router.get("/")
-def redirect_to_ui() -> RedirectResponse:
-    return RedirectResponse(f"{UI_PREFIX}/")
-
-
 @router.get(UI_PREFIX)
-def redirect_to_ui_root() -> RedirectResponse:
+def redirect_to_ui() -> RedirectResponse:
     return RedirectResponse(f"{UI_PREFIX}/")
 
 

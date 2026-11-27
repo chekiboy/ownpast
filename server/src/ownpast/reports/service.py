@@ -18,7 +18,7 @@ from ownpast.reports.schemas import (
     ReportState,
     ReportSummary,
 )
-from ownpast.reports.store import META_SUFFIX, ReportFile, ReportStore, report_key
+from ownpast.reports.store import META_SUFFIX, FileReportStore, ReportFile, report_key
 from ownpast.reports.types.decisions import DecisionsBody, DecisionsContent
 from ownpast.reports.types.journal import JournalBody, JournalContent
 from ownpast.reports.types.markdown import parse_markdown
@@ -126,20 +126,23 @@ def _parsed(report: ReportFile, text: str) -> dict[str, Any] | None:
     return document if isinstance(document, dict) else None
 
 
+def _read(report: ReportFile) -> tuple[str, dict[str, Any] | None]:
+    text = report.path.read_text(encoding="utf-8")
+    return text, _parsed(report, text)
+
+
 def _newest_first(summary: ReportSummary) -> tuple[date, str]:
     return summary.envelope.created_date or date.min, summary.id
 
 
 class ReportService:
-    def __init__(self, store: ReportStore) -> None:
+    def __init__(self, store: FileReportStore) -> None:
         self._store = store
 
     def list_reports(
         self, kind: str | None = None, identity: str | None = None, tag: str | None = None, session: str | None = None
     ) -> list[ReportSummary]:
-        summaries = [
-            self._summary(report, report.path.read_text(encoding="utf-8")) for report in self._store.list_files()
-        ]
+        summaries = [self._summary(report, *_read(report)) for report in self._store.list_files()]
         if kind is not None:
             summaries = [summary for summary in summaries if summary.envelope.kind == kind]
         if identity is not None:
@@ -160,13 +163,12 @@ class ReportService:
         report = self._store.find(report_id)
         if report is None:
             raise ReportNotFoundError(report_id)
-        text = report.path.read_text(encoding="utf-8")
-        summary = self._summary(report, text)
-        return ReportDetail(**summary.model_dump(), body=content_of(report, summary.envelope.kind, text))
+        text, document = _read(report)
+        summary = self._summary(report, text, document)
+        return ReportDetail(**summary.model_dump(), body=content_of(report, summary.envelope.kind, text, document))
 
-    def _summary(self, report: ReportFile, text: str) -> ReportSummary:
+    def _summary(self, report: ReportFile, text: str, document: dict[str, Any] | None) -> ReportSummary:
         warnings: list[str] = []
-        document = _parsed(report, text)
         envelope, source = self._envelope(report, text, document, warnings)
         owner = report.root.identity
         if envelope.identity is None:
@@ -208,12 +210,12 @@ class ReportService:
         return derive_envelope(report, text), "derived"
 
 
-def content_of(report: ReportFile, kind: str, text: str) -> ReportContent:
+def content_of(report: ReportFile, kind: str, text: str, document: dict[str, Any] | None) -> ReportContent:
     """A JSON document gives its typed body; markdown, or a body that does not validate, is shown as sections."""
     if report.path.suffix != ".json":
         return parse_markdown(text)
     try:
-        body = json.loads(text)["body"]
+        body = (document or {})["body"]
         if kind == "journal":
             return JournalContent(blocks=JournalBody.model_validate(body).blocks)
         if kind == "session-report":

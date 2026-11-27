@@ -35,7 +35,7 @@ from ownpast.journal.schemas import (
     SessionReport,
     SessionReportDocument,
 )
-from ownpast.journal.store import CURATION_DIR, DECISIONS_DIR, Document, JournalStore
+from ownpast.journal.store import CURATION_DIR, DECISIONS_DIR, Document, FileJournalStore
 from ownpast.reports.schemas import Envelope
 from ownpast.reports.service import PRIVATE_MARKER, WRITERS
 from ownpast.reports.store import ReportFile, Root
@@ -63,7 +63,7 @@ SEVERAL_REPORTS_WARNING = "session {session} has several reports; {name} was ove
 class JournalService:
     def __init__(
         self,
-        store: JournalStore,
+        store: FileJournalStore,
         roots_for: Callable[[Principal], list[Root]],
         committer: GitCommitter,
         now: Callable[[], datetime] = lambda: datetime.now().astimezone(),

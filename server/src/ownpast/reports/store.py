@@ -2,7 +2,6 @@ import hashlib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
 
 from ownpast.config import PRIVATE_ROOT_PREFIX, Settings
 from ownpast.journal.store import CURATION_DIR, DECISIONS_DIR, JOURNAL_DIR, SESSION_REPORTS_DIR
@@ -72,12 +71,6 @@ def report_key(report_id: str) -> str:
 
 def report_url(public_url: str, report_id: str) -> str:
     return f"{public_url}/ui/reports/{report_key(report_id)}"
-
-
-class ReportStore(Protocol):
-    def list_files(self) -> list[ReportFile]: ...
-
-    def find(self, report_id: str) -> ReportFile | None: ...
 
 
 class FileReportStore:

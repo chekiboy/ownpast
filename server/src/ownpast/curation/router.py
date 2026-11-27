@@ -72,6 +72,18 @@ def _document(journal: JournalService, report_id: str) -> tuple[str, CurationRep
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(err)) from err
 
 
+def _sent(command: str, detail: str | None) -> DecisionsSent:
+    """The answer to a call that saves nothing: handed when no reason says otherwise."""
+    return DecisionsSent(
+        commit=None,
+        warnings=[],
+        command=command,
+        handed=detail is None,
+        detail=detail,
+        at=_now() if detail is None else None,
+    )
+
+
 def _hand(handoff: HandoffStore, identity: str, report_id: str, call: str) -> str | None:
     """Hand the call to the curation session waiting for this report; the reason it was not handed, or None."""
     return None if handoff.hand(identity, "curation", report_id, call) else NOBODY_WAITS
@@ -152,14 +164,7 @@ def send_revert(body: RevertRow, _: AdminDep, handoff: HandoffDep, journal: Jour
     detail = _hand(handoff, identity, body.report_id, command)
     if detail is None:
         journal.mark_curation_sent(body.report_id, [body.n], None)
-    return DecisionsSent(
-        commit=None,
-        warnings=[],
-        command=command,
-        handed=detail is None,
-        detail=detail,
-        at=_now() if detail is None else None,
-    )
+    return _sent(command, detail)
 
 
 @router.post("/done", response_model=DecisionsSent)
@@ -167,15 +172,7 @@ def send_done(body: DoneCall, _: AdminDep, handoff: HandoffDep, journal: Journal
     """Done on the page: hand the session-end call with no steps to the curation session waiting for this report,
     which ends the curation; its terminal is the user's to close."""
     identity = _document(journal, body.report_id)[0]
-    detail = _hand(handoff, identity, body.report_id, DONE_CALL)
-    return DecisionsSent(
-        commit=None,
-        warnings=[],
-        command=DONE_CALL,
-        handed=detail is None,
-        detail=detail,
-        at=_now() if detail is None else None,
-    )
+    return _sent(DONE_CALL, _hand(handoff, identity, body.report_id, DONE_CALL))
 
 
 @router.get("/discarded", response_model=list[Discarded])
