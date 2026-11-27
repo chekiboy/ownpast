@@ -68,7 +68,7 @@ function MemoryPage() {
     .flatMap((l) => l.memories.map((memory) => ({ ...memory, layer: l.layer, dir: l.dir })));
   const all = placed.map(({ layer: _l, dir: _d, ...memory }) => memory);
   const needle = (q ?? "").toLowerCase();
-  const chosenLevels = level?.split(",");
+  const chosenLevels = level ? level.split(",") : undefined;
   const shown = placed.filter(
     (memory) =>
       (!layer || memory.layer === layer) &&
@@ -139,7 +139,7 @@ function MemoryModuleBar({
   go: (next: Partial<MemorySearch>) => void;
 }) {
   const { view, layer, dir, level } = search;
-  const chosenLevels = level?.split(",") ?? [];
+  const chosenLevels = level ? level.split(",") : [];
   const { t } = useTranslation();
   const labels = useMemoryLabels();
   const [open, setOpen] = useState<Set<string>>(new Set(layer ? [layer] : []));

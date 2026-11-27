@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRootRoute, createRouter, RouterProvider } from "@tanstack/react-router";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { IdentityMemory, MemoryCard } from "@/client";
 import { client } from "@/client/client.gen";
@@ -93,5 +93,12 @@ describe("Home", () => {
       .map((item) => item.textContent ?? "")
       .filter((text) => /^(certain|likely|uncertain|stale)/.test(text));
     expect(markedLevels).toEqual([expect.stringMatching(/^stale/)]);
+  });
+
+  it("lists every memory for an empty level filter", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(server);
+    renderAt("/memory?identity=demo&level=");
+
+    await waitFor(() => expect(document.querySelectorAll("[data-path]")).toHaveLength(3));
   });
 });
