@@ -539,3 +539,14 @@ def test_the_migration_line_starts_in_the_agent_config_unless_a_folder_is_given(
         "waiting": False,
     }
     assert chosen["command"].startswith(f"cd {project} && ")
+
+
+def test_each_shipped_core_template_is_named_by_its_file_stem() -> None:
+    from ownpast.memory import validity
+    from ownpast.memory.migration import CORE_TEMPLATES
+
+    templates = sorted(CORE_TEMPLATES.glob("*.md"))
+    named = {t.stem: (validity.parse(str(t))[0] or {}).get("name") for t in templates}
+
+    assert len(templates) == 4
+    assert named == {stem: stem for stem in named}
