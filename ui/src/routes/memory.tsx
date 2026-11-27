@@ -770,7 +770,7 @@ function AnalysisView({ identity }: { identity: string }) {
           </div>
         </>
       )}
-      <footer className="an-foot">{t("analysis.footer", { to })}</footer>
+      <footer className="an-foot">{t("analysis.footer")}</footer>
     </div>
   );
 }

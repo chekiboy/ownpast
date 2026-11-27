@@ -187,8 +187,7 @@ export const hu = {
     hubs: "Csomópont-sessionök",
     hubsSub:
       "Azok a beszélgetések, amelyek mind a négy desztillátum-fájlba adtak tételt — ezek kötik össze a legtöbb szálat (szám: hivatkozások a négy fájlban). Állapot: {{to}}.",
-    footer:
-      "forrás: a desztillátum négy fájlja (önkép, kapcsolat, lexikon, buktatók), a transcript-jegyzetei, a napló {{to}}-ig és a közös tár",
+    footer: "forrás: az identitás desztillátuma, a mappájában a distilled/graph",
   },
   home: {
     title: "Kezdőlap",

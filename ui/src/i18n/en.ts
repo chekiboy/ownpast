@@ -183,8 +183,7 @@ export const en = {
     hubs: "Hub sessions",
     hubsSub:
       "The conversations that gave an item to all four distillate files: they tie the most threads together (number: references in the four files). As of {{to}}.",
-    footer:
-      "source: the distillate's four files (self, relationship, lexicon, gotchas), its transcript notes, the journal up to {{to}} and the shared store",
+    footer: "source: this identity's distillate, from distilled/graph in its folder",
   },
   home: {
     title: "Home",
