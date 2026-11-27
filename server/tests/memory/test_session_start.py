@@ -183,3 +183,23 @@ def test_the_memory_map_lists_each_indexed_dir_below_the_root_with_its_count_and
         "## Memory map\nBuilt by ownpast when a session or a subagent starts; there is no file to edit."
     )
     assert start(client, trial, "map", 2, 2)["text"] is None
+
+
+def test_the_subagent_hook_names_an_open_call_for_each_core_file_the_server_s_text_runs_past_the_hooks_with(
+    client: TestClient,
+    trial: dict[str, str],
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from tests.test_plugin_hooks import load_subagent_start, subagent_parts
+
+    for name in ("a_self", "b_list", "c_rules", "d_notes", "e_tone"):
+        write(folder / f"memory/personal/core/{name}.md", "---\nreach: every-agent\n---\n" + f"- a {name} line\n" * 600)
+    text = client.get("/api/v1/memory/recall/subagent-core", headers=trial).json()["text"]
+    module = load_subagent_start(monkeypatch, text)
+
+    last = subagent_parts(module, monkeypatch, capsys)[3]
+
+    assert "open file=personal:core/e_tone.md " in last
+    assert "open file=personal:core/a_self.md " not in last
