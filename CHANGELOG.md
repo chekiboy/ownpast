@@ -16,6 +16,32 @@ What changed in each version of Ownpast (called Whaat before 0.6). The format fo
 - **Health names a commit only when the server runs from the top of a git checkout.** A package inside another repository, such as a home folder kept in git, reported that repository's commit; it now reports none.
 - **Whaat is now Ownpast.** The command is `ownpast`, the plugin and its skills are `ownpast:*` (`/ownpast:memory-recall`), the settings are `OWNPAST_*`, a new install opens at `ownpast.localhost`, and the Python package and module are `ownpast`. The GitHub repository becomes `chekiboy/ownpast`; GitHub redirects the old address. An existing install keeps working: `whaat` still runs as a second name of the command; every `WHAAT_*` setting is still read when its `OWNPAST_*` name is not set, until 1.0; an existing `whaat` state folder (also `whaat-<instance>`) stays in use, and only a new install starts in an `ownpast` folder; an install that keeps its `whaat` folder, or names its folder in `WHAAT_STATE_DIR`, also keeps opening at `whaat.localhost`, where its browser kept the panel widths and unsent curation drafts; and a `CLAUDE.md` that still names `whaat:memory-recall` keeps working, because the session-start hook tells the agent the new skill names, while `ownpast connect` rewrites the rule. Restart a Claude Code session that was running during the update: it loaded the plugin under its old name.
 - **A rename that leaves a memory's text as it was no longer counts as a change.** Its held, misled and irrelevant counts since its last change stay as they were, so moving a memory that misled does not clear that.
+- **A release runs the server's tests before it publishes.** The release job runs the test suite, `ruff check` and `ruff format --check`, so a tag with a red suite stops before anything is published.
+- **The memory write guard names the save as a Skill tool call.** When it declines a memory file written by hand, it tells the agent to call the Skill tool with `ownpast:memory`, and no longer asks it to write the index line by hand.
+- The decisions skill tells the agent to keep the `report_id` that `ownpast decisions save` prints, which its wait step needs.
+- The README says that the Claude Code plugin's hooks are POSIX-only: they expect `/`-separated paths.
+
+### Removed
+
+- **Configuration: shared reports, live identities and the browser come only from `OWNPAST_SHARED_REPORTS`, `OWNPAST_LIVE_IDENTITIES` and `OWNPAST_BROWSER`.** The server no longer reads the older setting names of one private setup in their place. An install that set those names sets the `OWNPAST_*` ones instead.
+
+### Fixed
+
+- **Core memories link to each other by names recall finds.** The default core files are named by their file names, and a core file brought in by a migration is linked by its file name, so the Related links between core files resolve instead of ending in `no memory of that name`.
+- **Curation reports no longer show a false "private by location" warning.** An identity's curation folder is marked private when the identity is made, and an existing identity's with its next curation report.
+- **The admin token is readable only by its owner from its first byte**, where it was readable under the umask for a moment after it was written.
+- **`ownpast journal discarded` and `ownpast memory where` print one line when the server refuses**, instead of a Python traceback.
+- **A refused migration-plan decision is no longer kept in the plan.** The choice is saved only once its sources and groups are valid.
+- **A distillate whose phases name no user or carry other keys loads** instead of answering 500. In the API, a phase's `user` may now be `null`.
+- **`ownpast memory reads` and the outcome check take a full session id**, as well as its first 8 characters, which is how the logs name a session.
+- **The macOS app shows the package's version**, where it always said 0.1.0, and its build no longer leaves a temporary icon folder behind.
+- **Curation Send, Revert and Done send once.** The confirm button is disabled from its first click until the answer, where a double click sent the decisions twice.
+- **The Home check tile opens both the uncertain and the stale memories it counts**, where the list showed only the uncertain ones, and the module bar marks each level the list is filtered by.
+- **The report page shows the report's title as its heading.**
+- **A memory moved to the root shows the root as its destination** in the curation diagram, where it showed an unknown one.
+- **A drawing's fetch error clears when a later fetch succeeds.**
+- **The Sessions page says it is loading while its list loads**, where it said that no session matches.
+- **A distillate phase without a user line no longer draws an empty user label.**
 
 ## 0.5.0 (2026-11-25)
 
