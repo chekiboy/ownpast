@@ -305,38 +305,6 @@
 .rp .panel li::marker {
   color: var(--orange);
 }
-/* memory-curation's row table, wrapping inside the panel */
-.rp .panel table.cur-rows {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-  font-size: 13px;
-  color: #1a1712;
-}
-.rp .panel table.cur-rows th {
-  text-align: left;
-  font: 600 10px var(--mono);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink2);
-  border-bottom: 2px solid var(--ink2);
-  padding: 4px 6px;
-}
-.rp .panel table.cur-rows td {
-  vertical-align: top;
-  padding: 6px;
-  border-bottom: 1px solid var(--paper2);
-  overflow-wrap: anywhere;
-  font-weight: 500;
-}
-.rp .panel table.cur-rows .cur-n {
-  width: 3ch;
-}
-.rp .panel table.cur-rows .cur-act {
-  width: 13ch;
-  white-space: nowrap;
-  font-family: var(--mono);
-}
 .rp blockquote {
   margin: 12px 0;
   padding: 10px 14px;
@@ -504,9 +472,6 @@
 }
 
 /* A memory card's level, as the home page's stamps: tilted, ink-framed, coloured by how far it can be trusted. */
-.rp details.card.scored > summary {
-  grid-template-columns: auto 1fr auto auto 18px;
-}
 .rp .vstamp {
   justify-self: end;
   padding: 1px 7px;
@@ -537,32 +502,6 @@
 }
 .rp .trust {
   margin-top: 6px;
-}
-
-/* The memory page's search box, in the tiles' dark frame. */
-.memsearch {
-  min-width: 260px;
-  flex: 1;
-  max-width: 420px;
-  padding: 6px 10px;
-  font: 500 13px var(--font-mono, ui-monospace, monospace);
-  color: var(--cream, #f3ead6);
-  background: #211e19;
-  border: 1px solid #3b362d;
-}
-.memsearch:focus {
-  outline: none;
-  border-color: var(--yellow, #f2c230);
-}
-
-/* The Emlékagy frame: the template fills its own window. */
-.mb-frame {
-  display: block;
-  width: 100%;
-  height: 1000px;
-  border: 0;
-  border-left: 4px solid #2e78c2;
-  background: #05070f;
 }
 
 /* A memory card's metadata: two labelled columns, the memory and how far it can be trusted. */
@@ -672,83 +611,6 @@
   background: rgba(46, 120, 194, 0.18);
 }
 
-/* The Emlékagy as the memory page's drawing: the page's chips and card around the framed brain. */
-.rp .bv-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 10px;
-}
-.rp .bv-chip {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font: 700 11px var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--cream);
-  background: var(--bg2);
-  border: 1px solid var(--edge);
-  padding: 6px 11px 7px;
-  cursor: pointer;
-}
-.rp .bv-chip i {
-  width: 10px;
-  height: 10px;
-}
-.rp .bv-chip b.cnt {
-  color: var(--muted);
-}
-.rp .bv-chip.off {
-  opacity: 0.4;
-}
-.rp .bv-wrap {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 420px;
-  gap: 18px;
-  align-items: start;
-}
-.rp .bv-frame {
-  display: block;
-  width: 100%;
-  height: 820px;
-  border: 0;
-  border-left: 4px solid var(--blue);
-  background: #05070f;
-}
-.rp .bv-card {
-  background: var(--paper);
-  color: var(--ink);
-  padding: 18px 20px;
-  box-shadow: 7px 7px 0 #000;
-  clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
-  max-height: 820px;
-  overflow: auto;
-}
-.rp .bv-card h4 {
-  font: 800 22px / 1.1 var(--head);
-  text-transform: uppercase;
-  margin: 8px 0 4px;
-}
-.rp .bv-card .mem-meta {
-  grid-template-columns: 1fr;
-}
-.rp .bv-frame.rings {
-  border-left-color: var(--yellow);
-  background: #100e0b;
-}
-.rp .bv-label {
-  font: 700 10.5px var(--mono);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-right: 4px;
-}
-.rp .bv-chip.on {
-  border-color: var(--yellow);
-  color: var(--yellow);
-}
 .rp .core-list {
   padding-left: 18px;
   font-size: 14px;
@@ -1057,87 +919,6 @@
   height: 5px;
   margin-bottom: 10px;
   background: var(--stripes);
-}
-/* the user's word per curation row, and the send bar above the table */
-.rp .panel table.cur-rows .cur-word {
-  width: 28ch;
-}
-.rp .cur-decision {
-  display: grid;
-  gap: 6px;
-}
-.rp .cur-choice {
-  display: flex;
-  gap: 4px;
-}
-.rp .cur-choice button {
-  flex: 1;
-  white-space: nowrap;
-  padding: 2px 6px;
-  border: 1px solid var(--ink2);
-  color: var(--ink2);
-  font: 600 11px var(--mono);
-  background: transparent;
-}
-.rp .cur-choice button.on.apply {
-  background: #2f6b3f;
-  border-color: #2f6b3f;
-  color: var(--paper);
-}
-.rp .cur-choice button.on.reject {
-  background: #8a2f22;
-  border-color: #8a2f22;
-  color: var(--paper);
-}
-.rp .cur-decision textarea {
-  width: 100%;
-  padding: 4px 6px;
-  border: 1px solid var(--paper2);
-  background: #f4eedf;
-  color: #1a1712;
-  font: 12px var(--mono);
-  resize: vertical;
-}
-.rp .cur-send {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-.rp .cur-send > button {
-  padding: 6px 14px;
-  background: var(--ink);
-  color: var(--paper);
-  font: 600 12px var(--mono);
-  letter-spacing: 0.06em;
-}
-.rp .cur-send > button:disabled {
-  opacity: 0.45;
-}
-.rp .cur-ok {
-  color: #2f6b3f;
-}
-.rp .cur-error {
-  color: #8a2f22;
-}
-.rp .cur-paste .cur-command {
-  display: block;
-  margin-top: 4px;
-  padding: 4px 8px;
-  background: #f4eedf;
-  color: #1a1712;
-  font: 12px var(--mono);
-  overflow-wrap: anywhere;
-}
-/* a proposal the user discarded: closed, kept for the next curation to see */
-.rp .panel table.cur-rows tr.cur-discarded td {
-  opacity: 0.45;
-  text-decoration: line-through;
-}
-.rp .panel table.cur-rows tr.cur-discarded td.cur-word {
-  opacity: 1;
-  text-decoration: none;
 }
 
 .rp .options .dc-option {
