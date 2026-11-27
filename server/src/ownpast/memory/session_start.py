@@ -1,4 +1,4 @@
-"""memory-where's SessionStart blocks on one identity's memory: index parts, the personal core, the load log lines.
+"""The SessionStart blocks on one identity's memory: index parts, the memory map, the personal core, the load log lines.
 
 A setup without ownpast can put the global index, the `reach: every-agent` core files and the memory map in through
 CLAUDE.md imports; ownpast writes no imports, so the global index and the map are SessionStart levels of their own,
@@ -60,8 +60,8 @@ def index_block(label: str, directory: str, part: int, parts: int) -> str:
 
 
 def memory_dirs(roots: Roots) -> list[tuple[str, int]]:
-    """memory-where's memory_dirs on this identity's memory: every dir below the root that holds an index, with its
-    memory count, sorted; the personal dir inside the root is left out."""
+    """Every dir below this identity's memory root that holds an index, with its memory count, sorted; the personal
+    dir inside the root is left out."""
     store, personal = os.path.realpath(roots.store), os.path.realpath(roots.personal)
     found = []
     for root, dirs, files in os.walk(store):
@@ -76,8 +76,8 @@ def memory_dirs(roots: Roots) -> list[tuple[str, int]]:
 
 
 def memory_map(roots: Roots) -> str:
-    """The text of memory-where's memory-map.md, which ~/.claude/CLAUDE.md imports; ownpast builds it at session start
-    instead of keeping a file, so only its first sentence differs."""
+    """The memory map: the dirs below the root with their memory counts and what each kind of dir holds, built at
+    session start rather than kept in a file."""
     rows = [f"- `{rel}` ({count})" for rel, count in memory_dirs(roots)]
     return (
         "## Memory map\n"

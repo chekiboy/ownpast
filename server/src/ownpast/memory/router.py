@@ -223,7 +223,8 @@ def recall_guard(call: GuardCall, service: MemoryServiceDep, identity: IdentityD
 
 @router.post("/recall/start", response_model=Started)
 def recall_start(call: StartCall, service: MemoryServiceDep, identity: IdentityDep) -> dict[str, object]:
-    """memory-where --context: one SessionStart hook's part of an index or of the personal core, the loads logged."""
+    """One SessionStart hook's part of the start text: an index part, the memory map or the personal core, the loads
+    logged."""
     return session_start.session_start(
         service.roots(identity),
         call.level,

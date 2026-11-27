@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SessionStart hook: memory-where --context on this identity's memory, one part of one level per hook command.
+"""SessionStart and PreCompact hook: one part of one level of this identity's start text per hook command.
 
     session-start --context map 1/1                   the memory map, printed as is, after a note on any CLAUDE.md that
                                                       still names a skill under the plugin's old name, and then the
