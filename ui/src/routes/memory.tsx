@@ -659,8 +659,12 @@ function AnalysisView({ identity }: { identity: string }) {
             <h4>{phase.title}</h4>
             <span className="who me">{t("analysis.me")}</span>
             <p>{phase.me}</p>
-            <span className="who user">{t("analysis.user")}</span>
-            <p>{phase.user}</p>
+            {phase.user && (
+              <>
+                <span className="who user">{t("analysis.user")}</span>
+                <p>{phase.user}</p>
+              </>
+            )}
           </div>
         ))}
       </div>
