@@ -1,5 +1,5 @@
 {
-  "description": "ownpast memory hooks: the core and the memory map at session start (SessionStart), the core files for every agent and the map for a subagent (SubagentStart), a recalled memory as a note, and direct reads and writes of memory pointed to ownpast. Each hook runs its stdlib script through uv, a real program on every system (exec form), so no shell or python3 name is assumed; --no-config keeps the session repo's Python pins and uv settings out.",
+  "description": "ownpast memory hooks: the core and the memory map at session start (SessionStart), the core files for every agent and the map for a subagent (SubagentStart), a recalled memory as a note, and direct reads and writes of memory pointed to ownpast. Each hook runs its stdlib script through uv.",
   "hooks": {
     "SessionStart": [
       {

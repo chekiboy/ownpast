@@ -21,7 +21,6 @@ PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLI = os.path.join(PLUGIN, "scripts", "ownpast")
 SERVER = os.path.normpath(os.path.join(PLUGIN, "..", "..", "server"))
 WINDOWS = os.name == "nt"
-# the last line of what an agent gets at its start (session-start, subagent-start): no hook puts the index in
 INDEX_CALL = (
     "[memory] The memory index is not in this context: before your first reply, call the Skill tool with skill"
     ' `ownpast:memory-recall` and args `index task="<what the message asks for>"` and read every part it gives.\n'
