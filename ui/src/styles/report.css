@@ -261,6 +261,12 @@
 .rp details.panel .pbody {
   padding: 0 24px 20px;
 }
+.rp .rp-title {
+  margin: 0 0 14px;
+  font: 700 32px / 1.15 var(--head);
+  letter-spacing: 0.01em;
+  color: var(--cream);
+}
 .rp h2 {
   font: 700 25px / 1.1 var(--head);
   text-transform: uppercase;
