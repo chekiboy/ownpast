@@ -127,11 +127,13 @@ Tell the user, group by group, what came over and what did not:
   ownpast:memory skill; the memory itself stays where it is. A core file loads into every session, so nothing goes in
   without the user's word.
 
-Then read the `CLAUDE.md` files that load in this setup, and search its settings files by name only, with
-`grep -o` so that only the matched text prints (`OWNPAST_[A-Z_]*`, `WHAAT_[A-Z_]*`, each old memory folder's path, the
-old skills' names): a settings file holds tokens, so never print a line or a value from it. Name what still points at
-the old memory: the old memory skills, a setting whose value is an old memory folder's path, an import of a store's
-`MEMORY.md`, and a session-end step that saves memory the old way. Report these and change nothing: ownpast helps and
+Then read the `CLAUDE.md` files that load in this setup, and search its settings files with `grep -o`, so that only
+the matched text prints: the names `OWNPAST_[A-Z_]*` and `WHAAT_[A-Z_]*`, the old skills' names, and for each old
+memory folder's path the setting that holds it, with `grep -o '"[A-Za-z0-9_]*": *"<the path>'`, which prints the
+setting's name and the path and nothing else (the path is not a secret). A settings file holds tokens, so never print
+a whole line or any other value from it. Name what still points at the old memory: the old memory skills, each
+setting the path search printed, an import of a store's `MEMORY.md`, and a session-end step that saves memory the old
+way. Report these and change nothing: ownpast helps and
 warns, and the user decides.
 
 Never delete or edit a source after the import. It stays the user's fallback.
