@@ -1,8 +1,8 @@
-"""The Memória-pilot (distilled/pilot, build_pilot.py) on an identity's live memory, rendered from its template: the
-core in the middle, the memory dirs around it as themes in layer order, the memories as cards.
+"""The memory rings page: an identity's live memory rendered from rings_template.html, the core in the middle, the
+memory dirs around it as themes in layer order, the memories as cards.
 
-The level is ownpast's validity, named as the pilot names its levels; the halflife is the pilot's, estimated from the
-memory's type and shown only on the opened card. A superseded memory is the pilot's "old" card, tied to its successor.
+The level is ownpast's validity under the template's level names; the halflife is estimated from the memory's type and
+shown only on the opened card. A superseded memory is an "old" card, tied to its successor.
 """
 
 import json

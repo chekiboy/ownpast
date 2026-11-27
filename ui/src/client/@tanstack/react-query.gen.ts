@@ -437,9 +437,9 @@ export const memoryBrainQueryKey = (options?: Options<MemoryBrainData>) => creat
 /**
  * Memory Brain
  *
- * The Emlékagy on this identity's memory graph: the whole page, or with embed only the drawing, for the memory page
- * to frame and drive (its chips, search and card are the page's). When the identity keeps a distillate, it is drawn
- * too, faint.
+ * The memory brain drawn from this identity's memory graph: the whole page, or with embed only the drawing, for
+ * the memory page to frame and drive (its chips, search and card are the page's). When the identity keeps a
+ * distillate, it is drawn too, faint.
  */
 export const memoryBrainOptions = (options?: Options<MemoryBrainData>) => queryOptions<MemoryBrainResponse, MemoryBrainError, MemoryBrainResponse, ReturnType<typeof memoryBrainQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -1049,8 +1049,8 @@ export const memoryRingsQueryKey = (options?: Options<MemoryRingsData>) => creat
 /**
  * Memory Rings
  *
- * The Memória-gyűrűk on this identity's memory: the whole page, or with embed only the drawing, for the memory page
- * to frame and drive (its chips and card are the page's).
+ * The memory rings drawn from this identity's memory: the whole page, or with embed only the drawing, for the
+ * memory page to frame and drive (its chips and card are the page's).
  */
 export const memoryRingsOptions = (options?: Options<MemoryRingsData>) => queryOptions<MemoryRingsResponse, MemoryRingsError, MemoryRingsResponse, ReturnType<typeof memoryRingsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {

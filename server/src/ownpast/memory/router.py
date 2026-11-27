@@ -524,9 +524,9 @@ def memory_brain(
     embed: bool = False,
     lang: Language = "en",
 ) -> HTMLResponse:
-    """The Emlékagy on this identity's memory graph: the whole page, or with embed only the drawing, for the memory page
-    to frame and drive (its chips, search and card are the page's). When the identity keeps a distillate, it is drawn
-    too, faint."""
+    """The memory brain drawn from this identity's memory graph: the whole page, or with embed only the drawing, for
+    the memory page to frame and drive (its chips, search and card are the page's). When the identity keeps a
+    distillate, it is drawn too, faint."""
     name = _named_identity(request, principal, identity)
     folder = request.app.state.registry.folder_of(name)
     html = brain.pages.cached(
@@ -556,8 +556,8 @@ def memory_rings(
     embed: bool = False,
     lang: Language = "en",
 ) -> HTMLResponse:
-    """The Memória-gyűrűk on this identity's memory: the whole page, or with embed only the drawing, for the memory page
-    to frame and drive (its chips and card are the page's)."""
+    """The memory rings drawn from this identity's memory: the whole page, or with embed only the drawing, for the
+    memory page to frame and drive (its chips and card are the page's)."""
     name = _named_identity(request, principal, identity)
     html = rings.pages.cached(
         f"{name}:{embed}:{lang}", lambda: rings.render(name, service.browse([name])[0].layers, embed, lang)
