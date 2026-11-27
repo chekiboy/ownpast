@@ -1,7 +1,10 @@
+import io
 import json
 import shutil
 import subprocess
 import sys
+import urllib.error
+from email.message import Message
 from pathlib import Path
 
 import pytest
@@ -105,6 +108,22 @@ def test_a_delete_sends_its_reason_to_ownpast(monkeypatch: pytest.MonkeyPatch, a
 
     assert result.exit_code == 0
     assert sent[0].endswith("/api/v1/memory/memories/acme/shop/feedback_x.md" + query)
+
+
+@pytest.mark.parametrize("args", [["journal", "discarded"], ["memory", "where"], ["show", "private-x:journal/a.json"]])
+def test_a_refused_read_prints_one_line_and_no_traceback(monkeypatch: pytest.MonkeyPatch, args: list[str]) -> None:
+    def urlopen(request: object, timeout: float) -> None:
+        body = io.BytesIO(b'{"detail":"missing or wrong token"}')
+        raise urllib.error.HTTPError("http://x", 401, "Unauthorized", Message(), body)
+
+    monkeypatch.setattr(cli, "_identity_token", lambda settings: "t")
+    monkeypatch.setattr(cli, "_ensure_running", lambda settings: "running")
+    monkeypatch.setattr(cli.urllib.request, "urlopen", urlopen)
+
+    result = CliRunner().invoke(cli.app, args)
+
+    assert result.stderr == 'running\nownpast refused it (401): {"detail":"missing or wrong token"}\n'
+    assert result.exit_code == 1
 
 
 def test_a_move_posts_its_paths_target_and_reason(monkeypatch: pytest.MonkeyPatch) -> None:

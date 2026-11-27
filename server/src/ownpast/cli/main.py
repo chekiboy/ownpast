@@ -253,16 +253,8 @@ def show_report(report_id: Annotated[str, typer.Argument(help="The report's id, 
     settings = load_settings()
     token = _identity_token(settings)
     typer.echo(_ensure_running(settings), err=True)
-    request = urllib.request.Request(
-        f"http://{settings.host}:{settings.port}/api/v1/reports/{urllib.parse.quote(report_id, safe=':/')}",
-        headers={"Authorization": f"Bearer {token}"},
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            typer.echo(json.dumps(json.load(response), indent=2, ensure_ascii=False))
-    except urllib.error.HTTPError as err:
-        typer.echo(f"ownpast refused it ({err.code}): {err.read().decode('utf-8', 'replace')}", err=True)
-        raise typer.Exit(1) from err
+    report = _get_json(settings, f"/api/v1/reports/{urllib.parse.quote(report_id, safe=':/')}", token)
+    typer.echo(json.dumps(report, indent=2, ensure_ascii=False))
 
 
 APP_PROFILE_DIR = "app-window"
@@ -326,6 +318,17 @@ def _post_json(settings: Settings, path: str, payload: dict[str, object], token:
         },
         method="POST",
     )
+    return _answer_or_exit(request)
+
+
+def _get_json(settings: Settings, path: str, token: str) -> Any:
+    request = urllib.request.Request(
+        f"http://{settings.host}:{settings.port}{path}", headers={"Authorization": f"Bearer {token}"}
+    )
+    return _answer_or_exit(request)
+
+
+def _answer_or_exit(request: urllib.request.Request) -> Any:
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             return json.load(response)
@@ -419,12 +422,8 @@ def discarded_proposals() -> None:
     settings = load_settings()
     token = _identity_token(settings)
     typer.echo(_ensure_running(settings), err=True)
-    request = urllib.request.Request(
-        f"http://{settings.host}:{settings.port}/api/v1/curation/discarded",
-        headers={"Authorization": f"Bearer {token}"},
-    )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        typer.echo(json.dumps(json.load(response), indent=2, ensure_ascii=False))
+    discarded = _get_json(settings, "/api/v1/curation/discarded", token)
+    typer.echo(json.dumps(discarded, indent=2, ensure_ascii=False))
 
 
 @identity_app.command("add")
@@ -448,11 +447,7 @@ def memory_where(
     settings = load_settings()
     token = _identity_token(settings)
     typer.echo(_ensure_running(settings), err=True)
-    request = urllib.request.Request(
-        f"http://{settings.host}:{settings.port}/api/v1/memory/where", headers={"Authorization": f"Bearer {token}"}
-    )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        roots = json.load(response)
+    roots = _get_json(settings, "/api/v1/memory/where", token)
     if which is not None:
         typer.echo(roots[WHERE_PATHS[which]])
         return
