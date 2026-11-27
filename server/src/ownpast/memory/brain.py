@@ -19,6 +19,7 @@ from typing import Any
 
 from ownpast.distilled.schemas import DistilledGraph
 from ownpast.memory.labels import Language, label
+from ownpast.memory.layout import ALL_TYPES
 from ownpast.memory.schemas import GraphNode, MemoryGraph
 
 TEMPLATE = Path(__file__).parent / "views" / "brain_template.html"
@@ -58,6 +59,7 @@ LOBE = {  # direction in hemisphere-local unit coords: x outward (sign by hemisp
 DEEP = (0.32, -0.05, 0.12)  # reference: the basal ganglia, inside each hemisphere (|x|, y, z of the centre)
 LOBES = ["feedback", "user", "reference", "project", "other", "core", "old"]
 CX, A, B, C = 0.43, 0.42, 0.58, 1.0
+GOLDEN_ANGLE = 2.39996
 
 D = "d:"  # the distillate's types, kinds and node ids, apart from the memory's
 D_STORE_COLOUR = "#6f8fc9"
@@ -72,7 +74,7 @@ D_LOBES = ["medial", "lexicon", "rule", "gotcha", "old"]
 def kind_of(node: GraphNode) -> str:
     if node.ghost or (node.validity and node.validity.history):
         return "old"
-    return node.type if node.type in ("feedback", "project", "reference", "user") else "other"
+    return node.type if node.type in ALL_TYPES else "other"
 
 
 def region_of(node: GraphNode) -> str:
@@ -94,7 +96,7 @@ def side_of(node: GraphNode) -> int:
 
 
 def label_of(node_id: str) -> str:
-    return re.sub(r"[_-]+", " ", re.sub(r"^(feedback|project|reference|user)[_-]", "", node_id))
+    return re.sub(r"[_-]+", " ", re.sub(rf"^({'|'.join(ALL_TYPES)})[_-]", "", node_id))
 
 
 def _norm(v: tuple[float, float, float]) -> tuple[float, float, float]:
@@ -144,14 +146,14 @@ def _hash_side(key: str) -> int:
 
 
 def _cerebellum(k: int, count: int) -> tuple[float, float, float]:
-    t, phi = (k + 0.5) / count, k * 2.39996
+    t, phi = (k + 0.5) / count, k * GOLDEN_ANGLE
     x = 0.42 * math.sqrt(t) * math.cos(phi)
     return (0.8 * x, -0.50 + 0.07 * math.sin(phi), -0.70 + 0.12 * math.sqrt(t) * math.sin(phi))
 
 
 def _ball(k: int, count: int, side: int, centre: tuple[float, float, float]) -> tuple[float, float, float]:
     radius = 0.06 + 0.012 * math.sqrt(count)
-    phi = k * 2.39996
+    phi = k * GOLDEN_ANGLE
     y = 1 - 2 * ((k * 0.618034) % 1)
     rr = radius * ((k + 0.5) / count) ** (1 / 3)
     ring = math.sqrt(max(0.0, 1 - y * y))
@@ -161,7 +163,7 @@ def _ball(k: int, count: int, side: int, centre: tuple[float, float, float]) -> 
 def _surface(k: int, count: int, side: int, lobe: tuple[float, float, float]) -> tuple[float, float, float]:
     d = _norm(lobe)
     u, w = _basis(d)
-    t, phi = (k + 0.5) / count, k * 2.39996
+    t, phi = (k + 0.5) / count, k * GOLDEN_ANGLE
     theta = (0.28 + 0.065 * math.sqrt(count)) * math.sqrt(t)
     s = _norm(
         tuple(  # type: ignore[arg-type]
@@ -187,7 +189,7 @@ def distilled_positions(distilled: DistilledGraph) -> dict[str, tuple[float, flo
         count = len(ids)
         for k, node_id in enumerate(ids):
             if typ in D_MEDIAL:
-                t, phi = (k + 0.5) / count, k * 2.39996
+                t, phi = (k + 0.5) / count, k * GOLDEN_ANGLE
                 rr = 0.16 * math.sqrt(t)
                 pos[node_id] = (side * 0.035, B * (0.15 + rr * math.cos(phi)), C * (D_MEDIAL[typ] + rr * math.sin(phi)))
             elif typ in D_SURFACE:

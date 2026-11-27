@@ -13,12 +13,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from ownpast.memory.layout import DIR_MODE, HOOK_CAP, INDEX_NAME, MEMORY_MAP, PERSONAL
+
 PURPOSES = ("recall", "save", "curate", "review", "load")
 DUMP_PURPOSES = ("save", "curate", "review")
-PERSONAL = "personal:"
 LOG_NAME = "memory-recall.log"
-MEMORY_MAP = "memory-map.md"
-DIR_MODE = 0o700
 PART_BUDGET = 8000
 
 
@@ -55,8 +54,8 @@ def log(roots: Roots, session: str, event: dict[str, object]) -> None:
 def index_line(store: str, rel: str) -> str | None:
     """The line naming rel in its own dir's index, else in the root index by its relative path (personal core/)."""
     for idx, name in (
-        (os.path.join(store, os.path.dirname(rel), "MEMORY.md"), os.path.basename(rel)),
-        (os.path.join(store, "MEMORY.md"), rel),
+        (os.path.join(store, os.path.dirname(rel), INDEX_NAME), os.path.basename(rel)),
+        (os.path.join(store, INDEX_NAME), rel),
     ):
         if os.path.exists(idx):
             for line in Path(idx).read_text(encoding="utf-8").splitlines(keepends=True):
@@ -124,7 +123,7 @@ def index(
     dirs.append(("personal", roots.personal, PERSONAL))
     sections = []
     for label, directory, prefix in dirs:
-        idx = os.path.join(directory, "MEMORY.md")
+        idx = os.path.join(directory, INDEX_NAME)
         entries = None
         if os.path.exists(idx):
             entries = []
@@ -281,7 +280,7 @@ def memory_names(roots: Roots) -> dict[str, str]:
         for directory, dirs, files in os.walk(root):
             dirs[:] = [d for d in dirs if not d.startswith(".") and roots.inside(root, os.path.join(directory, d))]
             for name in files:
-                if name.endswith(".md") and name not in ("MEMORY.md", MEMORY_MAP):
+                if name.endswith(".md") and name not in (INDEX_NAME, MEMORY_MAP):
                     rel = os.path.relpath(os.path.join(directory, name), root)
                     names.setdefault(name[:-3], prefix + rel)
     return names
@@ -391,7 +390,6 @@ def dump(roots: Roots, session: str, dir: str, because: str, purpose: str | None
 
 
 CORE_LOAD_BECAUSE = "session start: core (hook)"
-FRAME_CAP = 9500
 
 
 def log_events(roots: Roots) -> list[dict[str, object]]:
@@ -490,7 +488,7 @@ def frame(
         block = "\n".join([header, *trust[1:], "", body]) + "\n"
         # Room is kept for the not-put-in line naming every memory still to come, which goes first.
         reserve = len(not_put_in([*left_out, *(later for later, _ in hits[n:])]))
-        room = FRAME_CAP - sum(map(len, blocks)) - len(block) - reserve
+        room = HOOK_CAP - sum(map(len, blocks)) - len(block) - reserve
         if not uncapped and room < 0:
             left_out.append(rel)
             continue
@@ -512,7 +510,7 @@ def frame(
 def not_put_in(rels: list[str]) -> str:
     """The line that names the memories a note left out; it opens the note, so it is read before the memories."""
     return (
-        f"[memory] not put in: {', '.join(rels)}. One call's note holds about {FRAME_CAP:,} characters, and these did "
+        f"[memory] not put in: {', '.join(rels)}. One call's note holds about {HOOK_CAP:,} characters, and these did "
         "not fit (or could not be read): their text has not reached you. Open each again with force=1, in its own "
         "call.\n"
     )

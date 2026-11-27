@@ -17,7 +17,9 @@ import re
 import subprocess
 import tempfile
 
-from ownpast.memory.recall import DIR_MODE, LOG_NAME, PERSONAL, Roots, log_events
+from ownpast.identities.registry import STATE_DIR_NAME
+from ownpast.memory.layout import DIR_MODE, INDEX_NAME, MEMORY_MAP, PERSONAL, PERSONAL_DIR
+from ownpast.memory.recall import LOG_NAME, Roots, log_events
 
 SOURCE_BASE: dict[str | None, float] = {"measured": 1.0, "user-decision": 1.0, "inference": 0.75, None: 0.9}
 UNSET_CODE_BASE = 0.8
@@ -31,10 +33,7 @@ SCORES_FILE = "memory-validity.json"
 READS_LOG = "memory-reads.log"
 OUTCOMES_LOG = "memory-outcomes.log"
 OUTCOMES = ("held", "misled", "irrelevant")
-MEMORY_MAP = "memory-map.md"
 ORIGINS_FILE = "memory-origins.json"
-STATE_DIR = "state"
-PERSONAL_DIR = "personal"
 WEAK_TRUTH = "⚠ Weak truthness: {why}."
 
 
@@ -84,7 +83,7 @@ def load_origins(store: str) -> dict[str, dict[str, str]]:
     """The source dates a migration carried in (state/memory-origins.json beside the memory dir): per path as it was
     imported, the source's first and last commit day and the import day."""
     try:
-        with open(os.path.join(os.path.dirname(store), STATE_DIR, ORIGINS_FILE), encoding="utf-8") as handle:
+        with open(os.path.join(os.path.dirname(store), STATE_DIR_NAME, ORIGINS_FILE), encoding="utf-8") as handle:
             data = json.load(handle)
     except (OSError, ValueError):
         return {}
@@ -235,7 +234,7 @@ def validity(
 
 
 def is_memory_file(directory: str, name: str, store: str) -> bool:
-    if not name.endswith(".md") or name == "MEMORY.md":
+    if not name.endswith(".md") or name == INDEX_NAME:
         return False
     return name != MEMORY_MAP or os.path.realpath(directory) != os.path.realpath(store)
 
@@ -263,7 +262,7 @@ def score_store(store: str, state: str, today: datetime.date) -> dict[str, dict[
     files: dict[str, tuple[dict[str, str], bool]] = {}
     for d, dirs, names in os.walk(store):
         dirs[:] = sorted(x for x in dirs if not x.startswith(".") and not (d == store and x == PERSONAL_DIR))
-        index = index_entries(os.path.join(d, "MEMORY.md"))
+        index = index_entries(os.path.join(d, INDEX_NAME))
         for n in sorted(x for x in names if is_memory_file(d, x, store)):
             rel = os.path.relpath(os.path.join(d, n), store)
             fm, _ = parse(os.path.join(d, n))
@@ -383,7 +382,7 @@ def read_note(roots: Roots, session: str, path: str) -> str | None:
     """memory-outcome --hook: log a Read of a memory (not an index, not personal) and name a history, uncertain or
     stale one; None when there is nothing to say."""
     rel = os.path.relpath(os.path.realpath(path), roots.store)
-    if rel.startswith("..") or not rel.endswith(".md") or os.path.basename(rel) == "MEMORY.md" or _personal(rel):
+    if rel.startswith("..") or not rel.endswith(".md") or os.path.basename(rel) == INDEX_NAME or _personal(rel):
         return None
     _append(roots, READS_LOG, ["read", rel, session[:8]])
     _, entry = entry_of(path, load(roots))
@@ -470,11 +469,11 @@ def accept(roots: Roots, session: str, outcome: str, paths: list[str]) -> tuple[
     for given in paths:
         rel = (
             given
-            if given.startswith("personal:")
+            if given.startswith(PERSONAL)
             else os.path.relpath(os.path.realpath(os.path.join(store, given)), store)
         )
         path = os.path.join(store, rel)
-        if rel.startswith("personal:") or _personal(rel):
+        if rel.startswith(PERSONAL) or _personal(rel):
             lines.append(f"skipped {given}: personal memories are not scored, so their outcomes are not recorded")
         elif not is_memory_file(os.path.dirname(path), os.path.basename(rel), store) or not os.path.isfile(path):
             lines.append(f"skipped {given}: not a memory file in the store (use the path `reads` prints)")
@@ -497,8 +496,8 @@ def quality(roots: Roots, file: str) -> str:
     it and how its recalls went since its last change, then its level, score and age in days (or history). When one of
     them is weak, a `⚠` line follows that names the state of that knowledge, not what to do: the recall skill says what
     each level asks for. A personal memory is not scored; its truthness comes from its frontmatter alone."""
-    if file.startswith("personal:"):
-        fm, _ = parse(os.path.join(roots.personal, file[len("personal:") :]))
+    if file.startswith(PERSONAL):
+        fm, _ = parse(os.path.join(roots.personal, file[len(PERSONAL) :]))
         source = (fm or {}).get("source")
         lines = [f"Truthness: {source or 'unset'} · Validity: not scored (personal)"]
         if source == "inference":

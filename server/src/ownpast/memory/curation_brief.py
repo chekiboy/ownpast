@@ -7,9 +7,9 @@ import os
 from typing import Any
 
 from ownpast.config import CONNECTOR
+from ownpast.curation.guards import INDEX_LINE_LIMIT
 from ownpast.memory.lint import Scan
 
-INDEX_LINE_LIMIT = 150
 SKILL_DIR = CONNECTOR / "skills/memory-curation"
 BRIEF_FILE = SKILL_DIR / "judge-brief.md"
 REFUTE_FILE = SKILL_DIR / "refute-brief.md"

@@ -28,7 +28,7 @@ from ownpast.journal.exceptions import CurationReportNotFoundError, InvalidStore
 from ownpast.journal.schemas import CurationReportDocument
 from ownpast.journal.service import JournalService
 from ownpast.journal.store import CURATION_DIR
-from ownpast.memory.service import MEMORY_DIR
+from ownpast.memory.layout import MEMORY_DIR
 from ownpast.memory.validity import commit_dates
 from ownpast.reports.store import PRIVATE_ROOT_PREFIX
 from ownpast.security import require_admin, require_identity

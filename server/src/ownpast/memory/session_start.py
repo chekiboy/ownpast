@@ -14,7 +14,8 @@ import json
 import os
 import re
 
-from ownpast.memory.recall import CORE_LOAD_BECAUSE, DIR_MODE, LOG_NAME, PERSONAL, Roots
+from ownpast.memory.layout import DIR_MODE, PERSONAL
+from ownpast.memory.recall import CORE_LOAD_BECAUSE, LOG_NAME, Roots
 
 CAP = 9500
 LEVELS = ("global", "map", "project", "repo", "personal")

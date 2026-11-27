@@ -25,6 +25,7 @@ from ownpast.memory import (
 )
 from ownpast.memory.exceptions import InvalidMemoryPathError, MemoryMoveError, MemoryNotFoundError
 from ownpast.memory.labels import Language
+from ownpast.memory.layout import MEMORY_DIR
 from ownpast.memory.schemas import (
     CurationBriefCall,
     CurationRefuteCall,
@@ -72,7 +73,7 @@ from ownpast.memory.schemas import (
     SubagentCore,
     Text,
 )
-from ownpast.memory.service import MEMORY_DIR, MemoryService
+from ownpast.memory.service import MemoryService
 from ownpast.security import PrincipalDep, require_identity
 
 router = APIRouter(prefix="/api/v1/memory", tags=["memory"])

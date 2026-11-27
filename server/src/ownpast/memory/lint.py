@@ -21,14 +21,13 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from ownpast.memory.migration import ALL_TYPES
+from ownpast.memory.layout import ALL_TYPES, HOOK_CAP, INDEX_NAME, PERSONAL_DIR
 from ownpast.memory.recall import Roots
 from ownpast.memory.validity import (
     DECAY_DAYS,
     DECAY_PER_DAY,
     HELD_AFTER_SILENCE_DAYS,
     LEVELS,
-    PERSONAL_DIR,
     SOURCE_BASE,
     as_date,
     commit_times,
@@ -47,7 +46,6 @@ BUDGET = {"reference": 2500}
 DEFAULT_BUDGET = 1200
 OVER_BUDGET_SLACK = 1.25
 FRESH_DAYS = 14
-HOOK_PART = 9500
 DUP_THRESHOLD = 0.4
 STOP = set(
     [
@@ -199,7 +197,7 @@ def scan(
         rel = "" if rel == "." else rel
         dirs[:] = sorted(x for x in dirs if not x.startswith(".") and not _personal(os.path.join(rel, x)))
         mds = sorted(n for n in names if is_memory_file(d, n, store))
-        idx = os.path.join(d, "MEMORY.md")
+        idx = os.path.join(d, INDEX_NAME)
         if not mds and not os.path.exists(idx):
             continue
         entries = index_entries(idx)
@@ -209,7 +207,7 @@ def scan(
             sizes.append((rel or "(global)", len(entries), len(raw)))
         listings.append((rel, mds, entries))
         for n in sorted(set(entries) - set(mds)):
-            problems.append((os.path.join(rel, "MEMORY.md"), "dangling", f"lists {n}, which does not exist"))
+            problems.append((os.path.join(rel, INDEX_NAME), "dangling", f"lists {n}, which does not exist"))
         for n in mds:
             p = os.path.join(rel, n)
             parsed, body = parse(os.path.join(d, n))
@@ -365,9 +363,9 @@ def lint(
     history, undated, weak, noisy, misled, refs = s.history, s.undated, s.weak, s.noisy, s.misled, s.refs
     repos, stale, files = s.repos, s.stale, s.files
     out = [f"# memory-lint — {store}\n", "## Index sizes\n"]
-    out.append("| Dir | Entries | Chars | Hook parts (9500 chars each) |\n|---|---|---|---|")
+    out.append(f"| Dir | Entries | Chars | Hook parts ({HOOK_CAP} chars each) |\n|---|---|---|---|")
     for rel, count, chars in sizes:
-        out.append(f"| {rel} | {count} | {chars} | {-(-chars // HOOK_PART)} |")
+        out.append(f"| {rel} | {count} | {chars} | {-(-chars // HOOK_CAP)} |")
     out.append(f"\n## Problems ({len(problems)})\n")
     if problems:
         out.append("| File | Check | Detail |\n|---|---|---|")

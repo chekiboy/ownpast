@@ -14,6 +14,7 @@ from ownpast.memory.exceptions import (
     MemoryMoveError,
     MemoryNotFoundError,
 )
+from ownpast.memory.layout import CORE_DIR, DIR_MODE, FILE_MODE, INDEX_NAME, MEMORY_DIR, PERSONAL, PERSONAL_DIR
 from ownpast.memory.schemas import (
     CardValidity,
     GraphEdge,
@@ -28,13 +29,6 @@ from ownpast.memory.schemas import (
     MovedMemories,
     SavedMemory,
 )
-
-MEMORY_DIR = "memory"
-INDEX_NAME = "MEMORY.md"
-PERSONAL_DIR = "personal"
-CORE_DIR = "core"
-DIR_MODE = 0o700
-FILE_MODE = 0o600
 
 
 def index_of(root: Path, path: Path) -> tuple[Path, str]:
@@ -329,8 +323,8 @@ class MemoryService:
     @staticmethod
     def _inside(root: Path, rel_path: str) -> Path:
         """A memory's path below the root; `personal:x.md`, as recall names a personal memory, is `personal/x.md`."""
-        if rel_path.startswith(recall.PERSONAL):
-            rel_path = f"{PERSONAL_DIR}/{rel_path[len(recall.PERSONAL) :]}"
+        if rel_path.startswith(PERSONAL):
+            rel_path = f"{PERSONAL_DIR}/{rel_path[len(PERSONAL) :]}"
         path = (root / rel_path).resolve()  # an absolute path inside the root is taken as it is
         if not path.is_relative_to(root.resolve()) or path.suffix != ".md" or path.name == INDEX_NAME:
             raise InvalidMemoryPathError(rel_path)
@@ -341,8 +335,8 @@ class MemoryService:
         """A layer dir recall reads: the root for an empty one, <group>, <group>/<repo>, personal or personal/core;
         `personal:` and `personal:core`, as recall names them, are the personal ones."""
         sent = rel_dir
-        if rel_dir.startswith(recall.PERSONAL):
-            rel_dir = f"{PERSONAL_DIR}/{rel_dir[len(recall.PERSONAL) :]}"
+        if rel_dir.startswith(PERSONAL):
+            rel_dir = f"{PERSONAL_DIR}/{rel_dir[len(PERSONAL) :]}"
         base, path = root.resolve(), (root / rel_dir).resolve()
         parts = path.relative_to(base).parts if path.is_relative_to(base) else (".",)
         personal = parts[:1] == (PERSONAL_DIR,)

@@ -30,6 +30,16 @@ from typing import Literal
 from ownpast.git import GitCommitError, GitCommitter
 from ownpast.identities.registry import STATE_DIR_NAME
 from ownpast.memory import validity
+from ownpast.memory.layout import (
+    ALL_TYPES,
+    CORE_DIR,
+    DIR_MODE,
+    FILE_MODE,
+    INDEX_NAME,
+    MEMORY_DIR,
+    MEMORY_MAP,
+    PERSONAL_DIR,
+)
 from ownpast.memory.schemas import (
     ConvertedFile,
     MigratedGroup,
@@ -39,25 +49,14 @@ from ownpast.memory.schemas import (
     MigrationListed,
     PersonalMoved,
 )
-from ownpast.memory.service import (
-    CORE_DIR,
-    DIR_MODE,
-    FILE_MODE,
-    INDEX_NAME,
-    MEMORY_DIR,
-    PERSONAL_DIR,
-    card_of,
-    index_of,
-    set_index_line,
-)
+from ownpast.memory.service import card_of, index_of, set_index_line
 
 PRIVATE_MARK = ".private"
-SKIPPED_FILES = {INDEX_NAME, validity.MEMORY_MAP}
+SKIPPED_FILES = {INDEX_NAME, MEMORY_MAP}
 AUTO_LINE = re.compile(r"^\s*-\s*\[[^\]]*\]\(([^)\s]+\.md)\)\s*(?:\u2014|\u2013|-)+\s*(.*?)\s*$")
 PLAIN_LINE = re.compile(r"^\s*-\s*\[?([\w./-]+\.md)\b")
 LINK = re.compile(r"\[\[([^\]\n]+)\]\]")
 FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n?(.*)\Z", re.DOTALL)
-ALL_TYPES = ("feedback", "project", "reference", "user")
 HARNESS_FIELDS = ("node_type", "originSessionId", "modified")
 KEPT_FIELDS = ("when", "source", "confirmed", "supersedes", "reach")
 PRE_D1 = (

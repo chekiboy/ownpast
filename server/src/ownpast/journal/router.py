@@ -28,7 +28,7 @@ from ownpast.journal.schemas import (
     SessionReport,
 )
 from ownpast.journal.service import JournalService
-from ownpast.memory.service import MEMORY_DIR
+from ownpast.memory.layout import MEMORY_DIR
 from ownpast.security import require_identity
 
 router = APIRouter(prefix="/api/v1/journal", tags=["journal"])
