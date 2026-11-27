@@ -59,9 +59,14 @@ def index_line(store: str, rel: str) -> str | None:
     ):
         if os.path.exists(idx):
             for line in Path(idx).read_text(encoding="utf-8").splitlines(keepends=True):
-                if re.match(rf"\s*-\s*\[?{re.escape(name)}\b", line):
+                if index_match(line, name):
                     return line.strip()
     return None
+
+
+def index_match(line: str, name: str) -> re.Match[str] | None:
+    """The match of an index line that lists `name`; its group is what stands before the name."""
+    return re.match(rf"(\s*-\s*\[?){re.escape(name)}\b", line)
 
 
 def reason(because: str, what: str) -> str:

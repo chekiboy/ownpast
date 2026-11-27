@@ -69,17 +69,16 @@ def card_of(root: Path, path: Path) -> MemoryCard:
     )
 
 
+def when_of(card: MemoryCard) -> list[str]:
+    return [w.strip() for w in card.frontmatter.get("when", "").strip("[]").split(",") if w.strip()]
+
+
 def name_of(card: MemoryCard) -> str:
     return card.frontmatter.get("name") or Path(card.path).stem
 
 
 def names(line: str, name: str) -> bool:
-    """The same match memory-recall uses to find a memory's index line."""
-    return _index_match(line, name) is not None
-
-
-def _index_match(line: str, name: str) -> re.Match[str] | None:
-    return re.match(rf"(\s*-\s*\[?){re.escape(name)}\b", line)
+    return recall.index_match(line, name) is not None
 
 
 class MemoryService:
@@ -169,7 +168,7 @@ class MemoryService:
                 dir=rel.parent.as_posix(),
                 type=card.frontmatter.get("type"),
                 trigger=card.frontmatter.get("description"),
-                when=[w.strip() for w in card.frontmatter.get("when", "").strip("[]").split(",") if w.strip()],
+                when=when_of(card),
                 indexed=card.indexed,
                 validity=card.validity,
             )
@@ -379,7 +378,7 @@ def _index_line(index: Path, name: str) -> tuple[str, str] | None:
     if not index.exists():
         return None
     for line in index.read_text(encoding="utf-8").splitlines():
-        if (found := _index_match(line, name)) is not None:
+        if (found := recall.index_match(line, name)) is not None:
             return found.group(1), line[found.end() :]
     return None
 

@@ -49,6 +49,8 @@ from ownpast.memory.schemas import (
     PersonalMoved,
 )
 from ownpast.memory.service import (
+    FRONTMATTER,
+    LINK,
     NOT_A_REPOSITORY,
     card_of,
     commit_or_warn,
@@ -63,8 +65,6 @@ PRIVATE_MARK = ".private"
 SKIPPED_FILES = {INDEX_NAME, MEMORY_MAP}
 AUTO_LINE = re.compile(r"^\s*-\s*\[[^\]]*\]\(([^)\s]+\.md)\)\s*(?:\u2014|\u2013|-)+\s*(.*?)\s*$")
 PLAIN_LINE = re.compile(r"^\s*-\s*\[?([\w./-]+\.md)\b")
-LINK = re.compile(r"\[\[([^\]\n]+)\]\]")
-FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n?(.*)\Z", re.DOTALL)
 HARNESS_FIELDS = ("node_type", "originSessionId", "modified")
 KEPT_FIELDS = ("when", "source", "confirmed", "supersedes", "reach")
 PRE_D1 = (

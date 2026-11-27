@@ -15,8 +15,8 @@ ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 
 @pytest.fixture(autouse=True)
 def fresh_pages() -> None:
-    brain._cache.clear()
-    rings._cache.clear()
+    brain.pages.clear()
+    rings.pages.clear()
 
 
 @pytest.fixture

@@ -58,7 +58,6 @@ def dirs(s: Scan) -> list[str]:
 
 def brief(s: Scan, rel: str, dump: str = "cli") -> str:
     items = candidates(s).get(rel, [])
-    refs = [f"- {repo}: {ref or 'no origin ref'} @ {date or '?'}" for repo, (ref, date, _) in sorted(s.refs.items())]
     listing = "\n".join(f"- {p}: {check} — {detail}" for p, check, detail in items) or "- (none)"
     count = next((len(mds) for d, mds, _ in s.listings if d == rel), 0)
     text = BRIEF_FILE.read_text(encoding="utf-8")
@@ -66,7 +65,7 @@ def brief(s: Scan, rel: str, dump: str = "cli") -> str:
         text.replace("{{DIR}}", rel or "(global: the memory root)")
         .replace("{{FILES}}", str(count))
         .replace("{{DUMP}}", _dump(rel, "judge", dump))
-        .replace("{{REFS}}", "\n".join(refs) or "- (no repo refs)")
+        .replace("{{REFS}}", _refs(s))
         .replace("{{CANDIDATES}}", listing)
         .replace("{{CANDIDATE_COUNT}}", str(len(items)))
     )

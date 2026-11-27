@@ -538,7 +538,7 @@ def memory_brain(
     too, faint."""
     name = _graph_identity(request, principal, identity)
     folder = request.app.state.registry.folder_of(name)
-    html = brain.cached(
+    html = brain.pages.cached(
         f"{name}:{embed}:{lang}",
         lambda: brain.render(service.graph(name), embed, load_graph(folder), lang),
     )
@@ -568,7 +568,7 @@ def memory_rings(
     """The Memória-gyűrűk on this identity's memory: the whole page, or with embed only the drawing, for the memory page
     to frame and drive (its chips and card are the page's)."""
     name = _graph_identity(request, principal, identity)
-    html = rings.cached(
+    html = rings.pages.cached(
         f"{name}:{embed}:{lang}", lambda: rings.render(name, service.browse([name])[0].layers, embed, lang)
     )
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})

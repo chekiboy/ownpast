@@ -12,14 +12,13 @@ import hashlib
 import json
 import math
 import re
-import time
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from ownpast.distilled.schemas import DistilledGraph
 from ownpast.memory.labels import Language, label
 from ownpast.memory.layout import ALL_TYPES
+from ownpast.memory.page_cache import PageCache
 from ownpast.memory.schemas import GraphNode, MemoryGraph
 
 TEMPLATE = Path(__file__).parent / "views" / "brain_template.html"
@@ -89,8 +88,7 @@ def lean_left(node: GraphNode) -> float:
 
 def side_of(node: GraphNode) -> int:
     """-1 left, 1 right, drawn by the path's hash against lean_left, so a memory keeps its side between renders."""
-    draw = int(hashlib.sha1((node.path or node.id).encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
-    return -1 if draw < lean_left(node) else 1
+    return -1 if _hash_draw(node.path or node.id) < lean_left(node) else 1
 
 
 def label_of(node_id: str) -> str:
@@ -139,8 +137,12 @@ def positions(graph: MemoryGraph) -> tuple[dict[str, tuple[float, float, float]]
     return pos, degree
 
 
+def _hash_draw(key: str) -> float:
+    return int(hashlib.sha1(key.encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+
+
 def _hash_side(key: str) -> int:
-    return -1 if int(hashlib.sha1(key.encode()).hexdigest()[:8], 16) / 0xFFFFFFFF < 0.5 else 1
+    return -1 if _hash_draw(key) < 0.5 else 1
 
 
 def _cerebellum(k: int, count: int) -> tuple[float, float, float]:
@@ -304,15 +306,4 @@ def render(
     return html.replace("/*DATA*/null", json.dumps(payload, ensure_ascii=False).replace("</", "<\\/"))
 
 
-CACHE_SECONDS = 3600
-_cache: dict[str, tuple[float, str]] = {}
-
-
-def cached(key: str, build: Callable[[], str]) -> str:
-    """The page built at most once an hour per identity; a new memory shows within the hour."""
-    hit = _cache.get(key)
-    if hit and time.monotonic() - hit[0] < CACHE_SECONDS:
-        return hit[1]
-    html = build()
-    _cache[key] = (time.monotonic(), html)
-    return html
+pages = PageCache()
