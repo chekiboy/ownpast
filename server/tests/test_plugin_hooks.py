@@ -11,7 +11,7 @@ from typing import Any
 
 import pytest
 
-from ownpast.memory import session_start
+from ownpast.memory.layout import HOOK_CAP
 
 PLUGIN = Path(__file__).resolve().parents[2] / "connectors" / "claude_code"
 
@@ -200,4 +200,4 @@ def test_the_subagent_hook_splits_its_core_at_the_cap_the_server_splits_the_pers
 ) -> None:
     module = load_hook(monkeypatch, "subagent-start")
 
-    assert module.CAP == session_start.CAP
+    assert module.CAP == HOOK_CAP
