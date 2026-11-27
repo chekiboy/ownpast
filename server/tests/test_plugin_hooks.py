@@ -1,3 +1,5 @@
+import importlib.machinery
+import importlib.util
 import json
 import os
 import subprocess
@@ -45,6 +47,25 @@ def test_the_per_message_note_names_the_skill_tool_call_not_a_shell_command() ->
         ' `index task="<what this message asks for>"`'
     )
     assert "run memory-recall" not in note
+
+
+def test_a_subagent_core_too_long_for_the_hooks_ends_with_the_skill_tool_call(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.syspath_prepend(str(PLUGIN / "hooks"))
+    loader = importlib.machinery.SourceFileLoader("subagent_start", str(PLUGIN / "hooks" / "subagent-start"))
+    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
+    loader.exec_module(module)
+    monkeypatch.setattr(module.ownpast_hook, "call", lambda path: {"text": "- a memory line\n" * 2000})
+    monkeypatch.setattr(sys, "argv", ["subagent-start", "1/1"])
+
+    module.main()
+
+    context = json.loads(capsys.readouterr().out)["hookSpecificOutput"]["additionalContext"]
+    assert context.endswith(
+        "[memory] the rest does not fit the hooks: call the Skill tool with skill `ownpast:memory-recall` and"
+        ' args `index task="<what you are doing>"`\n'
+    )
 
 
 @pytest.mark.parametrize(

@@ -44,7 +44,10 @@ def main():
         return
     chunk = chunks[part - 1]
     if part == total and len(chunks) > total:
-        chunk += "\n[memory] the rest does not fit the hooks: run memory-recall index task=\"<what you are doing>\"\n"
+        chunk += (
+            "\n[memory] the rest does not fit the hooks: call the Skill tool with skill `ownpast:memory-recall` and"
+            " args `index task=\"<what you are doing>\"`\n"
+        )
     head = f"[memory] for this subagent, part {part}/{min(len(chunks), total)}:\n"
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": head + chunk}},
                      ensure_ascii=False))

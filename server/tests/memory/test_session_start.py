@@ -62,8 +62,8 @@ def test_project_and_repo_parts_name_the_store_and_split_the_index(
     assert all(len(text) < 10_000 for text in repo)
     shown = sum(text.count("\n- feedback_") for text in repo)
     assert repo[2].endswith(
-        f"[memory] index continues beyond the hooks (line {shown + 1} on): run memory-recall index"
-        ' task="<what you are doing>" path=<repo>'
+        f"[memory] index continues beyond the hooks (line {shown + 1} on): call the Skill tool with skill"
+        ' `ownpast:memory-recall` and args `index task="<what you are doing>" path=<repo>`'
     )
 
 
@@ -179,8 +179,8 @@ def test_the_memory_map_lists_each_indexed_dir_below_the_root_with_its_count_and
         "Memory dirs below the root (memory count):",
         "- `acme` (2)",
         "- `acme/shop` (1)",
-        'For a task in another repo than the current one, read its index with memory-recall index task="<what you are'
-        ' doing>" repo=<dir>.',
+        "For a task in another repo than the current one, read its index: call the Skill tool with skill"
+        ' `ownpast:memory-recall` and args `index task="<what you are doing>" repo=<dir>`.',
     ]
     assert shown["text"].startswith(
         "## Memory map\nBuilt by ownpast when a session or a subagent starts; there is no file to edit."

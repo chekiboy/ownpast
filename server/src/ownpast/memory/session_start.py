@@ -54,8 +54,8 @@ def index_block(label: str, directory: str, part: int, parts: int) -> str:
     if part == parts and len(chunks) > parts:
         shown = sum(chunk.count("\n") for chunk in chunks[:parts])
         text += (
-            f"\n[memory] index continues beyond the hooks (line {shown + 1} on): run memory-recall"
-            f' index task="<what you are doing>" path=<repo>'
+            f"\n[memory] index continues beyond the hooks (line {shown + 1} on): call the Skill tool with skill"
+            ' `ownpast:memory-recall` and args `index task="<what you are doing>" path=<repo>`'
         )
     return text
 
@@ -89,8 +89,8 @@ def memory_map(roots: Roots) -> str:
         " Types: feedback (how to work), project (a fact about a codebase or domain),"
         " reference (a recipe or pointer).\n"
         "Memory dirs below the root (memory count):\n" + "\n".join(rows) + "\n"
-        "For a task in another repo than the current one, read its index with memory-recall index"
-        ' task="<what you are doing>" repo=<dir>.\n'
+        "For a task in another repo than the current one, read its index: call the Skill tool with skill"
+        ' `ownpast:memory-recall` and args `index task="<what you are doing>" repo=<dir>`.\n'
     )
 
 
