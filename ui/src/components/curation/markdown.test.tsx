@@ -54,6 +54,13 @@ describe("inline markdown", () => {
     expect(p.querySelector("strong a")?.textContent).toBe("this");
   });
 
+  it("renders bold that holds a lone backtick as bold", () => {
+    const p = paragraph("**bold with a lone ` tick** end");
+    expect(p.textContent).toBe("bold with a lone ` tick end");
+    expect(p.querySelector("strong")?.textContent).toBe("bold with a lone ` tick");
+    expect(p.querySelector("code")).toBeNull();
+  });
+
   it("leaves an unclosed ** as text", () => {
     const p = paragraph("**open `x` end");
     expect(p.textContent).toBe("**open x end");
