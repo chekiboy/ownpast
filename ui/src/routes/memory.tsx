@@ -485,6 +485,7 @@ function useEmbedded(kind: "brain" | "rings", identity: string) {
   useEffect(() => {
     let alive = true;
     setHtml(null);
+    setFailed(null);
     const query = new URLSearchParams({ identity, embed: "true", lang: language });
     fetch(`${apiBase()}/api/v1/memory/${kind}?${query}`, {
       headers: { Authorization: `Bearer ${authToken()}` },
