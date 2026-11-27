@@ -95,17 +95,47 @@ def test_a_subagent_s_last_hook_part_ends_with_the_skill_tool_call_that_gives_th
     ]
 
 
-def test_a_subagent_core_too_long_for_the_hooks_says_so_and_still_ends_with_the_skill_tool_call(
+def open_call(name: str) -> str:
+    return (
+        "  call the Skill tool with skill `ownpast:memory-recall` and args"
+        f' `open file=personal:core/{name} because="subagent start: core" purpose=load`\n'
+    )
+
+
+def test_a_subagent_core_too_long_for_the_hooks_names_an_open_call_for_each_core_file_it_cut(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    module = load_subagent_start(monkeypatch, "- a core line\n" * 4000)
+    core = "## Personal core for every agent\n" + "\n\n".join(
+        f"(personal:core/{name}.md)\n" + f"- a {name} line\n" * lines
+        for name, lines in (("a_self", 900), ("b_list", 1500), ("c_rules", 100), ("d_notes", 100), ("e_tone", 100))
+    )
+    module = load_subagent_start(monkeypatch, core + "\n## Memory map\n- `group/repo` (3)\n")
 
     printed = subagent_parts(module, monkeypatch, capsys)
 
     assert all(part.startswith(f"[memory] for this subagent, part {n}/4:\n") for n, part in enumerate(printed, 1))
     assert INDEX_CALL not in "".join(printed[:3])
     assert printed[3].endswith(
-        "\n[memory] the rest of the every-agent core and the memory map does not fit the hooks\n\n" + INDEX_CALL
+        "\n[memory] the every-agent core does not fit the hooks; before your first reply, open each core file it cut,"
+        " one Skill tool call per file:\n"
+        + "".join(open_call(f"{name}.md") for name in ("b_list", "c_rules", "d_notes", "e_tone"))
+        + "\n"
+        + INDEX_CALL
+    )
+    assert "(personal:core/b_list.md)" in "".join(printed)
+    assert all(len(part) < 10_000 for part in printed)
+
+
+def test_a_memory_map_too_long_for_the_hooks_says_so_and_ends_with_the_skill_tool_call(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    module = load_subagent_start(monkeypatch, "## Memory map\n" + "- `group/repo` (3)\n" * 3000)
+
+    printed = subagent_parts(module, monkeypatch, capsys)
+
+    assert printed[3].endswith(
+        "\n[memory] the end of the memory map does not fit the hooks; the call below gives the memory index.\n\n"
+        + INDEX_CALL
     )
     assert all(len(part) < 10_000 for part in printed)
 
