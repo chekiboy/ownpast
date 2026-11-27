@@ -29,8 +29,8 @@ Hooks are small scripts Claude Code runs by itself at fixed moments, such as a s
 
 | Hook | When | What it does |
 |---|---|---|
-| `session-start` | A session starts | Starts the server if needed; puts in the personal core, the memory index that recall gives (global, project, repo and personal triggers, in parts) and a map of the memory folders. The text comes in several parts, because Claude Code caps each hook's output. When a `CLAUDE.md` still names a `whaat:` skill, it tells the agent the skill's `ownpast:` name |
-| `session-start` (compact) | Before the context is compacted | Logs the compaction, so the core and the index are put in again after it; prints nothing |
+| `session-start` | A session starts | Starts the server if needed; puts in the personal core and a map of the memory folders, and tells the agent to read the memory index through the `memory-recall` skill before its first reply. The core comes in several parts, because Claude Code caps each hook's output. The index is not put in: a long one would need a hook per part, and the skill gives all of it. When a `CLAUDE.md` still names a `whaat:` skill, it tells the agent the skill's `ownpast:` name |
+| `session-start` (compact) | Before the context is compacted | Logs the compaction, so the core is put in again after it and the next recall gives the whole index again; prints nothing |
 | `subagent-start` | A helper agent starts | Gives it the global index, the memory map, and the core files marked for every agent |
 | `memory-frame` | After a recall, and on each of your messages | Puts an opened memory into the context, once per agent, so the agent treats it as your rule rather than as tool output; reminds the agent to recall before replying |
 | `recall-guard` | Before a file read or a shell command | Declines a direct read of a memory file, also through the shell, and names the recall command to use instead |
