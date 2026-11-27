@@ -361,6 +361,25 @@ def test_a_decision_naming_an_unknown_group_changes_nothing(
     assert client.get(f"/api/v1/memory/migration/plans/{plan_id}", headers=trial).json()["plan"]["groups"] is None
 
 
+def test_a_decision_whose_source_is_gone_changes_nothing(
+    client: TestClient, settings: Settings, trial: dict[str, str], store: Path, tmp_path: Path
+) -> None:
+    plan_id = client.post(
+        "/api/v1/memory/migration/plans", json={"sources": [{"path": str(store), "kind": "store"}]}, headers=trial
+    ).json()["plan"]["id"]
+    store.rename(tmp_path / "moved-away")
+
+    refused = client.post(
+        f"/api/v1/memory/migration/plans/{plan_id}/decisions",
+        json={"identity": "trial", "groups": ["1:."]},
+        headers=ADMIN,
+    )
+
+    stored = json.loads((trial_root(settings) / f"state/migrations/{plan_id}.json").read_text(encoding="utf-8"))
+    assert refused.status_code == 422
+    assert (stored["groups"], stored["decided_at"]) == (None, None)
+
+
 def test_the_summary_counts_every_list_so_the_agent_counts_nothing(
     client: TestClient, trial: dict[str, str], store: Path
 ) -> None:

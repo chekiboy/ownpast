@@ -12,7 +12,6 @@ from ownpast.memory.layout import PERSONAL_DIR
 from ownpast.memory.validity import is_memory_file
 from ownpast.reports.types.memory_curation import CurationRow
 
-ACTIONS = ["delete", "merge", "move", "split", "trim", "retrigger", "verify", "fix"]
 BUDGET = {"reference": 2500}
 DEFAULT_BUDGET = 1200
 NAME = re.compile(r"(?:[\w.-]+/)*(?:feedback|project|reference)_[\w.-]+?(?:\.md)?(?=[^\w.-]|$)|(?:[\w.-]+/)*MEMORY\.md")

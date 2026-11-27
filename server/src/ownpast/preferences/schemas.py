@@ -2,10 +2,11 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from ownpast.config import IDENTITY_ID, IDENTITY_NAME
+
 Language = Literal["en", "hu"]
-# "last", or an identity's id (the same pattern as ownpast.config.IDENTITY_ID)
-OpenWith = Annotated[str, StringConstraints(pattern=r"^(last|[A-Za-z][A-Za-z0-9-]{0,31})$")]
-IdentityId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z][A-Za-z0-9-]{0,31}$")]
+OpenWith = Annotated[str, StringConstraints(pattern=f"^(last|{IDENTITY_NAME})$")]
+IdentityId = Annotated[str, StringConstraints(pattern=IDENTITY_ID.pattern)]
 
 
 class IdentityPreferences(BaseModel):

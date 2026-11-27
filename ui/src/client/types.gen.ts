@@ -833,7 +833,7 @@ export type Discarded = {
 /**
  * DistilledAnalysis
  *
- * The distillate's analysis sets for the memory page's Elemzés: what the Emlékgráf showed under its graph.
+ * The distillate's analysis sets for the memory page's analysis view, with the span they cover.
  */
 export type DistilledAnalysis = {
     /**
@@ -847,7 +847,7 @@ export type DistilledAnalysis = {
     /**
      * First
      *
-     * The first transcript batch's start, as the Emlékgráf names its span.
+     * The distillate's first day: the graph's own `first`, else its earliest node date.
      */
     first: string;
     /**
@@ -2428,7 +2428,7 @@ export type Phase = {
     /**
      * User
      */
-    user: string;
+    user?: string | null;
 };
 
 /**
@@ -2474,7 +2474,7 @@ export type ReadCall = {
 /**
  * Reading
  *
- * My reading of the distillate (graph_template.html's last section), kept as data in graph/reading.json.
+ * A reading of the distillate's analysis, with its caveats, kept as data in graph/reading.json.
  */
 export type Reading = {
     /**

@@ -15,7 +15,7 @@ from ownpast.journal.service import JournalService
 from ownpast.reports.exceptions import ReportNotFoundError
 from ownpast.reports.schemas import ReportDetail, ReportOpened, ReportSummary
 from ownpast.reports.service import ReportService
-from ownpast.reports.store import FileReportStore, report_key
+from ownpast.reports.store import FileReportStore, report_url
 from ownpast.security import PrincipalDep, require_admin
 
 router = APIRouter(prefix="/api/v1/reports", tags=["reports"])
@@ -56,7 +56,7 @@ def open_report(report_id: str, request: Request, service: ReportServiceDep) -> 
     except ReportNotFoundError as err:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(err)) from err
     settings = request.app.state.settings
-    url = f"{settings.public_url}/ui/reports/{report_key(report_id)}"
+    url = report_url(settings.public_url, report_id)
     try:
         request.app.state.open_url(url, settings.browser)
     except (OSError, subprocess.CalledProcessError) as err:

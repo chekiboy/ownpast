@@ -24,7 +24,7 @@ from ownpast.agent import (
     with_connector,
 )
 from ownpast.cli import main as cli
-from ownpast.cli.main import _connect_token, claude_settings_file
+from ownpast.cli.main import _connect_token, identity_settings_file
 from ownpast.config import Settings
 from ownpast.git import GitCommitter
 from ownpast.identities.registry import IdentityRegistry
@@ -67,10 +67,14 @@ def test_the_connector_goes_into_the_settings_and_keeps_the_rest(tmp_path: Path)
     assert stat.S_IMODE(target.stat().st_mode) == 0o600
 
 
-def test_a_project_connects_in_its_own_local_settings_and_global_in_the_config_in_use(tmp_path: Path) -> None:
-    assert claude_settings_file(False, tmp_path, {}) == tmp_path / ".claude" / "settings.local.json"
-    assert claude_settings_file(True, tmp_path, {"CLAUDE_CONFIG_DIR": "/cfg"}) == Path("/cfg/settings.json")
-    assert claude_settings_file(True, tmp_path, {}) == Path("~/.claude/settings.json").expanduser()
+def test_a_project_connects_in_its_own_local_settings_and_global_in_the_config_in_use(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", "/cfg")
+    assert identity_settings_file(False, tmp_path) == tmp_path / ".claude" / "settings.local.json"
+    assert identity_settings_file(True, tmp_path) == Path("/cfg/settings.json")
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR")
+    assert identity_settings_file(True, tmp_path) == Path("~/.claude/settings.json").expanduser()
 
 
 def test_a_known_identity_connects_with_its_kept_token(settings: Settings) -> None:

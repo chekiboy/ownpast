@@ -6,6 +6,7 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from ownpast.identities.registry import IdentityRegistry, Principal
+from ownpast.platform.files import write_private
 from ownpast.platform.paths import make_state_dir
 
 TOKEN_FILE_NAME = "token"
@@ -23,8 +24,7 @@ def load_or_create_token(state_dir: Path) -> str:
         return path.read_text(encoding="utf-8").strip()
     make_state_dir(state_dir)
     token = secrets.token_urlsafe(32)
-    path.write_text(token, encoding="utf-8")
-    path.chmod(0o600)
+    write_private(path, token)
     return token
 
 

@@ -35,9 +35,9 @@ from ownpast.journal.schemas import (
     SessionReport,
     SessionReportDocument,
 )
-from ownpast.journal.store import CURATION_DIR, DECISIONS_DIR, Document, JournalStore
+from ownpast.journal.store import CURATION_DIR, DECISIONS_DIR, Document, FileJournalStore
 from ownpast.reports.schemas import Envelope
-from ownpast.reports.service import WRITERS
+from ownpast.reports.service import PRIVATE_MARKER, WRITERS
 from ownpast.reports.store import ReportFile, Root
 from ownpast.reports.types.decisions import DISCUSS, DecisionRow, DecisionsBody
 from ownpast.reports.types.journal import JournalBlock, JournalBody
@@ -56,13 +56,14 @@ DECISIONS_WRITER = WRITERS["decisions"]
 DECISIONS_SAVE_MESSAGE = "decisions: {name}"
 DECISIONS_ANSWER_MESSAGE = "decisions: answered, {name}"
 NOT_A_REPOSITORY_WARNING = "the private folder of {identity} is not a git repository; it is not committed"
+SENT_AT_FORMAT = "%Y-%m-%d %H:%M"
 SEVERAL_REPORTS_WARNING = "session {session} has several reports; {name} was overwritten"
 
 
 class JournalService:
     def __init__(
         self,
-        store: JournalStore,
+        store: FileJournalStore,
         roots_for: Callable[[Principal], list[Root]],
         committer: GitCommitter,
         now: Callable[[], datetime] = lambda: datetime.now().astimezone(),
@@ -157,7 +158,13 @@ class JournalService:
                 identity=identity,
             )
             self._store.write(root.path, report.path, CurationReportDocument(envelope=envelope, body=body))
-            commit = self._commit(root, report.path, CURATION_COMMIT_MESSAGE.format(day=day.isoformat()), warnings)
+            commit = self._commit(
+                root,
+                report.path,
+                CURATION_COMMIT_MESSAGE.format(day=day.isoformat()),
+                warnings,
+                self._mark_curation_private(root),
+            )
         return SavedCurationReport(
             report_id=report.id, replaced=previous is not None, commit=commit, envelope=envelope, warnings=warnings
         )
@@ -250,7 +257,7 @@ class JournalService:
                 else row
                 for row in document.body.rows
             ]
-            at = self._now().strftime("%Y-%m-%d %H:%M")
+            at = self._now().strftime(SENT_AT_FORMAT)
             body = document.body.model_copy(update={"rows": updated, "sent_at": at})
             self._store.write(root.path, report.path, DecisionsDocument(envelope=document.envelope, body=body))
             commit = self._commit(root, report.path, DECISIONS_ANSWER_MESSAGE.format(name=report.path.name), warnings)
@@ -358,12 +365,23 @@ class JournalService:
             tags=list(dict.fromkeys([*(previous.tags if previous else []), *tags])),
         )
 
-    def _commit(self, root: Root, path: Path, message: str, warnings: list[str]) -> str | None:
+    @staticmethod
+    def _mark_curation_private(root: Root) -> tuple[Path, ...]:
+        """An identity made before curation reports were marked gets its marker with its first curation report."""
+        marker = root.path / CURATION_DIR / PRIVATE_MARKER
+        if marker.exists():
+            return ()
+        marker.touch()
+        return (marker,)
+
+    def _commit(
+        self, root: Root, path: Path, message: str, warnings: list[str], also: tuple[Path, ...] = ()
+    ) -> str | None:
         if not self._committer.is_repository(root.path):
             warnings.append(NOT_A_REPOSITORY_WARNING.format(identity=root.identity))
             return None
         try:
-            return self._committer.commit(root.path, [path], message)
+            return self._committer.commit(root.path, [path, *also], message)
         except GitCommitError as err:
             warnings.append(f"saved but not committed: {err}")
             return None

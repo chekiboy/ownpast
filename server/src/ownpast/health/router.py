@@ -1,4 +1,3 @@
-import subprocess
 from functools import cache
 from pathlib import Path
 from typing import Annotated
@@ -9,9 +8,10 @@ from pydantic import BaseModel, Field
 from ownpast import __version__
 from ownpast.config import REPO_ROOT
 from ownpast.identities.registry import Principal
+from ownpast.platform.repo_key import git_output
 from ownpast.security import require_admin
 
-# the name a server answers its health with; "ownpast" is how a server before 0.6 answers
+# the name a server answers its health with; "whaat" is how a server before 0.6 answers
 APP_NAMES = ("ownpast", "whaat")
 
 router = APIRouter(prefix="/api/v1/health", tags=["health"])
@@ -29,26 +29,21 @@ class Health(BaseModel):
     started: int = Field(description="When this server process started, in Unix seconds; a restart changes it.")
 
 
-def _git(root: Path, *args: str) -> str | None:
-    result = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=False)
-    return result.stdout.strip() if result.returncode == 0 else None
-
-
 def commit_of(root: Path) -> str | None:
     """None unless `root` is the top of a git checkout: an installed package can sit inside someone else's repository,
     such as a home folder kept in git, whose commit is not this code's."""
-    top = _git(root, "rev-parse", "--show-toplevel")
+    top = git_output(root, "rev-parse", "--show-toplevel")
     if top is None or Path(top).resolve() != root.resolve():
         return None
-    commit = _git(root, "rev-parse", "--short", "HEAD")
-    if commit and _git(root, "status", "--porcelain", "--untracked-files=no"):
+    commit = git_output(root, "rev-parse", "--short", "HEAD")
+    if commit and git_output(root, "status", "--porcelain", "--untracked-files=no"):
         return f"{commit}+dirty"
     return commit
 
 
 @cache
 def code_commit() -> str | None:
-    """Read once, when the server first answers, so it names the code the running process loaded."""
+    """Read once, as create_app starts the server, so it names the code the running process loaded."""
     return commit_of(REPO_ROOT)
 
 

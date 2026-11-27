@@ -6,8 +6,6 @@ from ownpast.platform.system import system
 class InstanceRunningError(Exception):
     def __init__(self, host: str, port: int) -> None:
         super().__init__(f"another server already listens on {host}:{port}")
-        self.host = host
-        self.port = port
 
 
 def bind_listener(host: str, port: int) -> socket.socket:

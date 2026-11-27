@@ -6,6 +6,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from ownpast.journal.store import CURATION_DIR, DECISIONS_DIR, JOURNAL_DIR, SESSION_REPORTS_DIR
 from ownpast.reports.exceptions import ReportNotFoundError
 from ownpast.reports.schemas import (
     Envelope,
@@ -17,7 +18,7 @@ from ownpast.reports.schemas import (
     ReportState,
     ReportSummary,
 )
-from ownpast.reports.store import ReportFile, ReportStore, report_key
+from ownpast.reports.store import META_SUFFIX, FileReportStore, ReportFile, report_key
 from ownpast.reports.types.decisions import DecisionsBody, DecisionsContent
 from ownpast.reports.types.journal import JournalBody, JournalContent
 from ownpast.reports.types.markdown import parse_markdown
@@ -25,18 +26,12 @@ from ownpast.reports.types.memory_curation import CurationReportBody, CurationRe
 from ownpast.reports.types.session_report import SessionReportBody, SessionReportContent
 
 PRIVATE_MARKER = ".private"
-META_SUFFIX = ".meta.json"
 SENT_SUFFIX = ".sent.jsonl"
 MISSING_MARKER_WARNING = f"private by location: no {PRIVATE_MARKER} marker above this report"
 MISMATCHED_IDENTITY_WARNING = "its envelope names {named}, but it lies in the private folder of {owner}"
 
 WRITERS = {
-    "review": "review-code",
-    "development": "start-ticket-pure",
-    "investigation": "investigate-pure",
     "memory-curation": "memory-curation",
-    "session-report": "self-model-journal",
-    "journal": "self-model-journal",
     "decisions": "ownpast:decisions",
 }
 DATE_IN_NAME = re.compile(r"(\d{4})-?(\d{2})-?(\d{2})")
@@ -45,21 +40,20 @@ SESSION_IN_NAME = re.compile(r"(?:_session-report_([0-9a-f]{8})_|^\d{4}-\d{2}-\d
 INVALID_DOCUMENT_WARNING = "{name} is not a valid document ({reason}); its envelope is derived from its path"
 
 
+KIND_OF_DIR = {
+    "investigations": "investigation",
+    CURATION_DIR: "memory-curation",
+    SESSION_REPORTS_DIR: "session-report",
+    JOURNAL_DIR: "journal",
+    DECISIONS_DIR: "decisions",
+}
+
+
 def kind_of(report: ReportFile) -> str:
     top_dir = report.rel_path.split("/", 1)[0]
     if top_dir == "reviews":
         return "development" if report.path.name.endswith("-development.md") else "review"
-    if top_dir == "investigations":
-        return "investigation"
-    if top_dir == "memory-curation":
-        return "memory-curation"
-    if top_dir == "session-reports":
-        return "session-report"
-    if top_dir == "journal":
-        return "journal"
-    if top_dir == "decisions":
-        return "decisions"
-    return "markdown"
+    return KIND_OF_DIR.get(top_dir, "markdown")
 
 
 def created_date_of(report: ReportFile) -> date:
@@ -132,20 +126,23 @@ def _parsed(report: ReportFile, text: str) -> dict[str, Any] | None:
     return document if isinstance(document, dict) else None
 
 
+def _read(report: ReportFile) -> tuple[str, dict[str, Any] | None]:
+    text = report.path.read_text(encoding="utf-8")
+    return text, _parsed(report, text)
+
+
 def _newest_first(summary: ReportSummary) -> tuple[date, str]:
     return summary.envelope.created_date or date.min, summary.id
 
 
 class ReportService:
-    def __init__(self, store: ReportStore) -> None:
+    def __init__(self, store: FileReportStore) -> None:
         self._store = store
 
     def list_reports(
         self, kind: str | None = None, identity: str | None = None, tag: str | None = None, session: str | None = None
     ) -> list[ReportSummary]:
-        summaries = [
-            self._summary(report, report.path.read_text(encoding="utf-8")) for report in self._store.list_files()
-        ]
+        summaries = [self._summary(report, *_read(report)) for report in self._store.list_files()]
         if kind is not None:
             summaries = [summary for summary in summaries if summary.envelope.kind == kind]
         if identity is not None:
@@ -166,13 +163,12 @@ class ReportService:
         report = self._store.find(report_id)
         if report is None:
             raise ReportNotFoundError(report_id)
-        text = report.path.read_text(encoding="utf-8")
-        summary = self._summary(report, text)
-        return ReportDetail(**summary.model_dump(), body=content_of(report, summary.envelope.kind, text))
+        text, document = _read(report)
+        summary = self._summary(report, text, document)
+        return ReportDetail(**summary.model_dump(), body=content_of(report, summary.envelope.kind, text, document))
 
-    def _summary(self, report: ReportFile, text: str) -> ReportSummary:
+    def _summary(self, report: ReportFile, text: str, document: dict[str, Any] | None) -> ReportSummary:
         warnings: list[str] = []
-        document = _parsed(report, text)
         envelope, source = self._envelope(report, text, document, warnings)
         owner = report.root.identity
         if envelope.identity is None:
@@ -214,12 +210,12 @@ class ReportService:
         return derive_envelope(report, text), "derived"
 
 
-def content_of(report: ReportFile, kind: str, text: str) -> ReportContent:
+def content_of(report: ReportFile, kind: str, text: str, document: dict[str, Any] | None) -> ReportContent:
     """A JSON document gives its typed body; markdown, or a body that does not validate, is shown as sections."""
     if report.path.suffix != ".json":
         return parse_markdown(text)
     try:
-        body = json.loads(text)["body"]
+        body = (document or {})["body"]
         if kind == "journal":
             return JournalContent(blocks=JournalBody.model_validate(body).blocks)
         if kind == "session-report":

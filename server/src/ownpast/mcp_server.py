@@ -67,6 +67,10 @@ READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False)
 WRITES = ToolAnnotations(read_only_hint=False, destructive_hint=False)
 DESTRUCTIVE = ToolAnnotations(read_only_hint=False, destructive_hint=True)
 
+Reason = Annotated[
+    str | None,
+    Field(description="Why it is saved, changed or removed, in one line; the commit message carries it."),
+]
 Session = Annotated[
     str | None, Field(pattern=r"^[0-9a-f]{8}$", description="The session's first 8 characters; this one when left out.")
 ]
@@ -94,7 +98,7 @@ class Api:
     """The ownpast API as this identity: JSON in, JSON out; a refusal becomes a ToolError with the server's words."""
 
     def __init__(self, settings: Settings, token: str, send: Send = http_send) -> None:
-        self._base = f"http://{settings.host}:{settings.port}/api/v1"
+        self._base = f"{settings.local_url}/api/v1"
         self._token = token
         self._send = send
 
@@ -269,10 +273,7 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
         content: Annotated[str, Field(description="The whole file, frontmatter included, written as given.")],
         trigger: Annotated[str, Field(description="The index line's text after the name: when to open it.")],
         unindex: Annotated[list[str], Field(description="Memories this one supersedes.")] = [],  # noqa: B006
-        reason: Annotated[
-            str | None,
-            Field(description="Why it is saved, changed or removed, in one line; the commit message carries it."),
-        ] = None,
+        reason: Reason = None,
     ) -> Any:
         """Write a memory and its index line exactly as given, and commit it; the warnings name what memory-lint finds
         in it. <name> is <type>_<slug>, type feedback (how to work), project (a fact about a codebase or domain) or
@@ -289,10 +290,7 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
     @mcp.tool(annotations=DESTRUCTIVE)
     def memory_delete(
         path: Annotated[str, Field(description="The memory's path below the memory root.")],
-        reason: Annotated[
-            str | None,
-            Field(description="Why it is saved, changed or removed, in one line; the commit message carries it."),
-        ] = None,
+        reason: Reason = None,
     ) -> Any:
         """Remove a memory that was simply wrong, and its index line, in one commit; give the reason why."""
         query = "?" + urllib.parse.urlencode({"reason": reason}) if reason is not None else ""
@@ -304,10 +302,7 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
         to: Annotated[
             str, Field(description='The layer: the root as "", <group>, <group>/<repo>, personal or personal/core.')
         ],
-        reason: Annotated[
-            str | None,
-            Field(description="Why it is saved, changed or removed, in one line; the commit message carries it."),
-        ] = None,
+        reason: Reason = None,
     ) -> Any:
         """Move memories into another layer with their index lines, in one commit; each keeps its file name, so links
         still resolve, and its age and outcomes, which a save at the new path and a delete of the old one would lose."""

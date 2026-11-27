@@ -2,14 +2,14 @@ import hashlib
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
 
-from ownpast.config import Settings
+from ownpast.config import PRIVATE_ROOT_PREFIX, Settings
+from ownpast.journal.store import CURATION_DIR, DECISIONS_DIR, JOURNAL_DIR, SESSION_REPORTS_DIR
 
-PRIVATE_REPORT_DIRS = ("session-reports", "journal", "memory-curation", "decisions")
-PRIVATE_ROOT_PREFIX = "private-"
+PRIVATE_REPORT_DIRS = (SESSION_REPORTS_DIR, JOURNAL_DIR, CURATION_DIR, DECISIONS_DIR)
 REPORT_SUFFIXES = (".md", ".json")
-COMPANION_NAMES = (".meta.json", ".notes.json")
+META_SUFFIX = ".meta.json"
+COMPANION_NAMES = (META_SUFFIX, ".notes.json")
 
 
 def is_report_file(path: Path) -> bool:
@@ -28,6 +28,10 @@ class Root:
         return self.identity is not None
 
 
+def private_root(identity: str, folder: Path) -> Root:
+    return Root(f"{PRIVATE_ROOT_PREFIX}{identity}", folder, PRIVATE_REPORT_DIRS, identity)
+
+
 def roots_from(settings: Settings, identities: dict[str, Path] | None = None) -> list[Root]:
     shared = [
         Root(key, path.resolve(), settings.shared_report_dirs[key])
@@ -35,7 +39,7 @@ def roots_from(settings: Settings, identities: dict[str, Path] | None = None) ->
         if key in settings.shared_report_dirs
     ]
     private = [
-        Root(f"{PRIVATE_ROOT_PREFIX}{identity}", path.resolve(), PRIVATE_REPORT_DIRS, identity)
+        private_root(identity, path.resolve())
         for identity, path in (settings.identities if identities is None else identities).items()
     ]
     return shared + private
@@ -65,10 +69,8 @@ def report_key(report_id: str) -> str:
     return hashlib.sha256(report_id.encode("utf-8")).hexdigest()[:KEY_LENGTH]
 
 
-class ReportStore(Protocol):
-    def list_files(self) -> list[ReportFile]: ...
-
-    def find(self, report_id: str) -> ReportFile | None: ...
+def report_url(public_url: str, report_id: str) -> str:
+    return f"{public_url}/ui/reports/{report_key(report_id)}"
 
 
 class FileReportStore:

@@ -6,7 +6,6 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -15,7 +14,7 @@ import typer
 import uvicorn
 
 from ownpast import agent
-from ownpast.config import Settings, load_settings
+from ownpast.config import Settings, claude_settings_file, load_settings
 from ownpast.git import GitCommitter
 from ownpast.handoff.store import WAIT_SECONDS
 from ownpast.health.router import APP_NAMES
@@ -27,7 +26,7 @@ from ownpast.platform.instance_lock import InstanceRunningError, bind_listener
 from ownpast.platform.paths import make_state_dir
 from ownpast.platform.process import spawn_detached
 from ownpast.platform.repo_key import repo_key
-from ownpast.reports.store import report_key
+from ownpast.reports.store import report_url
 from ownpast.security import load_or_create_token
 
 SERVER_LOG_NAME = "server.log"
@@ -51,7 +50,7 @@ app.add_typer(memory_app, name="memory")
 
 
 def _health_url(settings: Settings) -> str:
-    return f"http://{settings.host}:{settings.port}/api/v1/health"
+    return f"{settings.local_url}/api/v1/health"
 
 
 def _probe(settings: Settings) -> dict[str, object] | None:
@@ -146,11 +145,9 @@ def ensure() -> None:
     typer.echo(_ensure_running(load_settings()))
 
 
-def claude_settings_file(global_: bool, cwd: Path, environ: Mapping[str, str]) -> Path:
+def identity_settings_file(global_: bool, cwd: Path) -> Path:
     """The project's own local settings, or with --global the settings of the Claude config dir in use."""
-    if global_:
-        return Path(environ.get("CLAUDE_CONFIG_DIR") or "~/.claude").expanduser() / "settings.json"
-    return cwd / ".claude" / "settings.local.json"
+    return claude_settings_file() if global_ else cwd / ".claude" / "settings.local.json"
 
 
 def _connect_token(settings: Settings, identity: str) -> str:
@@ -193,8 +190,8 @@ def connect(
     project's local settings only. ownpast's plugin goes into the user's Claude settings, since Claude Code does
     not load plugin folders from a project's settings, and its recall rule into that config's CLAUDE.md, since a
     plugin cannot bring one. Starts the server when it does not run."""
-    identity_file = claude_settings_file(global_, Path.cwd(), os.environ)
-    plugin_file = claude_settings_file(True, Path.cwd(), os.environ)
+    identity_file = identity_settings_file(global_, Path.cwd())
+    plugin_file = claude_settings_file()
     try:
         agent.check_writable(identity_file)
         agent.check_writable(plugin_file)
@@ -226,10 +223,6 @@ def _open_or_say(url: str, browser: str | None) -> None:
         raise typer.Exit(1) from err
 
 
-def report_url(settings: Settings, report_id: str) -> str:
-    return f"{settings.public_url}/ui/reports/{report_key(report_id)}"
-
-
 @app.command("state-dir")
 def print_state_dir() -> None:
     """Print this instance's state folder (where the admin token is), so tools outside the server need not know the
@@ -242,7 +235,7 @@ def open_report(report_id: Annotated[str, typer.Argument(help="The report's id, 
     """Open a report in the UI, starting the server first if needed."""
     settings = load_settings()
     typer.echo(_ensure_running(settings), err=True)
-    url = report_url(settings, report_id)
+    url = report_url(settings.public_url, report_id)
     _open_or_say(url, settings.browser)
     typer.echo(url)
 
@@ -253,16 +246,8 @@ def show_report(report_id: Annotated[str, typer.Argument(help="The report's id, 
     settings = load_settings()
     token = _identity_token(settings)
     typer.echo(_ensure_running(settings), err=True)
-    request = urllib.request.Request(
-        f"http://{settings.host}:{settings.port}/api/v1/reports/{urllib.parse.quote(report_id, safe=':/')}",
-        headers={"Authorization": f"Bearer {token}"},
-    )
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            typer.echo(json.dumps(json.load(response), indent=2, ensure_ascii=False))
-    except urllib.error.HTTPError as err:
-        typer.echo(f"ownpast refused it ({err.code}): {err.read().decode('utf-8', 'replace')}", err=True)
-        raise typer.Exit(1) from err
+    report = _get_json(settings, f"/api/v1/reports/{urllib.parse.quote(report_id, safe=':/')}", token)
+    typer.echo(json.dumps(report, indent=2, ensure_ascii=False))
 
 
 APP_PROFILE_DIR = "app-window"
@@ -318,7 +303,7 @@ def _post_to_ownpast(settings: Settings, path: str, payload: dict[str, object], 
 
 def _post_json(settings: Settings, path: str, payload: dict[str, object], token: str) -> Any:
     request = urllib.request.Request(
-        f"http://{settings.host}:{settings.port}{path}",
+        f"{settings.local_url}{path}",
         data=json.dumps(payload).encode("utf-8"),
         headers={
             "Authorization": f"Bearer {token}",
@@ -326,6 +311,15 @@ def _post_json(settings: Settings, path: str, payload: dict[str, object], token:
         },
         method="POST",
     )
+    return _answer_or_exit(request)
+
+
+def _get_json(settings: Settings, path: str, token: str) -> Any:
+    request = urllib.request.Request(f"{settings.local_url}{path}", headers={"Authorization": f"Bearer {token}"})
+    return _answer_or_exit(request)
+
+
+def _answer_or_exit(request: urllib.request.Request) -> Any:
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             return json.load(response)
@@ -419,12 +413,8 @@ def discarded_proposals() -> None:
     settings = load_settings()
     token = _identity_token(settings)
     typer.echo(_ensure_running(settings), err=True)
-    request = urllib.request.Request(
-        f"http://{settings.host}:{settings.port}/api/v1/curation/discarded",
-        headers={"Authorization": f"Bearer {token}"},
-    )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        typer.echo(json.dumps(json.load(response), indent=2, ensure_ascii=False))
+    discarded = _get_json(settings, "/api/v1/curation/discarded", token)
+    typer.echo(json.dumps(discarded, indent=2, ensure_ascii=False))
 
 
 @identity_app.command("add")
@@ -448,11 +438,7 @@ def memory_where(
     settings = load_settings()
     token = _identity_token(settings)
     typer.echo(_ensure_running(settings), err=True)
-    request = urllib.request.Request(
-        f"http://{settings.host}:{settings.port}/api/v1/memory/where", headers={"Authorization": f"Bearer {token}"}
-    )
-    with urllib.request.urlopen(request, timeout=30) as response:
-        roots = json.load(response)
+    roots = _get_json(settings, "/api/v1/memory/where", token)
     if which is not None:
         typer.echo(roots[WHERE_PATHS[which]])
         return
@@ -487,7 +473,7 @@ def memory_delete(
     token = _identity_token(settings)
     typer.echo(_ensure_running(settings), err=True)
     request = urllib.request.Request(
-        f"http://{settings.host}:{settings.port}/api/v1/memory/memories/{urllib.parse.quote(path)}"
+        f"{settings.local_url}/api/v1/memory/memories/{urllib.parse.quote(path)}"
         + (f"?{urllib.parse.urlencode({'reason': reason})}" if reason is not None else ""),
         headers={"Authorization": f"Bearer {token}"},
         method="DELETE",
@@ -557,7 +543,7 @@ def _memory_call(path: str, payload: dict[str, object]) -> dict[str, Any]:
     token = _identity_token(settings)
     typer.echo(_ensure_running(settings), err=True)
     request = urllib.request.Request(
-        f"http://{settings.host}:{settings.port}/api/v1/memory/{path}",
+        f"{settings.local_url}/api/v1/memory/{path}",
         data=json.dumps(payload).encode("utf-8"),
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         method="POST",
@@ -786,7 +772,7 @@ def save_decisions(
     }
     saved = _post_json(settings, "/api/v1/journal/decisions", payload, token)
     typer.echo(json.dumps(saved, indent=2, ensure_ascii=False))
-    typer.echo(f"page: {report_url(settings, saved['report_id'])}")
+    typer.echo(f"page: {report_url(settings.public_url, saved['report_id'])}")
 
 
 @decisions_app.command("wait")
@@ -796,18 +782,8 @@ def wait_for_decisions(
 ) -> None:
     """Wait until the user answers the page, then print the answer, one line per row. Run it in the background: it
     asks the server in short calls, so a server restart in between only delays it."""
-    settings = load_settings()
-    token = _identity_token(settings)
-    while True:
-        try:
-            collected = _post_json(settings, "/api/v1/journal/decisions/collect", {"report_id": report}, token)
-        except (urllib.error.URLError, ConnectionError, TimeoutError):
-            time.sleep(every)
-            continue
-        if collected["sent"]:
-            typer.echo(collected["text"])
-            return
-        time.sleep(every)
+    collected = _poll_until("/api/v1/journal/decisions/collect", {"report_id": report}, "sent", every)
+    typer.echo(collected["text"])
 
 
 @app.command("wait")
@@ -826,15 +802,20 @@ def wait_for_page(
     if not work:
         typer.echo(f"ownpast wait {kind} needs {'--report' if kind == 'curation' else '--plan'}", err=True)
         raise typer.Exit(2)
+    handed = _poll_until("/api/v1/handoff/next", {"kind": kind, "work": work}, "call", every)
+    typer.echo(handed["call"])
+
+
+def _poll_until(path: str, payload: dict[str, object], field: str, every: float) -> Any:
+    """POST until the answer's `field` is set; an unreachable server, as during a restart, only delays it."""
     settings = load_settings()
     token = _identity_token(settings)
     while True:
         try:
-            handed = _post_json(settings, "/api/v1/handoff/next", {"kind": kind, "work": work}, token)
+            answer = _post_json(settings, path, payload, token)
         except (urllib.error.URLError, ConnectionError, TimeoutError):
             time.sleep(every)
             continue
-        if handed["call"]:
-            typer.echo(handed["call"])
-            return
+        if answer[field]:
+            return answer
         time.sleep(every)

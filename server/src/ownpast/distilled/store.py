@@ -1,5 +1,5 @@
-"""The distillate of 2026-10-16, static data in an identity's private folder: `distilled/` holds `layers/`,
-`graph/`, `pilot/` and `notes/`, as the archive's distilled/ did, sorted by kind."""
+"""An identity's distillate, static data in its private folder: `distilled/` holds `layers/`, `graph/`, `pilot/` and
+`notes/`, sorted by kind."""
 
 from pathlib import Path
 
@@ -8,7 +8,6 @@ from ownpast.distilled.schemas import DistilledAnalysis, DistilledGraph, Reading
 DISTILLED_DIR = "distilled"
 GRAPH_FILE = Path("graph") / "graph.json"
 READING_FILE = Path("graph") / "reading.json"
-FIRST_BATCH = "2026-09-02"  # graph_template.html's span start, the first transcript batch
 
 
 def load_graph(folder: Path) -> DistilledGraph | None:
@@ -20,14 +19,15 @@ def load_graph(folder: Path) -> DistilledGraph | None:
 
 
 def load_analysis(folder: Path) -> DistilledAnalysis | None:
-    """The analysis sets of the identity's distillate and my reading of them, or None when it keeps no distillate."""
+    """The analysis sets of the identity's distillate and the reading of them, or None when it keeps no distillate."""
     graph = load_graph(folder)
     if graph is None:
         return None
     reading = folder / DISTILLED_DIR / READING_FILE
+    dates = [n.date for n in graph.nodes if n.date]
     return DistilledAnalysis(
-        first=FIRST_BATCH,
-        last=max((n.date for n in graph.nodes if n.date), default=""),
+        first=graph.first or min(dates, default=""),
+        last=max(dates, default=""),
         batches=graph.batches,
         heat=graph.heat,
         phases=graph.phases,

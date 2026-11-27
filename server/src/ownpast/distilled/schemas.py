@@ -1,4 +1,4 @@
-from pydantic import AliasChoices, BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Labelled(BaseModel):
@@ -36,7 +36,7 @@ class Phase(BaseModel):
     span: str
     title: str
     me: str
-    user: str = Field(validation_alias=AliasChoices("user", "robi"))  # older data names the user `robi`
+    user: str | None = None
 
 
 class LadderStep(BaseModel):
@@ -58,7 +58,7 @@ class HubSession(BaseModel):
 
 
 class DistilledGraph(BaseModel):
-    """distilled/graph/graph.json as build_graph.py wrote it: the nodes and edges, and the analysis sets."""
+    """distilled/graph/graph.json: the distillate's nodes and edges, and its analysis sets."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -66,6 +66,7 @@ class DistilledGraph(BaseModel):
     kinds: dict[str, Labelled]
     nodes: list[DistilledNode]
     edges: list[DistilledEdge]
+    first: str = ""
     batches: list[str] = []
     heat: list[HeatRow] = []
     phases: list[Phase] = []
@@ -80,7 +81,7 @@ class ReadingParagraph(BaseModel):
 
 
 class Reading(BaseModel):
-    """My reading of the distillate (graph_template.html's last section), kept as data in graph/reading.json."""
+    """A reading of the distillate's analysis, with its caveats, kept as data in graph/reading.json."""
 
     title: str
     paragraphs: list[ReadingParagraph]
@@ -88,9 +89,9 @@ class Reading(BaseModel):
 
 
 class DistilledAnalysis(BaseModel):
-    """The distillate's analysis sets for the memory page's Elemzés: what the Emlékgráf showed under its graph."""
+    """The distillate's analysis sets for the memory page's analysis view, with the span they cover."""
 
-    first: str = Field(description="The first transcript batch's start, as the Emlékgráf names its span.")
+    first: str = Field(description="The distillate's first day: the graph's own `first`, else its earliest node date.")
     last: str = Field(description="The latest node date, the span's end.")
     batches: list[str]
     heat: list[HeatRow]

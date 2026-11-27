@@ -2,8 +2,8 @@ from typing import Literal
 
 from pydantic import Field
 
-from ownpast.reports.types.base import Strict
-from ownpast.reports.types.journal import BODY_VERSION, NOT_RECORDED, Text
+from ownpast.reports.types.base import BODY_VERSION, Strict, Text
+from ownpast.reports.types.journal import NOT_RECORDED
 
 
 class Outcome(Strict):
