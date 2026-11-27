@@ -131,6 +131,21 @@ def test_a_subagent_core_too_long_for_the_hooks_names_an_open_call_for_each_core
     assert all(len(part) < 10_000 for part in printed)
 
 
+def test_a_memory_map_heading_inside_a_core_file_still_lets_the_cut_core_files_be_named(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    core = "## Personal core for every agent\n" + "\n\n".join(
+        f"(personal:core/{name}.md)\n" + ("## Memory map\n" if name == "a_self" else "") + f"- a {name} line\n" * 600
+        for name in ("a_self", "b_list", "c_rules", "d_notes", "e_tone")
+    )
+    module = load_subagent_start(monkeypatch, core + "\n## Memory map\n- `group/repo` (3)\n")
+
+    printed = subagent_parts(module, monkeypatch, capsys)
+
+    assert open_call("e_tone.md") in printed[3]
+    assert open_call("a_self.md") not in printed[3]
+
+
 def test_a_memory_map_too_long_for_the_hooks_says_so_and_ends_with_the_skill_tool_call(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

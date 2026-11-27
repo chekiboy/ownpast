@@ -40,7 +40,7 @@ def cut_off(text: str, shown: int) -> str:
     """The line that ends the last hook part when the text runs past the hooks: an open call for each core file not
     shown in full."""
     starts = [(m.start(), m.group(1)) for m in CORE_FILE.finditer(text)]
-    map_at = text.find(MAP_HEAD)
+    map_at = text.rfind(MAP_HEAD)
     ends = [start for start, _ in starts[1:]] + [map_at if map_at >= 0 else len(text)]
     cut = [name for (_, name), end in zip(starts, ends) if end > shown]
     if not cut:
