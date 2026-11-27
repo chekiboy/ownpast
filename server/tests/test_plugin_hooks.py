@@ -145,6 +145,25 @@ def test_a_memory_map_too_long_for_the_hooks_says_so_and_ends_with_the_skill_too
     assert all(len(part) < 10_000 for part in printed)
 
 
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param("## Memory map\n" + "x\n" * 4632, id="just over one part"),
+        pytest.param("## Memory map\n" + "x\n" * 30000, id="runs past the hooks"),
+    ],
+)
+def test_every_subagent_part_with_its_head_and_the_index_call_stays_within_the_hook_s_cap(
+    text: str, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    module = load_subagent_start(monkeypatch, text)
+
+    printed = [part for part in subagent_parts(module, monkeypatch, capsys) if part]
+
+    assert printed[-1].endswith(INDEX_CALL)
+    assert max(len(part) for part in printed) <= module.CAP
+    assert max(len(part) for part in printed) > module.CAP - 250
+
+
 def test_session_start_puts_in_the_core_and_the_map_but_no_index_part() -> None:
     hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
 
