@@ -538,8 +538,8 @@ def memory_brain(
 
 @router.get("/analysis", response_model=DistilledAnalysis)
 def memory_analysis(request: Request, principal: PrincipalDep, identity: str | None = None) -> DistilledAnalysis:
-    """The analysis of this identity's kept distillate, for the memory page's Elemzés to draw: the arc, the heatmap,
-    the autonomy ladder and changed views, the hub sessions and my reading."""
+    """The analysis of this identity's kept distillate, for the memory page's Analysis view to draw: the arc, the
+    heatmap, the autonomy ladder and changed views, the hub sessions and my reading."""
     name = _named_identity(request, principal, identity)
     found = load_analysis(request.app.state.registry.folder_of(name))
     if found is None:
