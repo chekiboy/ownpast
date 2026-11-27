@@ -3889,15 +3889,21 @@
             "type": "string"
           },
           "user": {
-            "title": "User",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User"
           }
         },
         "required": [
           "span",
           "title",
-          "me",
-          "user"
+          "me"
         ],
         "title": "Phase",
         "type": "object"

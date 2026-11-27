@@ -208,3 +208,24 @@ def test_the_analysis_serves_the_kept_distillate_sets_and_my_reading_and_needs_a
     assert (analysis["first"], analysis["last"], analysis["reading"]) == ("2026-09-02", "2026-10-16", reading)
     write(folder / "graph.json", json.dumps({key: value for key, value in graph.items() if key != "first"}))
     assert client.get("/api/v1/memory/analysis", headers=trial).json()["first"] == "2026-10-01"
+
+
+def test_a_distillate_written_before_its_phases_named_a_user_and_its_first_day_still_loads(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    graph = {
+        "types": {},
+        "kinds": {},
+        "nodes": [{"id": "f1", "type": "failure", "label": "l", "date": "2026-10-01"}],
+        "edges": [],
+        "phases": [{"span": "09-02 → 09-23", "title": "t", "me": "m", "robi": "r"}],
+    }
+    write(settings.state_dir / "identities/trial/distilled/graph/graph.json", json.dumps(graph))
+
+    answering = TestClient(client.app, raise_server_exceptions=False)
+    analysis = answering.get("/api/v1/memory/analysis", headers=trial)
+    brain_page = answering.get("/api/v1/memory/brain", headers=trial)
+
+    assert (analysis.status_code, brain_page.status_code) == (200, 200)
+    assert analysis.json()["phases"] == [{"span": "09-02 → 09-23", "title": "t", "me": "m", "user": None}]
+    assert analysis.json()["first"] == "2026-10-01"

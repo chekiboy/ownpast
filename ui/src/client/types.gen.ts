@@ -2428,7 +2428,7 @@ export type Phase = {
     /**
      * User
      */
-    user: string;
+    user?: string | null;
 };
 
 /**

@@ -36,7 +36,7 @@ class Phase(BaseModel):
     span: str
     title: str
     me: str
-    user: str
+    user: str | None = None
 
 
 class LadderStep(BaseModel):
