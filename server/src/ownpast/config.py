@@ -74,7 +74,7 @@ class Settings:
 
     @property
     def local_url(self) -> str:
-        """The address the CLI and the MCP server call."""
+        """The address on this machine, `host` and `port`; a browser uses `public_url`."""
         return f"http://{self.host}:{self.port}"
 
     @property
