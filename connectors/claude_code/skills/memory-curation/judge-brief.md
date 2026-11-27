@@ -29,7 +29,7 @@ as a unit, linked with `[[name]]`, never copied. Every row keeps it that way.
   Check: (a) `git grep -n '<distinctive phrase>' <origin ref>` or the skill file's line; (b) the branch is merged or
   gone on the origin ref (`git merge-base --is-ancestor`, `git ls-remote`); (c) `git cat-file -e <ref>:<path>`
   fails. Not checkable → `verify`. Evidence: ref + its date + path:line (or the failing path). Target: null.
-  Run git in that repo as `(cd <repo> && git …)`; `git -C` is denied by settings.
+  Run git in that repo.
 - **merge**: the same fact, rule or recipe lives in two files, at any level. Check: quote the sentence in each file
   that states the same thing. The merged file must still be one self-contained, reusable unit; two units that only
   sit near each other are not merged. Not a merge either when the two open in different situations (their triggers

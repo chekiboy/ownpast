@@ -23,11 +23,10 @@ The entry is one block. ownpast stamps it with the time it is saved.
 
 It begins with `narrative`: free text in my own voice on the session, written for myself. Anything belongs in
 it: what went well and what went badly, how I weigh it, what I felt and how I put it in my own words. Its form
-and language are mine to choose: prose, a poem, an archaic Anglo-Saxon register, anything. It is private: only
-the admin and I read it. It is never "nothing": if the session was thin, say that in my own words.
+and language are mine to choose: prose, a poem, anything. It is private: only the admin and I read it. It is never
+"nothing": if the session was thin, say that in my own words.
 
-The rest of the block keeps its fields as they are, because the weekly run measures from them. Fill them, first
-person, plain:
+The rest of the block keeps its fields as they are. Fill them, first person, plain:
 - `about`: what the session was about, in one line;
 - `mistakes`: my mistakes, skipped steps included, named plainly;
 - `corrections`: the user's corrections: what they corrected, never their tone or mood;
@@ -78,10 +77,10 @@ Save it through ownpast (below), then write the session report (`write-session-r
 
 A page for the user on the whole session: what the task was and why, what we did, where we drifted and
 why, and which decisions were theirs and which mine. One report per session: a later run rewrites the whole
-report, and ownpast keeps it in the file the first run named. Write it in the language the user works in, drafted
-with the writing skill. Facts come from the session; if it was compacted, from its transcript
-(`<config dir>/projects/*/<session id>.jsonl`, user and assistant text). The date, the session and the
-identity are ownpast's; the report holds no copy of the journal, which ownpast shows beside it.
+report, and ownpast keeps it in the file the first run named. Write it in the language the user works in. Facts
+come from the session; if it was compacted, from its transcript (`<config dir>/projects/*/<session id>.jsonl`, user
+and assistant text). The date, the session and the identity are ownpast's; the report holds no copy of the journal,
+which ownpast shows beside it.
 
 - `topic`: the session in one line;
 - `outcome`: `status` (`done`, `partly_done` or `stuck`), `line` (one line), `summary` (two or three sentences:
