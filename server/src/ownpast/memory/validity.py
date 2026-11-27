@@ -324,7 +324,7 @@ def refresh(roots: Roots) -> dict[str, object]:
     return data
 
 
-def load(roots: Roots, fresh: bool = True) -> dict[str, object]:
+def load(roots: Roots) -> dict[str, object]:
     """The stored scores; rescored first when the file is missing, from an earlier day, or of another store."""
     path = roots.state / SCORES_FILE
     try:
@@ -332,7 +332,7 @@ def load(roots: Roots, fresh: bool = True) -> dict[str, object]:
     except (OSError, ValueError):
         data = None
     stale = not data or data.get("generated") != datetime.date.today().isoformat() or data.get("store") != roots.store
-    if fresh and stale:
+    if stale:
         data = refresh(roots)
     return data or {}
 

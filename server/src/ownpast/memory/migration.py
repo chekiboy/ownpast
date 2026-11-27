@@ -124,7 +124,8 @@ def groups_of(call: MigrationCall, identity_folders: list[Path]) -> list[Group]:
 def listing(root: Path, call: MigrationCall, identity_folders: list[Path]) -> MigrationListed:
     groups = groups_of(call, identity_folders)
     earlier = _brought_from(root.parent)
-    return MigrationListed(groups=[_view(root, group, earlier) for group in groups], warnings=_layout_warnings(root))
+    warnings = [PRE_D1] if _pre_d1(root) else []
+    return MigrationListed(groups=[_view(root, group, earlier) for group in groups], warnings=warnings)
 
 
 def _brought_from(folder: Path) -> dict[str, str]:
@@ -345,12 +346,12 @@ def _store_dirs(base: Path) -> list[str]:
         if group.name == PERSONAL_DIR:
             continue
         dirs.append(group.name)
-        dirs += [f"{group.name}/{repo.name}" for repo in sorted(group.iterdir()) if _plain_dir(repo)]
+        dirs += [
+            f"{group.name}/{repo.name}"
+            for repo in sorted(group.iterdir())
+            if repo.is_dir() and not repo.name.startswith(".")
+        ]
     return dirs
-
-
-def _plain_dir(path: Path) -> bool:
-    return path.is_dir() and not path.name.startswith(".")
 
 
 def _group(gid: str, kind: Kind, base: Path, directory: Path, target: str, *, recursive: bool) -> Group:
@@ -416,10 +417,6 @@ def _view(root: Path, group: Group, earlier: dict[str, str]) -> MigrationGroup:
 
 def _pre_d1(root: Path) -> bool:
     return (root / CORE_DIR).is_dir()
-
-
-def _layout_warnings(root: Path) -> list[str]:
-    return [PRE_D1] if _pre_d1(root) else []
 
 
 def _origins(group: Group, copied: list[str], today: str) -> dict[str, dict[str, str]]:

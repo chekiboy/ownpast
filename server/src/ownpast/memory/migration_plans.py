@@ -115,16 +115,12 @@ def decide(folder: Path, plan: MigrationPlan, decisions: MigrationDecisions) -> 
     return decided
 
 
-def record_import(folder: Path, plan: MigrationPlan, result: MigrationImported) -> MigrationPlan:
-    done = plan.model_copy(update={"result": result, "imported_at": _now()})
-    save(folder, done)
-    return done
+def record_import(folder: Path, plan: MigrationPlan, result: MigrationImported) -> None:
+    save(folder, plan.model_copy(update={"result": result, "imported_at": _now()}))
 
 
-def mark_sent(folder: Path, plan: MigrationPlan) -> MigrationPlan:
-    sent = plan.model_copy(update={"sent_at": _now()})
-    save(folder, sent)
-    return sent
+def mark_sent(folder: Path, plan: MigrationPlan) -> None:
+    save(folder, plan.model_copy(update={"sent_at": _now()}))
 
 
 def layers_now(folder: Path) -> dict[str, int]:

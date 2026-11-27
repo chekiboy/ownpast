@@ -82,9 +82,7 @@ WHEN_FILE = Path(__file__).with_name("when.txt")
 Problem = tuple[str, str, str]
 
 
-def when_vocabulary() -> set[str] | None:
-    if not WHEN_FILE.exists():
-        return None
+def when_vocabulary() -> set[str]:
     lines = WHEN_FILE.read_text(encoding="utf-8").splitlines()
     return {line.split()[0] for line in lines if line.strip() and not line.startswith("#")}
 
@@ -93,16 +91,14 @@ def as_list(value: str) -> list[str]:
     return [v.strip().strip("\"'") for v in value.strip("[]").split(",") if v.strip()]
 
 
-def when_problems(p: str, fm: dict[str, str], vocabulary: set[str] | None) -> list[Problem]:
+def when_problems(p: str, fm: dict[str, str], vocabulary: set[str]) -> list[Problem]:
     if "when" not in fm:
         return []
     value = fm["when"]
     if not (value.startswith("[") and value.endswith("]")):
         return [(p, "when", f"when: {value!r}; write the inline form [a, b]")]
     return [
-        (p, "when", f"{item!r} is not in the when.txt vocabulary")
-        for item in as_list(value)
-        if vocabulary is not None and item not in vocabulary
+        (p, "when", f"{item!r} is not in the when.txt vocabulary") for item in as_list(value) if item not in vocabulary
     ]
 
 
@@ -164,7 +160,6 @@ class Scan:
     listings: list[tuple[str, list[str], dict[str, str]]]
     problems: list[Problem]
     sizes: list[tuple[str, int, int]]
-    vocabulary: set[str] | None
     dups: list[tuple[float, str, str]]
     levels: dict[str, int]
     history: dict[str, str]
@@ -178,11 +173,9 @@ class Scan:
     dup_threshold: float
 
 
-def scan(
-    roots: Roots, repo_roots: list[Path], dup_threshold: float = DUP_THRESHOLD, today: datetime.date | None = None
-) -> Scan:
+def scan(roots: Roots, repo_roots: list[Path], dup_threshold: float = DUP_THRESHOLD) -> Scan:
     store = roots.store
-    today = today or datetime.date.today()
+    today = datetime.date.today()
     files: dict[str, tuple[dict[str, str], str, str]] = {}
     problems: list[Problem] = []
     sizes: list[tuple[str, int, int]] = []
@@ -242,7 +235,7 @@ def scan(
                 day = as_date(fm["confirmed"])
                 if day is None:
                     problems.append((p, "confirmed", f"confirmed: {fm['confirmed']!r} is not YYYY-MM-DD"))
-                elif day > datetime.date.today():
+                elif day > today:
                     problems.append((p, "confirmed", f"confirmed: {fm['confirmed']} is in the future"))
             if re.search(r"/Users/[^/\s]+/", body):
                 problems.append((p, "abs-path", "uses /Users/<name> instead of ~"))
@@ -339,7 +332,6 @@ def scan(
         listings,
         problems,
         sizes,
-        vocabulary,
         dups,
         levels,
         history,
@@ -354,11 +346,9 @@ def scan(
     )
 
 
-def lint(
-    roots: Roots, repo_roots: list[Path], dup_threshold: float = DUP_THRESHOLD, today: datetime.date | None = None
-) -> str:
-    s = scan(roots, repo_roots, dup_threshold, today)
-    store, sizes, problems, vocabulary, dups, levels = s.store, s.sizes, s.problems, s.vocabulary, s.dups, s.levels
+def lint(roots: Roots, repo_roots: list[Path], dup_threshold: float = DUP_THRESHOLD) -> str:
+    s = scan(roots, repo_roots, dup_threshold)
+    store, sizes, problems, dups, levels = s.store, s.sizes, s.problems, s.dups, s.levels
     history, undated, weak, noisy, misled, refs = s.history, s.undated, s.weak, s.noisy, s.misled, s.refs
     repos, stale, files = s.repos, s.stale, s.files
     out = [f"# memory-lint — {store}\n", "## Index sizes\n"]
@@ -370,8 +360,6 @@ def lint(
         out.append("| File | Check | Detail |\n|---|---|---|")
         for p, check, detail in sorted(problems, key=lambda x: (x[1], x[0])):
             out.append(f"| {p} | {check} | {detail.replace('|', '/')} |")
-    if vocabulary is None:
-        out.append("\nThe when.txt vocabulary is missing, so `when` values were not checked.")
     out.append(f"\n## Duplicate candidates ({len(dups)}, name+description word overlap ≥ {dup_threshold})\n")
     for j, a, b in sorted(dups, reverse=True):
         out.append(f"- {j:.2f} {a} ↔ {b}")

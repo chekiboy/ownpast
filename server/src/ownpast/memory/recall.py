@@ -445,7 +445,7 @@ def frame(
     agent: str,
     opened: list[tuple[str, str]],
     force: bool,
-    describe: Callable[[str], str] = lambda rel: "",
+    describe: Callable[[str], str],
     uncapped: bool = False,
 ) -> str | None:
     """memory-frame's PostToolUse note for the `opened: <rel> -> <path>` lines of a recall or load: each memory once

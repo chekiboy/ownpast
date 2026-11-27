@@ -18,16 +18,12 @@ CLI = CONNECTOR / "scripts/ownpast"
 Candidate = tuple[str, str, str]
 
 
-def _dir(path: str) -> str:
-    return os.path.dirname(path)
-
-
 def candidates(s: Scan) -> dict[str, list[Candidate]]:
     """Per dir ("" is the global one): every file a check names, with the check and its detail."""
     found: dict[str, list[Candidate]] = {}
 
     def add(path: str, check: str, detail: str) -> None:
-        found.setdefault(_dir(path), []).append((path, check, detail))
+        found.setdefault(os.path.dirname(path), []).append((path, check, detail))
 
     by_stem = {os.path.basename(p)[:-3]: p for p in s.files}
     for rel, mds, entries in s.listings:
@@ -76,7 +72,7 @@ def brief(s: Scan, rel: str, dump: str = "cli") -> str:
     )
 
 
-def _dump(rel: str, who: str, dump: str = "cli") -> str:
+def _dump(rel: str, who: str, dump: str) -> str:
     """How the agent reads the dir: the CLI's command, or the MCP tool call for an agent that has ownpast's MCP
     tools."""
     because = f"curation {who} of {rel or 'global'}"
