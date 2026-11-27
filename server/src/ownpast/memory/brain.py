@@ -1,11 +1,11 @@
-"""The Emlékagy (distilled/build_brain.py and brain_template.html) on an identity's live memory: the graph's nodes as
-neurons in a fibre brain, rotatable in 3D, rendered here so the page is the template's own, not a rewrite.
+"""The memory brain page: an identity's memory graph drawn as neurons in a fibre brain, rotatable in 3D, by filling the
+data slot of brain_template.html.
 
 Laid out as memory systems sit in a brain: the core on the midline, where self-related memory is
 (medial prefrontal and posterior cingulate cortex); a region per type, in both hemispheres; a side per memory leaning
 as the brain lateralizes, language left, spatial attention, faces and the melody of speech right, read from its name
 and trigger by keyword. Superseded memories and ghosts sit faded where the cerebellum is. Positions are computed
-here, deterministically, as build_brain.py computes them.
+here, deterministically, so a memory keeps its place between renders.
 """
 
 import hashlib
@@ -108,7 +108,7 @@ def _basis(d: tuple[float, float, float]) -> tuple[tuple[float, float, float], t
 
 
 def positions(graph: MemoryGraph) -> tuple[dict[str, tuple[float, float, float]], dict[str, int]]:
-    """build_brain.py's layout: each (region, side) group spread on a sunflower around its lobe direction, best
+    """Each (region, side) group spread on a sunflower around its lobe direction, best
     connected first; the core along the midline, reference in a ball deep in each hemisphere, superseded memories
     and ghosts on the cerebellum."""
     degree = {n.id: 0 for n in graph.nodes}
