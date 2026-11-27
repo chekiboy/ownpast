@@ -15,17 +15,17 @@ LEGACY_HOSTNAME_SUFFIX = "whaat.localhost"
 # each setting is OWNPAST_<name>; WHAAT_<name>, its name before 0.6, is still read until 1.0
 SETTING_PREFIXES = ("OWNPAST_", "WHAAT_")
 DEFAULT_IDENTITY = "wHaat"
-# where memory-lint looks for local clones to check stale paths against; none unless MEMORY_REPO_ROOTS names them
-DEFAULT_MEMORY_REPO_ROOTS = ""
 SHARED_ROOT_KEY = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 # a report's id starts with its root's key, and an identity's own root is private-<identity>
 PRIVATE_ROOT_PREFIX = "private-"
+IDENTITIES_SHAPE = "OWNPAST_IDENTITIES must be a JSON object of identity id → private folder"
 SHARED_REPORTS_SHAPE = (
     'OWNPAST_SHARED_REPORTS must be a JSON object of root key → {"path": folder, "dirs": [report dirs below it]}'
 )
 # an identity's id may hold capitals (wHaat); two ids that differ only in case are refused, since the id is a folder
 # and file name on a case-insensitive file system
-IDENTITY_ID = re.compile(r"^[A-Za-z][A-Za-z0-9-]{0,31}$")
+IDENTITY_NAME = r"[A-Za-z][A-Za-z0-9-]{0,31}"
+IDENTITY_ID = re.compile(f"^{IDENTITY_NAME}$")
 INSTANCE_ID = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
 REPO_ROOT = Path(__file__).resolve().parents[3]
 IN_CHECKOUT = (REPO_ROOT / "server" / "pyproject.toml").is_file()
@@ -73,6 +73,11 @@ class Settings:
             raise ValueError(f"instance name {self.instance!r} must match {INSTANCE_ID.pattern}")
 
     @property
+    def local_url(self) -> str:
+        """The address the CLI and the MCP server call."""
+        return f"http://{self.host}:{self.port}"
+
+    @property
     def public_url(self) -> str:
         """The address a browser uses; the CLI itself always connects to `host`."""
         return f"http://{self.hostname}:{self.port}"
@@ -113,9 +118,9 @@ def _identities(raw: str | None) -> dict[str, Path]:
     try:
         parsed = json.loads(raw)
     except ValueError as err:
-        raise IdentityConfigError("OWNPAST_IDENTITIES must be a JSON object of identity id → private folder") from err
+        raise IdentityConfigError(IDENTITIES_SHAPE) from err
     if not isinstance(parsed, dict) or not all(isinstance(value, str) for value in parsed.values()):
-        raise IdentityConfigError("OWNPAST_IDENTITIES must be a JSON object of identity id → private folder")
+        raise IdentityConfigError(IDENTITIES_SHAPE)
     return {str(identity): Path(folder).expanduser() for identity, folder in parsed.items()}
 
 
@@ -217,8 +222,6 @@ def load_settings(settings_file: Path | None = None) -> Settings:
         browser=setting("BROWSER"),
         agent_token=setting("TOKEN"),
         memory_repo_roots=tuple(
-            Path(root).expanduser()
-            for root in (lookup("MEMORY_REPO_ROOTS") or DEFAULT_MEMORY_REPO_ROOTS).split(os.pathsep)
-            if root
+            Path(root).expanduser() for root in (lookup("MEMORY_REPO_ROOTS") or "").split(os.pathsep) if root
         ),
     )

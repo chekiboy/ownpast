@@ -56,6 +56,7 @@ DECISIONS_WRITER = WRITERS["decisions"]
 DECISIONS_SAVE_MESSAGE = "decisions: {name}"
 DECISIONS_ANSWER_MESSAGE = "decisions: answered, {name}"
 NOT_A_REPOSITORY_WARNING = "the private folder of {identity} is not a git repository; it is not committed"
+SENT_AT_FORMAT = "%Y-%m-%d %H:%M"
 SEVERAL_REPORTS_WARNING = "session {session} has several reports; {name} was overwritten"
 
 
@@ -256,7 +257,7 @@ class JournalService:
                 else row
                 for row in document.body.rows
             ]
-            at = self._now().strftime("%Y-%m-%d %H:%M")
+            at = self._now().strftime(SENT_AT_FORMAT)
             body = document.body.model_copy(update={"rows": updated, "sent_at": at})
             self._store.write(root.path, report.path, DecisionsDocument(envelope=document.envelope, body=body))
             commit = self._commit(root, report.path, DECISIONS_ANSWER_MESSAGE.format(name=report.path.name), warnings)

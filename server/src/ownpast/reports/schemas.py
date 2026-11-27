@@ -9,7 +9,6 @@ from ownpast.reports.types.journal import JournalContent
 from ownpast.reports.types.memory_curation import CurationReportContent
 from ownpast.reports.types.session_report import SessionReportContent
 
-# waiting: a decisions page the user has not answered yet
 ReportState = Literal["done", "applied", "waiting"]
 EnvelopeSource = Literal["meta", "embedded", "derived"]
 

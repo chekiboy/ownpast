@@ -27,7 +27,7 @@ from ownpast.platform.instance_lock import InstanceRunningError, bind_listener
 from ownpast.platform.paths import make_state_dir
 from ownpast.platform.process import spawn_detached
 from ownpast.platform.repo_key import repo_key
-from ownpast.reports.store import report_key
+from ownpast.reports.store import report_url
 from ownpast.security import load_or_create_token
 
 SERVER_LOG_NAME = "server.log"
@@ -51,7 +51,7 @@ app.add_typer(memory_app, name="memory")
 
 
 def _health_url(settings: Settings) -> str:
-    return f"http://{settings.host}:{settings.port}/api/v1/health"
+    return f"{settings.local_url}/api/v1/health"
 
 
 def _probe(settings: Settings) -> dict[str, object] | None:
@@ -226,10 +226,6 @@ def _open_or_say(url: str, browser: str | None) -> None:
         raise typer.Exit(1) from err
 
 
-def report_url(settings: Settings, report_id: str) -> str:
-    return f"{settings.public_url}/ui/reports/{report_key(report_id)}"
-
-
 @app.command("state-dir")
 def print_state_dir() -> None:
     """Print this instance's state folder (where the admin token is), so tools outside the server need not know the
@@ -242,7 +238,7 @@ def open_report(report_id: Annotated[str, typer.Argument(help="The report's id, 
     """Open a report in the UI, starting the server first if needed."""
     settings = load_settings()
     typer.echo(_ensure_running(settings), err=True)
-    url = report_url(settings, report_id)
+    url = report_url(settings.public_url, report_id)
     _open_or_say(url, settings.browser)
     typer.echo(url)
 
@@ -310,7 +306,7 @@ def _post_to_ownpast(settings: Settings, path: str, payload: dict[str, object], 
 
 def _post_json(settings: Settings, path: str, payload: dict[str, object], token: str) -> Any:
     request = urllib.request.Request(
-        f"http://{settings.host}:{settings.port}{path}",
+        f"{settings.local_url}{path}",
         data=json.dumps(payload).encode("utf-8"),
         headers={
             "Authorization": f"Bearer {token}",
@@ -322,9 +318,7 @@ def _post_json(settings: Settings, path: str, payload: dict[str, object], token:
 
 
 def _get_json(settings: Settings, path: str, token: str) -> Any:
-    request = urllib.request.Request(
-        f"http://{settings.host}:{settings.port}{path}", headers={"Authorization": f"Bearer {token}"}
-    )
+    request = urllib.request.Request(f"{settings.local_url}{path}", headers={"Authorization": f"Bearer {token}"})
     return _answer_or_exit(request)
 
 
@@ -482,7 +476,7 @@ def memory_delete(
     token = _identity_token(settings)
     typer.echo(_ensure_running(settings), err=True)
     request = urllib.request.Request(
-        f"http://{settings.host}:{settings.port}/api/v1/memory/memories/{urllib.parse.quote(path)}"
+        f"{settings.local_url}/api/v1/memory/memories/{urllib.parse.quote(path)}"
         + (f"?{urllib.parse.urlencode({'reason': reason})}" if reason is not None else ""),
         headers={"Authorization": f"Bearer {token}"},
         method="DELETE",
@@ -552,7 +546,7 @@ def _memory_call(path: str, payload: dict[str, object]) -> dict[str, Any]:
     token = _identity_token(settings)
     typer.echo(_ensure_running(settings), err=True)
     request = urllib.request.Request(
-        f"http://{settings.host}:{settings.port}/api/v1/memory/{path}",
+        f"{settings.local_url}/api/v1/memory/{path}",
         data=json.dumps(payload).encode("utf-8"),
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         method="POST",
@@ -781,7 +775,7 @@ def save_decisions(
     }
     saved = _post_json(settings, "/api/v1/journal/decisions", payload, token)
     typer.echo(json.dumps(saved, indent=2, ensure_ascii=False))
-    typer.echo(f"page: {report_url(settings, saved['report_id'])}")
+    typer.echo(f"page: {report_url(settings.public_url, saved['report_id'])}")
 
 
 @decisions_app.command("wait")

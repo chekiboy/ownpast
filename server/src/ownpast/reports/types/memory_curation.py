@@ -1,14 +1,12 @@
 """memory-curation's report as a typed body (lint summary, the row table, what could not be checked), so the report is
 written once and ownpast draws it."""
 
-from typing import Annotated, Any, Literal
+from typing import Any, Literal
 
-from pydantic import Field, StringConstraints, field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 
-from ownpast.reports.types.base import Strict
-from ownpast.reports.types.journal import BODY_VERSION
+from ownpast.reports.types.base import BODY_VERSION, NumberedRows, Strict, Text
 
-Text = Annotated[str, StringConstraints(min_length=1)]
 CurationAction = Literal["merge", "move", "delete", "split", "trim", "retrigger", "verify", "fix"]
 # the user's word on a row, set on the report page
 RowDecision = Literal["apply", "reject"]
@@ -17,7 +15,6 @@ RowDecision = Literal["apply", "reject"]
 class CurationRow(Strict):
     n: int = Field(ge=1, description="The row number the user picks it by.")
     file: Text = Field(description="The memory file, below the memory root.")
-    # one row is one change the user approves at once: actions that build on each other run in this order
     actions: list[CurationAction] = Field(
         min_length=1,
         description="The row's actions in the order they run; more than one only when they build on each other.",
@@ -66,7 +63,7 @@ class CurationSection(Strict):
     markdown: Text
 
 
-class CurationReportBodyIn(Strict):
+class CurationReportBodyIn(NumberedRows):
     lint_summary: Text = Field(description="The lint summary: index sizes and the problem counts by check.")
     rows: list[CurationRow] = Field(description="One row per change; kept files are not listed.")
     unchecked: Text = Field(description="What could not be checked, and why.")
@@ -74,14 +71,6 @@ class CurationReportBodyIn(Strict):
         default_factory=list,
         description="Any further part the report needs (what was judged and let go, refs), each as markdown.",
     )
-
-    @field_validator("rows")
-    @classmethod
-    def _numbers_are_unique(cls, rows: list[CurationRow]) -> list[CurationRow]:
-        numbers = [row.n for row in rows]
-        if len(numbers) != len(set(numbers)):
-            raise ValueError("row numbers must be unique")
-        return rows
 
 
 class CurationReportBody(CurationReportBodyIn):

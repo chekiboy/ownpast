@@ -9,7 +9,8 @@ from ownpast.journal.store import CURATION_DIR, DECISIONS_DIR, JOURNAL_DIR, SESS
 
 PRIVATE_REPORT_DIRS = (SESSION_REPORTS_DIR, JOURNAL_DIR, CURATION_DIR, DECISIONS_DIR)
 REPORT_SUFFIXES = (".md", ".json")
-COMPANION_NAMES = (".meta.json", ".notes.json")
+META_SUFFIX = ".meta.json"
+COMPANION_NAMES = (META_SUFFIX, ".notes.json")
 
 
 def is_report_file(path: Path) -> bool:
@@ -67,6 +68,10 @@ KEY_LENGTH = 16
 
 def report_key(report_id: str) -> str:
     return hashlib.sha256(report_id.encode("utf-8")).hexdigest()[:KEY_LENGTH]
+
+
+def report_url(public_url: str, report_id: str) -> str:
+    return f"{public_url}/ui/reports/{report_key(report_id)}"
 
 
 class ReportStore(Protocol):

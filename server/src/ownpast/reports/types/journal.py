@@ -1,12 +1,9 @@
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import Field, StringConstraints
+from pydantic import Field
 
-from ownpast.reports.types.base import AtomDatetime, Strict
+from ownpast.reports.types.base import BODY_VERSION, AtomDatetime, Strict, Text
 
-BODY_VERSION = 1
-
-Text = Annotated[str, StringConstraints(min_length=1)]
 NOT_RECORDED = " Null when it was not recorded (older data); an empty list or text says it was recorded as none."
 
 

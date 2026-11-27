@@ -7,10 +7,8 @@ from typing import Annotated, Literal
 
 from pydantic import Field, StringConstraints, field_validator
 
-from ownpast.reports.types.base import Strict
-from ownpast.reports.types.journal import BODY_VERSION
+from ownpast.reports.types.base import BODY_VERSION, NumberedRows, Strict, Text
 
-Text = Annotated[str, StringConstraints(min_length=1)]
 OptionValue = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,39}$")]
 DISCUSS = "discuss"
 
@@ -48,19 +46,11 @@ class DecisionRow(DecisionRowIn):
     note: str | None = Field(default=None, description="Set by ownpast: the user's note on the row.")
 
 
-class DecisionsBodyIn(Strict):
+class DecisionsBodyIn(NumberedRows):
     title: Text = Field(description="What the page decides, e.g. `ABC-101 · phase 3 gate`.")
     asked_by: str | None = Field(default=None, description="The step that asks, e.g. `implement-task · phase 3`.")
     summary: Text = Field(description="What the user should know before deciding, as markdown (tables allowed).")
     rows: list[DecisionRowIn] = Field(min_length=1)
-
-    @field_validator("rows")
-    @classmethod
-    def _numbers_are_unique(cls, rows: list[DecisionRowIn]) -> list[DecisionRowIn]:
-        numbers = [row.n for row in rows]
-        if len(numbers) != len(set(numbers)):
-            raise ValueError("row numbers must be unique")
-        return rows
 
 
 class DecisionsBody(DecisionsBodyIn):

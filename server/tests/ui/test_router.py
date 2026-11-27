@@ -4,10 +4,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from ownpast.cli.main import report_url
 from ownpast.config import Settings
 from ownpast.main import create_app
-from ownpast.reports.store import report_key
+from ownpast.reports.store import report_key, report_url
 from tests.conftest import TOKEN, write
 
 
@@ -58,7 +57,7 @@ def test_an_unbuilt_ui_says_how_to_build_it(settings: Settings, tmp_path: Path) 
 
 
 def test_the_report_url_hides_the_path_behind_its_key(settings: Settings) -> None:
-    url = report_url(settings, "private-claude:session-reports/2026/10/x.json")
+    url = report_url(settings.public_url, "private-claude:session-reports/2026/10/x.json")
 
     assert (
         url == f"http://ownpast.localhost:1111/ui/reports/{report_key('private-claude:session-reports/2026/10/x.json')}"

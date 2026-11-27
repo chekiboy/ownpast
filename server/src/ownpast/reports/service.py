@@ -18,7 +18,7 @@ from ownpast.reports.schemas import (
     ReportState,
     ReportSummary,
 )
-from ownpast.reports.store import ReportFile, ReportStore, report_key
+from ownpast.reports.store import META_SUFFIX, ReportFile, ReportStore, report_key
 from ownpast.reports.types.decisions import DecisionsBody, DecisionsContent
 from ownpast.reports.types.journal import JournalBody, JournalContent
 from ownpast.reports.types.markdown import parse_markdown
@@ -26,7 +26,6 @@ from ownpast.reports.types.memory_curation import CurationReportBody, CurationRe
 from ownpast.reports.types.session_report import SessionReportBody, SessionReportContent
 
 PRIVATE_MARKER = ".private"
-META_SUFFIX = ".meta.json"
 SENT_SUFFIX = ".sent.jsonl"
 MISSING_MARKER_WARNING = f"private by location: no {PRIVATE_MARKER} marker above this report"
 MISMATCHED_IDENTITY_WARNING = "its envelope names {named}, but it lies in the private folder of {owner}"

@@ -26,7 +26,7 @@ from ownpast.handoff.store import HandoffStore
 from ownpast.identities.registry import IdentityRegistry, Principal
 from ownpast.journal.exceptions import CurationReportNotFoundError, InvalidStoredDocumentError, UnknownRowsError
 from ownpast.journal.schemas import CurationReportDocument
-from ownpast.journal.service import JournalService
+from ownpast.journal.service import SENT_AT_FORMAT, JournalService
 from ownpast.journal.store import CURATION_DIR
 from ownpast.memory.service import MEMORY_DIR
 from ownpast.memory.validity import commit_dates
@@ -60,7 +60,7 @@ HandoffDep = Annotated[HandoffStore, Depends(_handoff)]
 
 
 def _now() -> str:
-    return datetime.now().strftime("%Y-%m-%d %H:%M")
+    return datetime.now().strftime(SENT_AT_FORMAT)
 
 
 def _document(journal: JournalService, report_id: str) -> tuple[str, CurationReportDocument]:
@@ -113,7 +113,7 @@ def send_decisions(body: SendDecisions, _: AdminDep, handoff: HandoffDep, journa
     """Save the user's word per row into the report, then hand the apply call to the identity's waiting curation
     session and stamp the applied rows as sent; a row already sent (and not reverted since) is refused. When no
     session waits, the answer carries the call to paste."""
-    _owner, document = _document(journal, body.report_id)
+    document = _document(journal, body.report_id)[1]
     sent = {row.n for row in document.body.rows if row.sent_at}
     again = sorted(row.n for row in body.rows if row.decision == "apply" and row.n in sent)
     if again:

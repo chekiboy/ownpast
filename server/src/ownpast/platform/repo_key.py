@@ -9,7 +9,7 @@ MAX_LOCAL_HOPS = 3
 DRIVE_PATH = re.compile(r"^[A-Za-z]:[\\/]")
 
 
-def _git(folder: Path, *args: str) -> str | None:
+def git_output(folder: Path, *args: str) -> str | None:
     result = subprocess.run(["git", "-C", str(folder), *args], capture_output=True, text=True, check=False)
     return result.stdout.strip() if result.returncode == 0 else None
 
@@ -21,7 +21,9 @@ def remote_path(url: str | None, base: Path, depth: int = 0) -> str | None:
     url = url.removeprefix("file://")
     if url.startswith(("/", "~", ".")) or (system() == "windows" and DRIVE_PATH.match(url)):
         local = (base / Path(url).expanduser()).resolve()
-        return remote_path(_git(local, "remote", "get-url", "origin"), local, depth + 1) if local.is_dir() else None
+        return (
+            remote_path(git_output(local, "remote", "get-url", "origin"), local, depth + 1) if local.is_dir() else None
+        )
     if "://" in url:
         rest = url.split("://", 1)[1]
         path = rest.split("/", 1)[1] if "/" in rest else ""
@@ -34,10 +36,10 @@ def remote_path(url: str | None, base: Path, depth: int = 0) -> str | None:
 
 def repo_key(start: Path) -> tuple[str, str] | None:
     """(project, repo) of the repo holding start, from its origin remote; None outside git."""
-    top = _git(start, "rev-parse", "--show-toplevel")
+    top = git_output(start, "rev-parse", "--show-toplevel")
     if not top:
         return None
     segments = [
-        s for s in (remote_path(_git(Path(top), "remote", "get-url", "origin"), Path(top)) or "").split("/") if s
+        s for s in (remote_path(git_output(Path(top), "remote", "get-url", "origin"), Path(top)) or "").split("/") if s
     ]
     return (segments[0], segments[-1]) if len(segments) >= 2 else ("local", Path(top).name)

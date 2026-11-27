@@ -26,8 +26,7 @@ def redirect_to_ui_root() -> RedirectResponse:
 def get_ui_file(path: str, request: Request) -> Response:
     """A built file when one matches; any other path is a route of the UI, so it gets index.html with the token."""
     ui_dir: Path | None = request.app.state.settings.ui_dir
-    index = ui_dir / "index.html" if ui_dir else None
-    if ui_dir is None or index is None or not index.is_file():
+    if ui_dir is None or not (index := ui_dir / "index.html").is_file():
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=NOT_BUILT)
     root = ui_dir.resolve()
     candidate = (root / path).resolve()
