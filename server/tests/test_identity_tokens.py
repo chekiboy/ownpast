@@ -71,25 +71,27 @@ def test_an_identitys_curation_reports_are_private_without_a_warning_also_in_a_f
     report = {"lint_summary": "0 problems", "rows": [], "unchecked": "Nothing."}
     trial = add(client, "trial")
     older = add(client, "older")
-    older_marker = settings.state_dir / "identities/older/memory-curation/.private"
-    older_marker.unlink()
+    older_folder = settings.state_dir / "identities/older"
+    git = ["git", "-C", str(older_folder), "-c", "user.name=t", "-c", "user.email=t@x"]
+    subprocess.run([*git, "rm", "-q", "memory-curation/.private"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "made before curation reports were marked"], check=True)
 
     for headers in (trial, older):
-        client.post("/api/v1/journal/curation-reports", json={"report": report}, headers=headers)
+        client.post(
+            "/api/v1/journal/curation-reports", json={"entry_date": "2026-11-05", "report": report}, headers=headers
+        )
     listed = client.get("/api/v1/reports", params={"kind": "memory-curation"}, headers=ADMIN).json()
 
-    tracked = subprocess.run(
-        ["git", "-C", str(older_marker.parents[1]), "ls-files", "memory-curation/.private"],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
+    committed = subprocess.run([*git, "show", "--name-only", "--format=", "HEAD"], capture_output=True, text=True)
     mine = [r for r in listed if r["envelope"]["identity"] in ("older", "trial")]
     assert sorted((r["envelope"]["identity"], r["private"], r["warnings"]) for r in mine) == [
         ("older", True, []),
         ("trial", True, []),
     ]
-    assert tracked.stdout.strip() == "memory-curation/.private"
+    assert committed.stdout.split() == [
+        "memory-curation/.private",
+        "memory-curation/2026/11/2026-11-05_memory-curation.json",
+    ]
 
 
 def test_a_new_identitys_token_is_kept_owner_only_in_the_state_folder_outside_its_git_folder(
