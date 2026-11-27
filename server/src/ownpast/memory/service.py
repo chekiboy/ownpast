@@ -30,6 +30,8 @@ from ownpast.memory.schemas import (
     SavedMemory,
 )
 
+NOT_A_REPOSITORY = "the identity's folder is not a git repository; it is not committed"
+
 
 def index_of(root: Path, path: Path) -> tuple[Path, str]:
     """The index that lists this memory and the name it is listed under: a core file is `core/<name>.md` in the
@@ -190,7 +192,7 @@ class MemoryService:
         warnings: list[str] = []
         with self._lock:
             created = not path.exists()
-            _write(folder, path, memory.content)
+            write_file(folder, path, memory.content)
             index, name = index_of(root, path)
             changed = {path, set_index_line(folder, index, name, f"- {name} — {memory.trigger}")}
             for old in superseded:
@@ -198,7 +200,7 @@ class MemoryService:
                 changed.add(set_index_line(folder, old_index, old_name, None))
             rel = path.relative_to(root).as_posix()
             message = f"memory: {'add' if created else 'update'} {rel}{reason_suffix(memory.reason)}"
-            commit = self._commit(folder, sorted(changed), message, warnings)
+            commit = commit_or_warn(self._committer, folder, sorted(changed), message, warnings, "saved")
         return SavedMemory(path=rel, created=created, commit=commit, warnings=warnings)
 
     def mark_measured(self, identity: str, rel_paths: list[str]) -> list[str]:
@@ -221,10 +223,11 @@ class MemoryService:
                 if rel in misled:
                     continue
                 text = path.read_text(encoding="utf-8")
-                _write(folder, path, validity.with_measured_source(text, datetime.date.today().isoformat()))
+                write_file(folder, path, validity.with_measured_source(text, datetime.date.today().isoformat()))
                 marked[rel] = path
             if marked:
-                self._commit(folder, list(marked.values()), f"memory: source measured on {', '.join(marked)}", warnings)
+                message = f"memory: source measured on {', '.join(marked)}"
+                commit_or_warn(self._committer, folder, list(marked.values()), message, warnings, "saved")
         return [f"source measured, confirmed today: {rel}" for rel in marked] + warnings
 
     def delete(self, identity: str, rel_path: str, reason: str | None = None) -> SavedMemory:
@@ -239,7 +242,8 @@ class MemoryService:
             index, name = index_of(root, path)
             changed = [path, set_index_line(folder, index, name, None)]
             rel = path.relative_to(root).as_posix()
-            commit = self._commit(folder, changed, f"memory: delete {rel}{reason_suffix(reason)}", warnings)
+            message = f"memory: delete {rel}{reason_suffix(reason)}"
+            commit = commit_or_warn(self._committer, folder, changed, message, warnings, "saved")
         return SavedMemory(path=rel, created=False, commit=commit, warnings=warnings)
 
     def move(self, identity: str, move: MemoryMove) -> MovedMemories:
@@ -297,14 +301,14 @@ class MemoryService:
                 continue
             indexes.add(set_index_line(folder, old_index, old_name, None))
             indexes.add(set_index_line(folder, new_index, new_name, line[0] + new_name + line[1]))
-        _make_dirs(folder, moves[0][1].parent)
+        make_dirs(folder, moves[0][1].parent)
         moved = [dst.relative_to(root).as_posix() for _, dst in moves]
         sources = ", ".join(src.relative_to(root).as_posix() for src, _ in moves)
         message = f"memory: move {sources} to {layer}{reason_suffix(reason)}"
         if not self._committer.is_repository(folder):
             for src, dst in moves:
                 src.rename(dst)
-            warnings.append("the identity's folder is not a git repository; it is not committed")
+            warnings.append(NOT_A_REPOSITORY)
             return MovedMemories(moved=moved, commit=None, warnings=warnings)
         try:
             commit = self._committer.move(folder, moves, message, also=sorted(indexes))
@@ -348,16 +352,6 @@ class MemoryService:
             raise InvalidMemoryLayerError(sent)
         return root / path.relative_to(base)
 
-    def _commit(self, folder: Path, paths: list[Path], message: str, warnings: list[str]) -> str | None:
-        if not self._committer.is_repository(folder):
-            warnings.append("the identity's folder is not a git repository; it is not committed")
-            return None
-        try:
-            return self._committer.commit(folder, paths, message)
-        except GitCommitError as err:
-            warnings.append(f"saved but not committed: {err}")
-            return None
-
 
 def reason_suffix(reason: str | None) -> str:
     return f" — {reason}" if reason else ""
@@ -372,7 +366,7 @@ def set_index_line(folder: Path, index: Path, name: str, line: str | None) -> Pa
         if kept and not kept[-1].endswith("\n"):
             kept[-1] += "\n"
         kept.insert(at if at is not None else len(kept), line + "\n")
-    _write(folder, index, "".join(kept))
+    write_file(folder, index, "".join(kept))
     return index
 
 
@@ -386,15 +380,37 @@ def _index_line(index: Path, name: str) -> tuple[str, str] | None:
     return None
 
 
-def _make_dirs(folder: Path, directory: Path) -> None:
-    for part in range(len(directory.relative_to(folder).parts)):
-        (folder / Path(*directory.relative_to(folder).parts[: part + 1])).mkdir(mode=DIR_MODE, exist_ok=True)
+def make_dirs(folder: Path, directory: Path) -> None:
+    current = folder
+    for part in directory.relative_to(folder).parts:
+        current = current / part
+        current.mkdir(mode=DIR_MODE, exist_ok=True)
 
 
-def _write(folder: Path, path: Path, text: str) -> None:
-    _make_dirs(folder, path.parent)
+def write_file(folder: Path, path: Path, content: str | bytes) -> None:
+    """Through a partial file renamed over the path, so a reader never sees half of it; text in text mode, so its
+    newlines are the platform's."""
+    make_dirs(folder, path.parent)
     partial = path.with_name(f".{path.name}.partial")
     descriptor = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, FILE_MODE)
-    with os.fdopen(descriptor, "w", encoding="utf-8") as file:
-        file.write(text)
+    if isinstance(content, bytes):
+        with os.fdopen(descriptor, "wb") as binary:
+            binary.write(content)
+    else:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as text:
+            text.write(content)
     partial.replace(path)
+
+
+def commit_or_warn(
+    committer: GitCommitter, folder: Path, paths: list[Path], message: str, warnings: list[str], done: str
+) -> str | None:
+    """The commit, or None with a warning that the files are `done` (saved, copied) but not committed."""
+    if not committer.is_repository(folder):
+        warnings.append(NOT_A_REPOSITORY)
+        return None
+    try:
+        return committer.commit(folder, paths, message)
+    except GitCommitError as err:
+        warnings.append(f"{done} but not committed: {err}")
+        return None

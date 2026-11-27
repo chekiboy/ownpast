@@ -34,7 +34,6 @@ from ownpast.memory.layout import (
     ALL_TYPES,
     CORE_DIR,
     DIR_MODE,
-    FILE_MODE,
     INDEX_NAME,
     MEMORY_DIR,
     MEMORY_MAP,
@@ -49,7 +48,15 @@ from ownpast.memory.schemas import (
     MigrationListed,
     PersonalMoved,
 )
-from ownpast.memory.service import card_of, index_of, set_index_line
+from ownpast.memory.service import (
+    NOT_A_REPOSITORY,
+    card_of,
+    commit_or_warn,
+    index_of,
+    make_dirs,
+    set_index_line,
+    write_file,
+)
 
 PRIVATE_MARK = ".private"
 SKIPPED_FILES = {INDEX_NAME, MEMORY_MAP}
@@ -175,7 +182,7 @@ def import_groups(
             if dst.exists():
                 {"same": same, "edited": edited, "conflict": conflicts}[_in_place(dst, rel, group, earlier)].append(rel)
                 continue
-            _write_bytes(folder, dst, group.content[rel])
+            write_file(folder, dst, group.content[rel])
             copied.append(rel)
             copied_stems.add(dst.stem)
         for rel, line in group.lines.items():  # in the source index's order
@@ -186,7 +193,7 @@ def import_groups(
         if copied:
             paths = sorted({root / rel for rel in copied} | set(indexes))
             message = f"memory: import {len(copied)} from {group.source} into {group.target}"
-            commit = _commit(committer, folder, paths, message, warnings)
+            commit = commit_or_warn(committer, folder, paths, message, warnings, "copied")
             origins.update(_origins(group, copied, today))
         done.append(
             MigratedGroup(
@@ -233,10 +240,10 @@ def link_core(folder: Path, committer: GitCommitter, warnings: list[str]) -> lis
         if missing:
             text = path.read_text(encoding="utf-8").rstrip("\n")
             related = ", ".join(f"[[{name}]]" for name in missing)
-            _write_bytes(folder, path, f"{text}\n\nRelated: {related}\n".encode())
+            write_file(folder, path, f"{text}\n\nRelated: {related}\n".encode())
             changed.append(path)
     if changed:
-        _commit(committer, folder, changed, "memory: link the core files to each other", warnings)
+        commit_or_warn(committer, folder, changed, "memory: link the core files to each other", warnings, "copied")
     return [path.relative_to(root).as_posix() for path in changed]
 
 
@@ -281,17 +288,17 @@ def add_core_defaults(folder: Path, committer: GitCommitter, warnings: list[str]
     index = root / PERSONAL_DIR / INDEX_NAME
     paths = [index]
     for template in added:
-        _write_bytes(folder, core / template.name, template.read_bytes())
+        write_file(folder, core / template.name, template.read_bytes())
         paths.append(core / template.name)
         name = f"{CORE_DIR}/{template.name}"
         description = card_of(root, core / template.name).frontmatter.get("description", "")
         set_index_line(folder, index, name, f"- {name} — {description}")
     mark = root / PERSONAL_DIR / PRIVATE_MARK
     if not mark.exists():
-        _write_bytes(folder, mark, b"")
+        write_file(folder, mark, b"")
         paths.append(mark)
     names = ", ".join(t.name for t in added)
-    _commit(committer, folder, paths, f"memory: add the default core files {names}", warnings)
+    commit_or_warn(committer, folder, paths, f"memory: add the default core files {names}", warnings, "copied")
     return [f"{PERSONAL_DIR}/{CORE_DIR}/{t.name}" for t in added]
 
 
@@ -316,7 +323,7 @@ def move_personal(folder: Path, committer: GitCommitter) -> PersonalMoved:
     if taken:
         raise MigrationLayoutError(f"personal/ already holds {', '.join(taken)}; nothing moved")
     for _, dst in moves:
-        _make_dirs(folder, dst.parent)
+        make_dirs(folder, dst.parent)
     warnings: list[str] = []
     commit = None
     if committer.is_repository(folder):
@@ -327,15 +334,15 @@ def move_personal(folder: Path, committer: GitCommitter) -> PersonalMoved:
     else:
         for src, dst in moves:
             src.rename(dst)
-        warnings.append("the identity's folder is not a git repository; it is not committed")
+        warnings.append(NOT_A_REPOSITORY)
     for directory in sorted({src.parent for src, _ in moves}, key=lambda p: len(p.parts), reverse=True):
         if directory != root and directory.is_dir() and not any(directory.iterdir()):
             directory.rmdir()
     mark = personal / PRIVATE_MARK
     if not mark.exists():
-        _write_bytes(folder, mark, b"")
+        write_file(folder, mark, b"")
         if commit:
-            _commit(committer, folder, [mark], "memory: personal/ is never shared", warnings)
+            commit_or_warn(committer, folder, [mark], "memory: personal/ is never shared", warnings, "copied")
     return PersonalMoved(moved=[dst.relative_to(root).as_posix() for _, dst in moves], commit=commit, warnings=warnings)
 
 
@@ -588,30 +595,3 @@ def _carry_outcomes(source_state: Path, state: Path, stems: set[str]) -> int:
         with target.open("a", encoding="utf-8") as handle:
             handle.write("".join(line + "\n" for line in carried))
     return len(carried)
-
-
-def _commit(committer: GitCommitter, folder: Path, paths: list[Path], message: str, warnings: list[str]) -> str | None:
-    if not committer.is_repository(folder):
-        warnings.append("the identity's folder is not a git repository; it is not committed")
-        return None
-    try:
-        return committer.commit(folder, paths, message)
-    except GitCommitError as err:
-        warnings.append(f"copied but not committed: {err}")
-        return None
-
-
-def _make_dirs(folder: Path, directory: Path) -> None:
-    current = folder
-    for part in directory.relative_to(folder).parts:
-        current = current / part
-        current.mkdir(mode=DIR_MODE, exist_ok=True)
-
-
-def _write_bytes(folder: Path, path: Path, data: bytes) -> None:
-    _make_dirs(folder, path.parent)
-    partial = path.with_name(f".{path.name}.partial")
-    descriptor = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, FILE_MODE)
-    with os.fdopen(descriptor, "wb") as file:
-        file.write(data)
-    partial.replace(path)
