@@ -1,17 +1,9 @@
 #!/usr/bin/env python3
-"""PreToolUse (Read, Bash) hook: a memory read outside ownpast's recall is answered, not stopped.
+"""PreToolUse (Read, Bash) hook: a memory read outside ownpast's recall is declined with the `ownpast memory` command
+to run instead.
 
-The call is declined with a reason the agent can act on: what is wrong (the read leaves no trace of why the
-memory was opened) and the exact `ownpast memory` command to run instead; the session goes on. Which paths are this
-identity's memories, and which ones this session already opened or dumped, ownpast answers. Only a reader command acting
-on an existing memory is declined: grep, git, writes (`>`, `sed -i`) and heredoc bodies pass, and so does a Read of a
-file this session already opened or dumped through recall (the Edit tool needs that Read). A call that names no `.md`
-file costs no request.
-
-A path is resolved the way the shell would see it: `$NAME` and `${NAME}` from the line's own assignments or the
-environment, `~`, globs, and the directory of an earlier `cd`; a reader inside `$(…)`, backticks or a `( … )` group
-counts too. The parse is not airtight: an interpreter (`python -c`), `xargs`, a loop variable or a copy read later
-still passes.
+The shell parse is not airtight: an interpreter (`python -c`), `xargs`, a loop variable or a copy read later still
+passes.
 """
 
 from __future__ import annotations
