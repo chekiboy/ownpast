@@ -186,9 +186,9 @@ export const hu = {
     changed: "Felülírt nézetek",
     hubs: "Csomópont-sessionök",
     hubsSub:
-      "Azok a beszélgetések a 9 transcript-kötegből (09-02 → 10-15), amelyek mind a négy fájlba adtak tételt — ezek kötik össze a legtöbb szálat (szám: hivatkozások a négy fájlban). Állapot: 2026-{{to}} — a négy fájl 10-16 óta nem változott, így új csomópont-session nincs.",
+      "Azok a beszélgetések, amelyek mind a négy desztillátum-fájlba adtak tételt — ezek kötik össze a legtöbb szálat (szám: hivatkozások a négy fájlban). Állapot: {{to}}.",
     footer:
-      "forrás: distilled/self, relationship, lexicon, gotchas + notes/batch-01..09 + journal 10-16..{{to}} + shared store",
+      "forrás: a desztillátum négy fájlja (önkép, kapcsolat, lexikon, buktatók), a transcript-jegyzetei, a napló {{to}}-ig és a közös tár",
   },
   home: {
     title: "Kezdőlap",

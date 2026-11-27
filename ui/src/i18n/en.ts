@@ -182,9 +182,9 @@ export const en = {
     changed: "Superseded views",
     hubs: "Hub sessions",
     hubsSub:
-      "The conversations of the 9 transcript batches (09-02 → 10-15) that gave an item to all four files: they tie the most threads together (number: references in the four files). As of 2026-{{to}}: the four files have not changed since 10-16, so there is no new hub session.",
+      "The conversations that gave an item to all four distillate files: they tie the most threads together (number: references in the four files). As of {{to}}.",
     footer:
-      "source: distilled/self, relationship, lexicon, gotchas + notes/batch-01..09 + journal 10-16..{{to}} + shared store",
+      "source: the distillate's four files (self, relationship, lexicon, gotchas), its transcript notes, the journal up to {{to}} and the shared store",
   },
   home: {
     title: "Home",
