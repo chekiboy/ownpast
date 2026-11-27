@@ -94,6 +94,27 @@ def test_an_identitys_curation_reports_are_private_without_a_warning_also_in_a_f
     ]
 
 
+def test_a_curation_marker_left_out_of_git_is_committed_with_the_next_curation_report(
+    client: TestClient, settings: Settings
+) -> None:
+    report = {"lint_summary": "0 problems", "rows": [], "unchecked": "Nothing."}
+    headers = add(client, "older")
+    folder = settings.state_dir / "identities/older"
+    git = ["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@x"]
+    subprocess.run([*git, "rm", "-q", "--cached", "memory-curation/.private"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "marker on disk only"], check=True)
+
+    client.post(
+        "/api/v1/journal/curation-reports", json={"entry_date": "2026-11-05", "report": report}, headers=headers
+    )
+
+    tracked = subprocess.run([*git, "ls-files", "memory-curation"], capture_output=True, text=True, check=True)
+    assert tracked.stdout.split() == [
+        "memory-curation/.private",
+        "memory-curation/2026/11/2026-11-05_memory-curation.json",
+    ]
+
+
 def test_a_new_identitys_token_is_kept_owner_only_in_the_state_folder_outside_its_git_folder(
     client: TestClient, settings: Settings
 ) -> None:

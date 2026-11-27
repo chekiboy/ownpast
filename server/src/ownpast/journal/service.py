@@ -367,10 +367,7 @@ class JournalService:
 
     @staticmethod
     def _mark_curation_private(root: Root) -> tuple[Path, ...]:
-        """An identity made before curation reports were marked gets its marker with its first curation report."""
         marker = root.path / CURATION_DIR / PRIVATE_MARKER
-        if marker.exists():
-            return ()
         marker.touch()
         return (marker,)
 
