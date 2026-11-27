@@ -18,6 +18,7 @@ SKELETON = [
     "decisions/.private",
     "distilled/.private",
     "journal/.private",
+    "memory-curation/.private",
     "memory/personal/.private",
     "session-reports/.private",
 ]
@@ -62,6 +63,33 @@ def test_a_new_identity_marks_only_what_is_never_shared_commits_it_and_gets_its_
     assert (folder / ".gitignore").read_text() == "state/\n"
     assert created["token"] not in (settings.state_dir / "tokens" / "trial").read_text()
     assert client.post("/api/v1/identities", json={"id": "trial"}, headers=ADMIN).status_code == 409
+
+
+def test_an_identitys_curation_reports_are_private_without_a_warning_also_in_a_folder_made_without_their_marker(
+    client: TestClient, settings: Settings
+) -> None:
+    report = {"lint_summary": "0 problems", "rows": [], "unchecked": "Nothing."}
+    trial = add(client, "trial")
+    older = add(client, "older")
+    older_marker = settings.state_dir / "identities/older/memory-curation/.private"
+    older_marker.unlink()
+
+    for headers in (trial, older):
+        client.post("/api/v1/journal/curation-reports", json={"report": report}, headers=headers)
+    listed = client.get("/api/v1/reports", params={"kind": "memory-curation"}, headers=ADMIN).json()
+
+    tracked = subprocess.run(
+        ["git", "-C", str(older_marker.parents[1]), "ls-files", "memory-curation/.private"],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    mine = [r for r in listed if r["envelope"]["identity"] in ("older", "trial")]
+    assert sorted((r["envelope"]["identity"], r["private"], r["warnings"]) for r in mine) == [
+        ("older", True, []),
+        ("trial", True, []),
+    ]
+    assert tracked.stdout.strip() == "memory-curation/.private"
 
 
 def test_a_new_identitys_token_is_kept_owner_only_in_the_state_folder_outside_its_git_folder(
