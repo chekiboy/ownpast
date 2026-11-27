@@ -14,9 +14,9 @@ import json
 import os
 import re
 
-from ownpast.memory.recall import CORE_LOAD_BECAUSE, DIR_MODE, LOG_NAME, PERSONAL, Roots
+from ownpast.memory.layout import DIR_MODE, HOOK_CAP, INDEX_NAME, PERSONAL
+from ownpast.memory.recall import CORE_LOAD_BECAUSE, LOG_NAME, Roots
 
-CAP = 9500
 LEVELS = ("global", "map", "project", "repo", "personal")
 EVERY_AGENT = re.compile(r"\A---\n(?:.*\n)*?reach:\s*every-agent\s*\n(?:.*\n)*?---\n", re.M)
 
@@ -34,7 +34,7 @@ def _now() -> str:
 
 def index_block(label: str, directory: str, part: int, parts: int) -> str:
     """Part `part` of `parts` of the index; empty when the index needs fewer parts."""
-    index = os.path.join(directory, "MEMORY.md")
+    index = os.path.join(directory, INDEX_NAME)
     head = f"[memory] {label} dir {directory}"
     if not os.path.isfile(index):
         return head + " — no memories yet" if part == 1 else ""
@@ -42,7 +42,7 @@ def index_block(label: str, directory: str, part: int, parts: int) -> str:
     with open(index, encoding="utf-8") as handle:
         lines = handle.read().strip().splitlines(keepends=True)
     for line in lines:
-        if current and len(current) + len(line) > CAP - len(head) - 40:
+        if current and len(current) + len(line) > HOOK_CAP - len(head) - 40:
             chunks.append(current)
             current = ""
         current += line
@@ -68,8 +68,8 @@ def memory_dirs(roots: Roots) -> list[tuple[str, int]]:
         dirs[:] = sorted(
             d for d in dirs if not d.startswith(".") and os.path.realpath(os.path.join(root, d)) != personal
         )
-        if root != store and "MEMORY.md" in files:
-            with open(os.path.join(root, "MEMORY.md"), encoding="utf-8") as handle:
+        if root != store and INDEX_NAME in files:
+            with open(os.path.join(root, INDEX_NAME), encoding="utf-8") as handle:
                 count = sum(1 for line in handle if line.lstrip().startswith("- "))
             found.append((os.path.relpath(root, store), count))
     return found
@@ -146,7 +146,7 @@ def personal_start(roots: Roots, source: str, part: int, parts: int, session: st
     for name in names:
         with open(os.path.join(core, name), encoding="utf-8") as handle:
             text = f"# personal:core/{name}\n{handle.read().strip()}\n"
-        if current and sum(len(t) for _, t in current) + len(text) > CAP - len(head) - 400:
+        if current and sum(len(t) for _, t in current) + len(text) > HOOK_CAP - len(head) - 400:
             chunks.append(current)
             current = []
         current.append((name, text))

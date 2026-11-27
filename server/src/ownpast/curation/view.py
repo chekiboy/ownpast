@@ -8,7 +8,8 @@ from collections.abc import Callable
 
 from pydantic import BaseModel, Field
 
-from ownpast.memory.validity import PERSONAL_DIR, is_memory_file
+from ownpast.memory.layout import PERSONAL_DIR
+from ownpast.memory.validity import is_memory_file
 from ownpast.reports.types.memory_curation import CurationRow
 
 ACTIONS = ["delete", "merge", "move", "split", "trim", "retrigger", "verify", "fix"]

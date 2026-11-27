@@ -6514,7 +6514,7 @@
     },
     "/api/v1/memory/brain": {
       "get": {
-        "description": "The Eml\u00e9kagy on this identity's memory graph: the whole page, or with embed only the drawing, for the memory page\nto frame and drive (its chips, search and card are the page's). When the identity keeps a distillate, it is drawn\ntoo, faint.",
+        "description": "The memory brain drawn from this identity's memory graph: the whole page, or with embed only the drawing, for\nthe memory page to frame and drive (its chips, search and card are the page's). When the identity keeps a\ndistillate, it is drawn too, faint.",
         "operationId": "memory_brain",
         "parameters": [
           {
@@ -8015,7 +8015,7 @@
     },
     "/api/v1/memory/rings": {
       "get": {
-        "description": "The Mem\u00f3ria-gy\u0171r\u0171k on this identity's memory: the whole page, or with embed only the drawing, for the memory page\nto frame and drive (its chips and card are the page's).",
+        "description": "The memory rings drawn from this identity's memory: the whole page, or with embed only the drawing, for the\nmemory page to frame and drive (its chips and card are the page's).",
         "operationId": "memory_rings",
         "parameters": [
           {

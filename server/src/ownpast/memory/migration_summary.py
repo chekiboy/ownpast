@@ -1,5 +1,5 @@
 """The migration's answers as short text for the agent: the counts come from ownpast, so nobody counts a long JSON by
-hand (a trial agent that did so reported every group one file too many, 2026-11-09). `--json` still gives it all."""
+hand. `--json` still gives it all."""
 
 from typing import Any
 

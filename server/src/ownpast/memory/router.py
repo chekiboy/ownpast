@@ -25,6 +25,7 @@ from ownpast.memory import (
 )
 from ownpast.memory.exceptions import InvalidMemoryPathError, MemoryMoveError, MemoryNotFoundError
 from ownpast.memory.labels import Language
+from ownpast.memory.layout import MEMORY_DIR
 from ownpast.memory.schemas import (
     CurationBriefCall,
     CurationRefuteCall,
@@ -72,7 +73,7 @@ from ownpast.memory.schemas import (
     SubagentCore,
     Text,
 )
-from ownpast.memory.service import MEMORY_DIR, MemoryService
+from ownpast.memory.service import MemoryService
 from ownpast.security import PrincipalDep, require_identity
 
 router = APIRouter(prefix="/api/v1/memory", tags=["memory"])
@@ -309,13 +310,17 @@ def migration_groups(call: MigrationCall, service: MemoryServiceDep, identity: I
 def migration_import(call: MigrationCall, service: MemoryServiceDep, identity: IdentityDep) -> MigrationImported:
     """Copy the named groups into this identity's memory, one commit each: a file already in place is skipped, one in
     conflict is left as it is; the sources' git dates and outcome lines come along; the sources are only read."""
+    imported = _import(service, identity, call)
+    validity.refresh(service.roots(identity))
+    return imported
+
+
+def _import(service: MemoryService, identity: str, call: MigrationCall) -> MigrationImported:
     try:
         with service.lock:
-            imported = migration.import_groups(
+            return migration.import_groups(
                 service.folder_of(identity), service.committer, call, service.identity_folders()
             )
-        validity.refresh(service.roots(identity))
-        return imported
     except migration.MigrationSourceError as err:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(err)) from err
     except migration.MigrationLayoutError as err:
@@ -337,7 +342,7 @@ MIGRATE_CALL = "/ownpast:memory-migrate"
 IMPORT_CALL = "/ownpast:memory-migrate import plan={plan_id}"
 
 
-def _plan_identity(request: Request, principal: Principal, identity: str | None) -> str:
+def _named_identity(request: Request, principal: Principal, identity: str | None) -> str:
     """The admin names the identity; an identity's token always reads its own folder, whatever it names."""
     name = identity if principal.admin else principal.identity
     if name is None:
@@ -386,7 +391,7 @@ def migration_plan_list(
     request: Request, principal: PrincipalDep, service: MemoryServiceDep, identity: str | None = None
 ) -> list[MigrationPlanSummary]:
     """The identity's migration plans, newest first."""
-    name = _plan_identity(request, principal, identity)
+    name = _named_identity(request, principal, identity)
     return migration_plans.summaries(service.folder_of(name))
 
 
@@ -395,7 +400,7 @@ def migration_plan_get(
     plan_id: str, request: Request, principal: PrincipalDep, service: MemoryServiceDep, identity: str | None = None
 ) -> MigrationPlanView:
     """The plan with its groups as they stand against the identity's memory now, and who the memory goes to."""
-    return _plan_view(request, service, _plan_identity(request, principal, identity), plan_id)
+    return _plan_view(request, service, _named_identity(request, principal, identity), plan_id)
 
 
 @router.post("/migration/plans/{plan_id}/decisions", response_model=MigrationSent)
@@ -406,7 +411,7 @@ def migration_plan_decide(
     session waiting through `ownpast wait migration`; without one, the answer carries the call to paste."""
     if not principal.admin:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="this needs the admin token")
-    identity = _plan_identity(request, principal, body.identity)
+    identity = _named_identity(request, principal, body.identity)
     folder = service.folder_of(identity)
     try:
         plan = migration_plans.load(folder, plan_id)
@@ -447,18 +452,10 @@ def migration_plan_import(plan_id: str, service: MemoryServiceDep, identity: Ide
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="the user has not chosen on the page yet")
     if plan.imported_at:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"plan {plan_id} was imported already")
-    try:
-        with service.lock:
-            result = migration.import_groups(
-                folder, service.committer, migration_plans.call_of(plan), service.identity_folders()
-            )
-        migration_plans.record_import(folder, plan, result)
-        validity.refresh(service.roots(identity))
-        return result
-    except migration.MigrationSourceError as err:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(err)) from err
-    except migration.MigrationLayoutError as err:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(err)) from err
+    result = _import(service, identity, migration_plans.call_of(plan))
+    migration_plans.record_import(folder, plan, result)
+    validity.refresh(service.roots(identity))
+    return result
 
 
 @router.post("/migration/start", response_model=MigrationStarted)
@@ -500,19 +497,14 @@ def memory_curation_brief(
     """memory-curation's judge brief for one dir: the skill's fixed text, how to read the dir and its candidates from
     the lint's checks; the run passes it to its judge as it is, adding nothing."""
     scan = lint.scan(service.roots(identity), list(request.app.state.settings.memory_repo_roots))
-    rel = "" if call.dir.strip("/") in ("", ".") else call.dir.strip("/")
+    return Text(text=curation_brief.brief(scan, _curation_dir(scan, call.dir), call.dump))
+
+
+def _curation_dir(scan: lint.Scan, given: str) -> str:
+    rel = "" if given.strip("/") in ("", ".") else given.strip("/")
     if rel not in curation_brief.dirs(scan):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"{call.dir!r} is not a memory dir")
-    return Text(text=curation_brief.brief(scan, rel, call.dump))
-
-
-def _graph_identity(request: Request, principal: Principal, identity: str | None) -> str:
-    name = identity if principal.admin else principal.identity
-    if name is None:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail="name the identity")
-    if name not in request.app.state.registry.folders():
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"no identity {name!r}")
-    return name
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"{given!r} is not a memory dir")
+    return rel
 
 
 @router.get("/graph", response_model=MemoryGraph)
@@ -520,7 +512,7 @@ def memory_graph(
     request: Request, service: MemoryServiceDep, principal: PrincipalDep, identity: str | None = None
 ) -> MemoryGraph:
     """One identity's memories as nodes and edges: the admin names any identity, an identity's token reads its own."""
-    return service.graph(_graph_identity(request, principal, identity))
+    return service.graph(_named_identity(request, principal, identity))
 
 
 @router.get("/brain", response_class=HTMLResponse)
@@ -532,12 +524,12 @@ def memory_brain(
     embed: bool = False,
     lang: Language = "en",
 ) -> HTMLResponse:
-    """The Emlékagy on this identity's memory graph: the whole page, or with embed only the drawing, for the memory page
-    to frame and drive (its chips, search and card are the page's). When the identity keeps a distillate, it is drawn
-    too, faint."""
-    name = _graph_identity(request, principal, identity)
+    """The memory brain drawn from this identity's memory graph: the whole page, or with embed only the drawing, for
+    the memory page to frame and drive (its chips, search and card are the page's). When the identity keeps a
+    distillate, it is drawn too, faint."""
+    name = _named_identity(request, principal, identity)
     folder = request.app.state.registry.folder_of(name)
-    html = brain.cached(
+    html = brain.pages.cached(
         f"{name}:{embed}:{lang}",
         lambda: brain.render(service.graph(name), embed, load_graph(folder), lang),
     )
@@ -548,7 +540,7 @@ def memory_brain(
 def memory_analysis(request: Request, principal: PrincipalDep, identity: str | None = None) -> DistilledAnalysis:
     """The analysis of this identity's kept distillate, for the memory page's Elemzés to draw: the arc, the heatmap,
     the autonomy ladder and changed views, the hub sessions and my reading."""
-    name = _graph_identity(request, principal, identity)
+    name = _named_identity(request, principal, identity)
     found = load_analysis(request.app.state.registry.folder_of(name))
     if found is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"{name!r} keeps no distillate")
@@ -564,10 +556,10 @@ def memory_rings(
     embed: bool = False,
     lang: Language = "en",
 ) -> HTMLResponse:
-    """The Memória-gyűrűk on this identity's memory: the whole page, or with embed only the drawing, for the memory page
-    to frame and drive (its chips and card are the page's)."""
-    name = _graph_identity(request, principal, identity)
-    html = rings.cached(
+    """The memory rings drawn from this identity's memory: the whole page, or with embed only the drawing, for the
+    memory page to frame and drive (its chips and card are the page's)."""
+    name = _named_identity(request, principal, identity)
+    html = rings.pages.cached(
         f"{name}:{embed}:{lang}", lambda: rings.render(name, service.browse([name])[0].layers, embed, lang)
     )
     return HTMLResponse(html, headers={"Cache-Control": "no-store"})
@@ -579,10 +571,7 @@ def memory_curation_refute_brief(
 ) -> Text:
     """memory-curation's refuter brief for one dir: the skill's fixed text and that dir's judge rows, as they came."""
     scan = lint.scan(service.roots(identity), list(request.app.state.settings.memory_repo_roots))
-    rel = "" if call.dir.strip("/") in ("", ".") else call.dir.strip("/")
-    if rel not in curation_brief.dirs(scan):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"{call.dir!r} is not a memory dir")
-    return Text(text=curation_brief.refute_brief(scan, rel, call.rows, call.dump))
+    return Text(text=curation_brief.refute_brief(scan, _curation_dir(scan, call.dir), call.rows, call.dump))
 
 
 @router.post("/fidelity", response_model=Text)

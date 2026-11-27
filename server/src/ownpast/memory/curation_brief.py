@@ -7,9 +7,9 @@ import os
 from typing import Any
 
 from ownpast.config import CONNECTOR
+from ownpast.curation.guards import INDEX_LINE_LIMIT
 from ownpast.memory.lint import Scan
 
-INDEX_LINE_LIMIT = 150
 SKILL_DIR = CONNECTOR / "skills/memory-curation"
 BRIEF_FILE = SKILL_DIR / "judge-brief.md"
 REFUTE_FILE = SKILL_DIR / "refute-brief.md"
@@ -18,16 +18,12 @@ CLI = CONNECTOR / "scripts/ownpast"
 Candidate = tuple[str, str, str]
 
 
-def _dir(path: str) -> str:
-    return os.path.dirname(path)
-
-
 def candidates(s: Scan) -> dict[str, list[Candidate]]:
     """Per dir ("" is the global one): every file a check names, with the check and its detail."""
     found: dict[str, list[Candidate]] = {}
 
     def add(path: str, check: str, detail: str) -> None:
-        found.setdefault(_dir(path), []).append((path, check, detail))
+        found.setdefault(os.path.dirname(path), []).append((path, check, detail))
 
     by_stem = {os.path.basename(p)[:-3]: p for p in s.files}
     for rel, mds, entries in s.listings:
@@ -51,7 +47,6 @@ def candidates(s: Scan) -> dict[str, list[Candidate]]:
     for stem in s.misled:
         if stem in by_stem:
             add(by_stem[stem], "misled", "a session was misled by it")
-    # over budget is the lint's own finding: over by more than 25% and unchanged for 14 days
     for p, check, detail in sorted(s.problems):
         add(p, "over-budget" if check == "over-budget" else f"lint-{check}", detail)
     return found
@@ -63,7 +58,6 @@ def dirs(s: Scan) -> list[str]:
 
 def brief(s: Scan, rel: str, dump: str = "cli") -> str:
     items = candidates(s).get(rel, [])
-    refs = [f"- {repo}: {ref or 'no origin ref'} @ {date or '?'}" for repo, (ref, date, _) in sorted(s.refs.items())]
     listing = "\n".join(f"- {p}: {check} — {detail}" for p, check, detail in items) or "- (none)"
     count = next((len(mds) for d, mds, _ in s.listings if d == rel), 0)
     text = BRIEF_FILE.read_text(encoding="utf-8")
@@ -71,13 +65,13 @@ def brief(s: Scan, rel: str, dump: str = "cli") -> str:
         text.replace("{{DIR}}", rel or "(global: the memory root)")
         .replace("{{FILES}}", str(count))
         .replace("{{DUMP}}", _dump(rel, "judge", dump))
-        .replace("{{REFS}}", "\n".join(refs) or "- (no repo refs)")
+        .replace("{{REFS}}", _refs(s))
         .replace("{{CANDIDATES}}", listing)
         .replace("{{CANDIDATE_COUNT}}", str(len(items)))
     )
 
 
-def _dump(rel: str, who: str, dump: str = "cli") -> str:
+def _dump(rel: str, who: str, dump: str) -> str:
     """How the agent reads the dir: the CLI's command, or the MCP tool call for an agent that has ownpast's MCP
     tools."""
     because = f"curation {who} of {rel or 'global'}"

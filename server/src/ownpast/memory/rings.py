@@ -1,20 +1,20 @@
-"""The Memória-pilot (distilled/pilot, build_pilot.py) on an identity's live memory, rendered from its template: the
-core in the middle, the memory dirs around it as themes in layer order, the memories as cards.
+"""The memory rings page: an identity's live memory rendered from rings_template.html, the core in the middle, the
+memory dirs around it as themes in layer order, the memories as cards.
 
-The level is ownpast's validity, named as the pilot names its levels; the halflife is the pilot's, estimated from the
-memory's type and shown only on the opened card. A superseded memory is the pilot's "old" card, tied to its successor.
+The level is ownpast's validity under the template's level names; the halflife is estimated from the memory's type and
+shown only on the opened card. A superseded memory is an "old" card, tied to its successor.
 """
 
 import json
 import re
-import time
 from collections import Counter
-from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
 from ownpast.memory.labels import Language, label
-from ownpast.memory.schemas import MemoryCard, MemoryLayerView
+from ownpast.memory.page_cache import PageCache
+from ownpast.memory.schemas import MemoryLayerView
+from ownpast.memory.service import name_of, when_of
 from ownpast.memory.validity import DECAY_DAYS
 
 TEMPLATE = Path(__file__).parent / "views" / "rings_template.html"
@@ -22,10 +22,6 @@ LEVELS = ["certain", "likely", "uncertain", "stale", "unscored"]
 HALFLIFE = {"code-fact": 30, "tool-gotcha": 90, "work-practice": 120, "value": 365}
 HALFLIFE_OF_TYPE = {"project": "code-fact", "reference": "tool-gotcha", "feedback": "work-practice", "user": "value"}
 LAYER_ORDER = ["personal", "global", "project", "repo"]
-
-
-def _when(card: MemoryCard) -> list[str]:
-    return [w.strip() for w in card.frontmatter.get("when", "").strip("[]").split(",") if w.strip()]
 
 
 def render(identity: str, layers: list[MemoryLayerView], embed: bool = False, lang: Language = "en") -> str:
@@ -38,9 +34,7 @@ def render(identity: str, layers: list[MemoryLayerView], embed: bool = False, la
         f"{layer.dir if layer.layer in ('project', 'repo') else layer.layer}"
         for i, layer in enumerate(themed)
     }
-    id_of_path = {
-        card.path: card.frontmatter.get("name") or Path(card.path).stem for layer in layers for card in layer.memories
-    }
+    id_of_path = {card.path: name_of(card) for layer in layers for card in layer.memories}
     cards = []
     levels: Counter[str] = Counter()
     whens: Counter[str] = Counter()
@@ -54,7 +48,7 @@ def render(identity: str, layers: list[MemoryLayerView], embed: bool = False, la
             halflife = HALFLIFE_OF_TYPE.get(card.frontmatter.get("type", ""), "work-practice")
             if not old:
                 levels[level] += 1
-                whens.update(_when(card))
+                whens.update(when_of(card))
                 by_halflife[f"{halflife}:{level}"] += 1
             cards.append(
                 {
@@ -65,7 +59,7 @@ def render(identity: str, layers: list[MemoryLayerView], embed: bool = False, la
                     "score": round(v.score, 2) if v and v.score is not None else 0,
                     "theme": f"t{i}",
                     "date": card.frontmatter.get("confirmed", ""),
-                    "when": _when(card),
+                    "when": when_of(card),
                     "area": [layer.layer],
                     "source": card.frontmatter.get("source")
                     or (v.source if v else None)
@@ -86,7 +80,7 @@ def render(identity: str, layers: list[MemoryLayerView], embed: bool = False, la
             )
     core = [
         {
-            "name": card.frontmatter.get("name") or Path(card.path).stem,
+            "name": name_of(card),
             "text": card.frontmatter.get("description") or "",
         }
         for layer in layers
@@ -112,15 +106,4 @@ def render(identity: str, layers: list[MemoryLayerView], embed: bool = False, la
     return html.replace("/*DATA*/null", json.dumps(payload, ensure_ascii=False).replace("</", "<\\/"))
 
 
-CACHE_SECONDS = 3600
-_cache: dict[str, tuple[float, str]] = {}
-
-
-def cached(key: str, build: Callable[[], str]) -> str:
-    """The page built at most once an hour per identity, as the brain's; a new memory shows within the hour."""
-    hit = _cache.get(key)
-    if hit and time.monotonic() - hit[0] < CACHE_SECONDS:
-        return hit[1]
-    html = build()
-    _cache[key] = (time.monotonic(), html)
-    return html
+pages = PageCache()

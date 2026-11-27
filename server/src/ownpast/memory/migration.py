@@ -30,6 +30,15 @@ from typing import Literal
 from ownpast.git import GitCommitError, GitCommitter
 from ownpast.identities.registry import STATE_DIR_NAME
 from ownpast.memory import validity
+from ownpast.memory.layout import (
+    ALL_TYPES,
+    CORE_DIR,
+    DIR_MODE,
+    INDEX_NAME,
+    MEMORY_DIR,
+    MEMORY_MAP,
+    PERSONAL_DIR,
+)
 from ownpast.memory.schemas import (
     ConvertedFile,
     MigratedGroup,
@@ -40,24 +49,22 @@ from ownpast.memory.schemas import (
     PersonalMoved,
 )
 from ownpast.memory.service import (
-    CORE_DIR,
-    DIR_MODE,
-    FILE_MODE,
-    INDEX_NAME,
-    MEMORY_DIR,
-    PERSONAL_DIR,
+    FRONTMATTER,
+    LINK,
+    NOT_A_REPOSITORY,
     card_of,
+    commit_or_warn,
     index_of,
+    make_dirs,
+    name_of,
     set_index_line,
+    write_file,
 )
 
 PRIVATE_MARK = ".private"
-SKIPPED_FILES = {INDEX_NAME, validity.MEMORY_MAP}
+SKIPPED_FILES = {INDEX_NAME, MEMORY_MAP}
 AUTO_LINE = re.compile(r"^\s*-\s*\[[^\]]*\]\(([^)\s]+\.md)\)\s*(?:\u2014|\u2013|-)+\s*(.*?)\s*$")
 PLAIN_LINE = re.compile(r"^\s*-\s*\[?([\w./-]+\.md)\b")
-LINK = re.compile(r"\[\[([^\]\n]+)\]\]")
-FRONTMATTER = re.compile(r"\A---\n(.*?)\n---\n?(.*)\Z", re.DOTALL)
-ALL_TYPES = ("feedback", "project", "reference", "user")
 HARNESS_FIELDS = ("node_type", "originSessionId", "modified")
 KEPT_FIELDS = ("when", "source", "confirmed", "supersedes", "reach")
 PRE_D1 = (
@@ -125,7 +132,8 @@ def groups_of(call: MigrationCall, identity_folders: list[Path]) -> list[Group]:
 def listing(root: Path, call: MigrationCall, identity_folders: list[Path]) -> MigrationListed:
     groups = groups_of(call, identity_folders)
     earlier = _brought_from(root.parent)
-    return MigrationListed(groups=[_view(root, group, earlier) for group in groups], warnings=_layout_warnings(root))
+    warnings = [PRE_D1] if _pre_d1(root) else []
+    return MigrationListed(groups=[_view(root, group, earlier) for group in groups], warnings=warnings)
 
 
 def _brought_from(folder: Path) -> dict[str, str]:
@@ -175,7 +183,7 @@ def import_groups(
             if dst.exists():
                 {"same": same, "edited": edited, "conflict": conflicts}[_in_place(dst, rel, group, earlier)].append(rel)
                 continue
-            _write_bytes(folder, dst, group.content[rel])
+            write_file(folder, dst, group.content[rel])
             copied.append(rel)
             copied_stems.add(dst.stem)
         for rel, line in group.lines.items():  # in the source index's order
@@ -186,7 +194,7 @@ def import_groups(
         if copied:
             paths = sorted({root / rel for rel in copied} | set(indexes))
             message = f"memory: import {len(copied)} from {group.source} into {group.target}"
-            commit = _commit(committer, folder, paths, message, warnings)
+            commit = commit_or_warn(committer, folder, paths, message, warnings, "copied")
             origins.update(_origins(group, copied, today))
         done.append(
             MigratedGroup(
@@ -221,22 +229,23 @@ def import_groups(
 
 def link_core(folder: Path, committer: GitCommitter, warnings: list[str]) -> list[str]:
     """The core files belong together: each one that names not every other gets a `Related:` line with the missing
-    [[links]], appended, in one commit. Returns the files that got one, below the memory root."""
+    [[links]], appended, in one commit; a link names the file stem, which is what recall resolves. Returns the files
+    that got one, below the memory root."""
     root = folder / MEMORY_DIR
     core = root / PERSONAL_DIR / CORE_DIR
     files = sorted(core.glob("*.md"))
-    names = {path: card_of(root, path).frontmatter.get("name") or path.stem for path in files}
+    names = {path: name_of(card_of(root, path)) for path in files}
     changed = []
     for path in files:
         named = set(LINK.findall(card_of(root, path).body))
-        missing = [names[other] for other in files if other != path and not {names[other], other.stem} & named]
+        missing = [other.stem for other in files if other != path and not {names[other], other.stem} & named]
         if missing:
             text = path.read_text(encoding="utf-8").rstrip("\n")
-            related = ", ".join(f"[[{name}]]" for name in missing)
-            _write_bytes(folder, path, f"{text}\n\nRelated: {related}\n".encode())
+            related = ", ".join(f"[[{stem}]]" for stem in missing)
+            write_file(folder, path, f"{text}\n\nRelated: {related}\n".encode())
             changed.append(path)
     if changed:
-        _commit(committer, folder, changed, "memory: link the core files to each other", warnings)
+        commit_or_warn(committer, folder, changed, "memory: link the core files to each other", warnings, "copied")
     return [path.relative_to(root).as_posix() for path in changed]
 
 
@@ -253,7 +262,7 @@ def unlinked(root: Path, brought: list[str]) -> list[str]:
     alone = []
     for rel in brought:
         card = card_of(root, root / rel)
-        named = {card.frontmatter.get("name") or "", Path(rel).stem} - {""}
+        named = {name_of(card), Path(rel).stem}
         if not LINK.search(card.body) and not named & targets:
             alone.append(rel)
     return alone
@@ -281,17 +290,17 @@ def add_core_defaults(folder: Path, committer: GitCommitter, warnings: list[str]
     index = root / PERSONAL_DIR / INDEX_NAME
     paths = [index]
     for template in added:
-        _write_bytes(folder, core / template.name, template.read_bytes())
+        write_file(folder, core / template.name, template.read_bytes())
         paths.append(core / template.name)
         name = f"{CORE_DIR}/{template.name}"
         description = card_of(root, core / template.name).frontmatter.get("description", "")
         set_index_line(folder, index, name, f"- {name} — {description}")
     mark = root / PERSONAL_DIR / PRIVATE_MARK
     if not mark.exists():
-        _write_bytes(folder, mark, b"")
+        write_file(folder, mark, b"")
         paths.append(mark)
     names = ", ".join(t.name for t in added)
-    _commit(committer, folder, paths, f"memory: add the default core files {names}", warnings)
+    commit_or_warn(committer, folder, paths, f"memory: add the default core files {names}", warnings, "copied")
     return [f"{PERSONAL_DIR}/{CORE_DIR}/{t.name}" for t in added]
 
 
@@ -316,7 +325,7 @@ def move_personal(folder: Path, committer: GitCommitter) -> PersonalMoved:
     if taken:
         raise MigrationLayoutError(f"personal/ already holds {', '.join(taken)}; nothing moved")
     for _, dst in moves:
-        _make_dirs(folder, dst.parent)
+        make_dirs(folder, dst.parent)
     warnings: list[str] = []
     commit = None
     if committer.is_repository(folder):
@@ -327,15 +336,15 @@ def move_personal(folder: Path, committer: GitCommitter) -> PersonalMoved:
     else:
         for src, dst in moves:
             src.rename(dst)
-        warnings.append("the identity's folder is not a git repository; it is not committed")
+        warnings.append(NOT_A_REPOSITORY)
     for directory in sorted({src.parent for src, _ in moves}, key=lambda p: len(p.parts), reverse=True):
         if directory != root and directory.is_dir() and not any(directory.iterdir()):
             directory.rmdir()
     mark = personal / PRIVATE_MARK
     if not mark.exists():
-        _write_bytes(folder, mark, b"")
+        write_file(folder, mark, b"")
         if commit:
-            _commit(committer, folder, [mark], "memory: personal/ is never shared", warnings)
+            commit_or_warn(committer, folder, [mark], "memory: personal/ is never shared", warnings, "copied")
     return PersonalMoved(moved=[dst.relative_to(root).as_posix() for _, dst in moves], commit=commit, warnings=warnings)
 
 
@@ -346,12 +355,12 @@ def _store_dirs(base: Path) -> list[str]:
         if group.name == PERSONAL_DIR:
             continue
         dirs.append(group.name)
-        dirs += [f"{group.name}/{repo.name}" for repo in sorted(group.iterdir()) if _plain_dir(repo)]
+        dirs += [
+            f"{group.name}/{repo.name}"
+            for repo in sorted(group.iterdir())
+            if repo.is_dir() and not repo.name.startswith(".")
+        ]
     return dirs
-
-
-def _plain_dir(path: Path) -> bool:
-    return path.is_dir() and not path.name.startswith(".")
 
 
 def _group(gid: str, kind: Kind, base: Path, directory: Path, target: str, *, recursive: bool) -> Group:
@@ -417,10 +426,6 @@ def _view(root: Path, group: Group, earlier: dict[str, str]) -> MigrationGroup:
 
 def _pre_d1(root: Path) -> bool:
     return (root / CORE_DIR).is_dir()
-
-
-def _layout_warnings(root: Path) -> list[str]:
-    return [PRE_D1] if _pre_d1(root) else []
 
 
 def _origins(group: Group, copied: list[str], today: str) -> dict[str, dict[str, str]]:
@@ -592,30 +597,3 @@ def _carry_outcomes(source_state: Path, state: Path, stems: set[str]) -> int:
         with target.open("a", encoding="utf-8") as handle:
             handle.write("".join(line + "\n" for line in carried))
     return len(carried)
-
-
-def _commit(committer: GitCommitter, folder: Path, paths: list[Path], message: str, warnings: list[str]) -> str | None:
-    if not committer.is_repository(folder):
-        warnings.append("the identity's folder is not a git repository; it is not committed")
-        return None
-    try:
-        return committer.commit(folder, paths, message)
-    except GitCommitError as err:
-        warnings.append(f"copied but not committed: {err}")
-        return None
-
-
-def _make_dirs(folder: Path, directory: Path) -> None:
-    current = folder
-    for part in directory.relative_to(folder).parts:
-        current = current / part
-        current.mkdir(mode=DIR_MODE, exist_ok=True)
-
-
-def _write_bytes(folder: Path, path: Path, data: bytes) -> None:
-    _make_dirs(folder, path.parent)
-    partial = path.with_name(f".{path.name}.partial")
-    descriptor = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, FILE_MODE)
-    with os.fdopen(descriptor, "wb") as file:
-        file.write(data)
-    partial.replace(path)

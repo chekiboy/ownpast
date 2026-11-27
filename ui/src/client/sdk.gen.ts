@@ -293,9 +293,9 @@ export const memoryAnalysis = <ThrowOnError extends boolean = false>(options?: O
 /**
  * Memory Brain
  *
- * The Emlékagy on this identity's memory graph: the whole page, or with embed only the drawing, for the memory page
- * to frame and drive (its chips, search and card are the page's). When the identity keeps a distillate, it is drawn
- * too, faint.
+ * The memory brain drawn from this identity's memory graph: the whole page, or with embed only the drawing, for
+ * the memory page to frame and drive (its chips, search and card are the page's). When the identity keeps a
+ * distillate, it is drawn too, faint.
  */
 export const memoryBrain = <ThrowOnError extends boolean = false>(options?: Options<MemoryBrainData, ThrowOnError>): RequestResult<MemoryBrainResponses, MemoryBrainErrors, ThrowOnError> => (options?.client ?? client).get<MemoryBrainResponses, MemoryBrainErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -739,8 +739,8 @@ export const revertMemory = <ThrowOnError extends boolean = false>(options: Opti
 /**
  * Memory Rings
  *
- * The Memória-gyűrűk on this identity's memory: the whole page, or with embed only the drawing, for the memory page
- * to frame and drive (its chips and card are the page's).
+ * The memory rings drawn from this identity's memory: the whole page, or with embed only the drawing, for the
+ * memory page to frame and drive (its chips and card are the page's).
  */
 export const memoryRings = <ThrowOnError extends boolean = false>(options?: Options<MemoryRingsData, ThrowOnError>): RequestResult<MemoryRingsResponses, MemoryRingsErrors, ThrowOnError> => (options?.client ?? client).get<MemoryRingsResponses, MemoryRingsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

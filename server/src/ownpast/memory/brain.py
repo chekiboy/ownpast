@@ -1,24 +1,24 @@
-"""The Emlékagy (distilled/build_brain.py and brain_template.html) on an identity's live memory: the graph's nodes as
-neurons in a fibre brain, rotatable in 3D, rendered here so the page is the template's own, not a rewrite.
+"""The memory brain page: an identity's memory graph drawn as neurons in a fibre brain, rotatable in 3D, by filling the
+data slot of brain_template.html.
 
 Laid out as memory systems sit in a brain: the core on the midline, where self-related memory is
 (medial prefrontal and posterior cingulate cortex); a region per type, in both hemispheres; a side per memory leaning
 as the brain lateralizes, language left, spatial attention, faces and the melody of speech right, read from its name
 and trigger by keyword. Superseded memories and ghosts sit faded where the cerebellum is. Positions are computed
-here, deterministically, as build_brain.py computes them.
+here, deterministically, so a memory keeps its place between renders.
 """
 
 import hashlib
 import json
 import math
 import re
-import time
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from ownpast.distilled.schemas import DistilledGraph
 from ownpast.memory.labels import Language, label
+from ownpast.memory.layout import ALL_TYPES
+from ownpast.memory.page_cache import PageCache
 from ownpast.memory.schemas import GraphNode, MemoryGraph
 
 TEMPLATE = Path(__file__).parent / "views" / "brain_template.html"
@@ -58,11 +58,10 @@ LOBE = {  # direction in hemisphere-local unit coords: x outward (sign by hemisp
 DEEP = (0.32, -0.05, 0.12)  # reference: the basal ganglia, inside each hemisphere (|x|, y, z of the centre)
 LOBES = ["feedback", "user", "reference", "project", "other", "core", "old"]
 CX, A, B, C = 0.43, 0.42, 0.58, 1.0
+GOLDEN_ANGLE = 2.39996
 
 D = "d:"  # the distillate's types, kinds and node ids, apart from the memory's
 D_STORE_COLOUR = "#6f8fc9"
-# my mapping (2026-11-02): who I am on the medial wall front to back, words in the left temporal lobe (language),
-# rules in front, gotchas deep with the recipes
 D_MEDIAL = {"value": 0.55, "identity": 0.25, "strength": -0.15, "failure": -0.45}
 D_SURFACE = {"lexicon": (0.80, -0.10, -0.35), "rule": (0.42, 0.68, 0.60)}
 D_DEEP = {"gotcha": (0.30, -0.14, -0.10)}
@@ -72,7 +71,7 @@ D_LOBES = ["medial", "lexicon", "rule", "gotcha", "old"]
 def kind_of(node: GraphNode) -> str:
     if node.ghost or (node.validity and node.validity.history):
         return "old"
-    return node.type if node.type in ("feedback", "project", "reference", "user") else "other"
+    return node.type if node.type in ALL_TYPES else "other"
 
 
 def region_of(node: GraphNode) -> str:
@@ -89,12 +88,11 @@ def lean_left(node: GraphNode) -> float:
 
 def side_of(node: GraphNode) -> int:
     """-1 left, 1 right, drawn by the path's hash against lean_left, so a memory keeps its side between renders."""
-    draw = int(hashlib.sha1((node.path or node.id).encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
-    return -1 if draw < lean_left(node) else 1
+    return -1 if _hash_draw(node.path or node.id) < lean_left(node) else 1
 
 
 def label_of(node_id: str) -> str:
-    return re.sub(r"[_-]+", " ", re.sub(r"^(feedback|project|reference|user)[_-]", "", node_id))
+    return re.sub(r"[_-]+", " ", re.sub(rf"^({'|'.join(ALL_TYPES)})[_-]", "", node_id))
 
 
 def _norm(v: tuple[float, float, float]) -> tuple[float, float, float]:
@@ -110,7 +108,7 @@ def _basis(d: tuple[float, float, float]) -> tuple[tuple[float, float, float], t
 
 
 def positions(graph: MemoryGraph) -> tuple[dict[str, tuple[float, float, float]], dict[str, int]]:
-    """build_brain.py's layout: each (region, side) group spread on a sunflower around its lobe direction, best
+    """Each (region, side) group spread on a sunflower around its lobe direction, best
     connected first; the core along the midline, reference in a ball deep in each hemisphere, superseded memories
     and ghosts on the cerebellum."""
     degree = {n.id: 0 for n in graph.nodes}
@@ -139,19 +137,23 @@ def positions(graph: MemoryGraph) -> tuple[dict[str, tuple[float, float, float]]
     return pos, degree
 
 
+def _hash_draw(key: str) -> float:
+    return int(hashlib.sha1(key.encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+
+
 def _hash_side(key: str) -> int:
-    return -1 if int(hashlib.sha1(key.encode()).hexdigest()[:8], 16) / 0xFFFFFFFF < 0.5 else 1
+    return -1 if _hash_draw(key) < 0.5 else 1
 
 
 def _cerebellum(k: int, count: int) -> tuple[float, float, float]:
-    t, phi = (k + 0.5) / count, k * 2.39996
+    t, phi = (k + 0.5) / count, k * GOLDEN_ANGLE
     x = 0.42 * math.sqrt(t) * math.cos(phi)
     return (0.8 * x, -0.50 + 0.07 * math.sin(phi), -0.70 + 0.12 * math.sqrt(t) * math.sin(phi))
 
 
 def _ball(k: int, count: int, side: int, centre: tuple[float, float, float]) -> tuple[float, float, float]:
     radius = 0.06 + 0.012 * math.sqrt(count)
-    phi = k * 2.39996
+    phi = k * GOLDEN_ANGLE
     y = 1 - 2 * ((k * 0.618034) % 1)
     rr = radius * ((k + 0.5) / count) ** (1 / 3)
     ring = math.sqrt(max(0.0, 1 - y * y))
@@ -161,7 +163,7 @@ def _ball(k: int, count: int, side: int, centre: tuple[float, float, float]) -> 
 def _surface(k: int, count: int, side: int, lobe: tuple[float, float, float]) -> tuple[float, float, float]:
     d = _norm(lobe)
     u, w = _basis(d)
-    t, phi = (k + 0.5) / count, k * 2.39996
+    t, phi = (k + 0.5) / count, k * GOLDEN_ANGLE
     theta = (0.28 + 0.065 * math.sqrt(count)) * math.sqrt(t)
     s = _norm(
         tuple(  # type: ignore[arg-type]
@@ -187,7 +189,7 @@ def distilled_positions(distilled: DistilledGraph) -> dict[str, tuple[float, flo
         count = len(ids)
         for k, node_id in enumerate(ids):
             if typ in D_MEDIAL:
-                t, phi = (k + 0.5) / count, k * 2.39996
+                t, phi = (k + 0.5) / count, k * GOLDEN_ANGLE
                 rr = 0.16 * math.sqrt(t)
                 pos[node_id] = (side * 0.035, B * (0.15 + rr * math.cos(phi)), C * (D_MEDIAL[typ] + rr * math.sin(phi)))
             elif typ in D_SURFACE:
@@ -304,15 +306,4 @@ def render(
     return html.replace("/*DATA*/null", json.dumps(payload, ensure_ascii=False).replace("</", "<\\/"))
 
 
-CACHE_SECONDS = 3600
-_cache: dict[str, tuple[float, str]] = {}
-
-
-def cached(key: str, build: Callable[[], str]) -> str:
-    """The page built at most once an hour per identity; a new memory shows within the hour."""
-    hit = _cache.get(key)
-    if hit and time.monotonic() - hit[0] < CACHE_SECONDS:
-        return hit[1]
-    html = build()
-    _cache[key] = (time.monotonic(), html)
-    return html
+pages = PageCache()

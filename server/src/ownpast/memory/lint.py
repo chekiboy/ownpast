@@ -7,9 +7,8 @@ the store file it names history. A broken link whose name matches exactly one me
 prefix are set aside (an older name form) gets that memory's name as a suggestion.
 Stale candidates are checked against each repo's last-fetched origin default ref, never a working tree;
 nothing is fetched. Repo roots come from MEMORY_REPO_ROOTS (colon-separated); without it, no path is checked.
-Validity: scored as memory/validity.py describes, from the `source` weight, `confirmed`, the file's first commit and
-the days it held (the identity's memory-outcomes.log). A superseded file without an index line is history: it stays out
-of the duplicate, stale and validity checks.
+Validity: scored as memory/validity.py describes. A superseded file without an index line is history: it stays out of
+the duplicate, stale and validity checks.
 Size and index-drift are reported only for a memory unchanged for FRESH_DAYS (one still being shaped is left alone),
 and size only when the body is over its budget by more than OVER_BUDGET_SLACK.
 """
@@ -21,20 +20,21 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from ownpast.memory.migration import ALL_TYPES
+from ownpast.memory.layout import ALL_TYPES, HOOK_CAP, INDEX_NAME
 from ownpast.memory.recall import Roots
 from ownpast.memory.validity import (
     DECAY_DAYS,
     DECAY_PER_DAY,
     HELD_AFTER_SILENCE_DAYS,
     LEVELS,
-    PERSONAL_DIR,
     SOURCE_BASE,
     as_date,
     commit_times,
+    days_of,
     git,
     index_entries,
     is_memory_file,
+    is_personal,
     parse,
     personal_names_and_supersedes,
     recall_outcomes,
@@ -47,7 +47,6 @@ BUDGET = {"reference": 2500}
 DEFAULT_BUDGET = 1200
 OVER_BUDGET_SLACK = 1.25
 FRESH_DAYS = 14
-HOOK_PART = 9500
 DUP_THRESHOLD = 0.4
 STOP = set(
     [
@@ -85,9 +84,7 @@ WHEN_FILE = Path(__file__).with_name("when.txt")
 Problem = tuple[str, str, str]
 
 
-def when_vocabulary() -> set[str] | None:
-    if not WHEN_FILE.exists():
-        return None
+def when_vocabulary() -> set[str]:
     lines = WHEN_FILE.read_text(encoding="utf-8").splitlines()
     return {line.split()[0] for line in lines if line.strip() and not line.startswith("#")}
 
@@ -96,16 +93,14 @@ def as_list(value: str) -> list[str]:
     return [v.strip().strip("\"'") for v in value.strip("[]").split(",") if v.strip()]
 
 
-def when_problems(p: str, fm: dict[str, str], vocabulary: set[str] | None) -> list[Problem]:
+def when_problems(p: str, fm: dict[str, str], vocabulary: set[str]) -> list[Problem]:
     if "when" not in fm:
         return []
     value = fm["when"]
     if not (value.startswith("[") and value.endswith("]")):
         return [(p, "when", f"when: {value!r}; write the inline form [a, b]")]
     return [
-        (p, "when", f"{item!r} is not in the when.txt vocabulary")
-        for item in as_list(value)
-        if vocabulary is not None and item not in vocabulary
+        (p, "when", f"{item!r} is not in the when.txt vocabulary") for item in as_list(value) if item not in vocabulary
     ]
 
 
@@ -140,10 +135,6 @@ def default_ref(repo: str) -> str | None:
     return None
 
 
-def _personal(rel: str) -> bool:
-    return rel == PERSONAL_DIR or rel.startswith(PERSONAL_DIR + os.sep)
-
-
 def _name_key(name: str) -> str:
     key = name.strip().lower().replace("-", "_")
     for typ in ALL_TYPES:
@@ -167,7 +158,6 @@ class Scan:
     listings: list[tuple[str, list[str], dict[str, str]]]
     problems: list[Problem]
     sizes: list[tuple[str, int, int]]
-    vocabulary: set[str] | None
     dups: list[tuple[float, str, str]]
     levels: dict[str, int]
     history: dict[str, str]
@@ -181,25 +171,22 @@ class Scan:
     dup_threshold: float
 
 
-def scan(
-    roots: Roots, repo_roots: list[Path], dup_threshold: float = DUP_THRESHOLD, today: datetime.date | None = None
-) -> Scan:
+def scan(roots: Roots, repo_roots: list[Path], dup_threshold: float = DUP_THRESHOLD) -> Scan:
     store = roots.store
-    today = today or datetime.date.today()
+    today = datetime.date.today()
     files: dict[str, tuple[dict[str, str], str, str]] = {}
     problems: list[Problem] = []
     sizes: list[tuple[str, int, int]] = []
     listings: list[tuple[str, list[str], dict[str, str]]] = []
     vocabulary = when_vocabulary()
     first, changed_at = commit_times(store)
-    added = {p: t[:10] for p, t in first.items()}
-    last = {p: t[:10] for p, t in changed_at.items()}
+    added, last = days_of(first), days_of(changed_at)
     for d, dirs, names in os.walk(store):
         rel = os.path.relpath(d, store)
         rel = "" if rel == "." else rel
-        dirs[:] = sorted(x for x in dirs if not x.startswith(".") and not _personal(os.path.join(rel, x)))
+        dirs[:] = sorted(x for x in dirs if not x.startswith(".") and not is_personal(os.path.join(rel, x)))
         mds = sorted(n for n in names if is_memory_file(d, n, store))
-        idx = os.path.join(d, "MEMORY.md")
+        idx = os.path.join(d, INDEX_NAME)
         if not mds and not os.path.exists(idx):
             continue
         entries = index_entries(idx)
@@ -209,7 +196,7 @@ def scan(
             sizes.append((rel or "(global)", len(entries), len(raw)))
         listings.append((rel, mds, entries))
         for n in sorted(set(entries) - set(mds)):
-            problems.append((os.path.join(rel, "MEMORY.md"), "dangling", f"lists {n}, which does not exist"))
+            problems.append((os.path.join(rel, INDEX_NAME), "dangling", f"lists {n}, which does not exist"))
         for n in mds:
             p = os.path.join(rel, n)
             parsed, body = parse(os.path.join(d, n))
@@ -245,7 +232,7 @@ def scan(
                 day = as_date(fm["confirmed"])
                 if day is None:
                     problems.append((p, "confirmed", f"confirmed: {fm['confirmed']!r} is not YYYY-MM-DD"))
-                elif day > datetime.date.today():
+                elif day > today:
                     problems.append((p, "confirmed", f"confirmed: {fm['confirmed']} is in the future"))
             if re.search(r"/Users/[^/\s]+/", body):
                 problems.append((p, "abs-path", "uses /Users/<name> instead of ~"))
@@ -337,49 +324,41 @@ def scan(
                 stale.append((p, cand))
 
     return Scan(
-        store,
-        files,
-        listings,
-        problems,
-        sizes,
-        vocabulary,
-        dups,
-        levels,
-        history,
-        undated,
-        weak,
-        noisy,
-        misled,
-        refs,
-        repos,
-        stale,
-        dup_threshold,
+        store=store,
+        files=files,
+        listings=listings,
+        problems=problems,
+        sizes=sizes,
+        dups=dups,
+        levels=levels,
+        history=history,
+        undated=undated,
+        weak=weak,
+        noisy=noisy,
+        misled=misled,
+        refs=refs,
+        repos=repos,
+        stale=stale,
+        dup_threshold=dup_threshold,
     )
 
 
-def lint(
-    roots: Roots, repo_roots: list[Path], dup_threshold: float = DUP_THRESHOLD, today: datetime.date | None = None
-) -> str:
-    s = scan(roots, repo_roots, dup_threshold, today)
-    store, sizes, problems, vocabulary, dups, levels = s.store, s.sizes, s.problems, s.vocabulary, s.dups, s.levels
-    history, undated, weak, noisy, misled, refs = s.history, s.undated, s.weak, s.noisy, s.misled, s.refs
-    repos, stale, files = s.repos, s.stale, s.files
-    out = [f"# memory-lint — {store}\n", "## Index sizes\n"]
-    out.append("| Dir | Entries | Chars | Hook parts (9500 chars each) |\n|---|---|---|---|")
-    for rel, count, chars in sizes:
-        out.append(f"| {rel} | {count} | {chars} | {-(-chars // HOOK_PART)} |")
-    out.append(f"\n## Problems ({len(problems)})\n")
-    if problems:
+def lint(roots: Roots, repo_roots: list[Path], dup_threshold: float = DUP_THRESHOLD) -> str:
+    s = scan(roots, repo_roots, dup_threshold)
+    out = [f"# memory-lint — {s.store}\n", "## Index sizes\n"]
+    out.append(f"| Dir | Entries | Chars | Hook parts ({HOOK_CAP} chars each) |\n|---|---|---|---|")
+    for rel, count, chars in s.sizes:
+        out.append(f"| {rel} | {count} | {chars} | {-(-chars // HOOK_CAP)} |")
+    out.append(f"\n## Problems ({len(s.problems)})\n")
+    if s.problems:
         out.append("| File | Check | Detail |\n|---|---|---|")
-        for p, check, detail in sorted(problems, key=lambda x: (x[1], x[0])):
+        for p, check, detail in sorted(s.problems, key=lambda x: (x[1], x[0])):
             out.append(f"| {p} | {check} | {detail.replace('|', '/')} |")
-    if vocabulary is None:
-        out.append("\nThe when.txt vocabulary is missing, so `when` values were not checked.")
-    out.append(f"\n## Duplicate candidates ({len(dups)}, name+description word overlap ≥ {dup_threshold})\n")
-    for j, a, b in sorted(dups, reverse=True):
+    out.append(f"\n## Duplicate candidates ({len(s.dups)}, name+description word overlap ≥ {dup_threshold})\n")
+    for j, a, b in sorted(s.dups, reverse=True):
         out.append(f"- {j:.2f} {a} ↔ {b}")
-    tally = [f"{name} {levels[name]}" for _, name in LEVELS if name in levels]
-    tally += [f"history {len(history)}"] + ([f"undated {undated}"] if undated else [])
+    tally = [f"{name} {s.levels[name]}" for _, name in LEVELS if name in s.levels]
+    tally += [f"history {len(s.history)}"] + ([f"undated {s.undated}"] if s.undated else [])
     out.append(f"\n## Validity ({', '.join(tally)})\n")
     out.append(
         f"The source weight minus {DECAY_PER_DAY * DECAY_DAYS:.1f} per {DECAY_DAYS} days since the latest of"
@@ -390,22 +369,22 @@ def lint(
         " Stale files are `verify` candidates;"
     )
     out.append("history files are superseded and never acted on.\n")
-    for score, p, level, age, source in sorted(weak):
+    for score, p, level, age, source in sorted(s.weak):
         out.append(f"- {level} {score:.2f}: {p} ({age} days, source {source})")
-    for old, by in sorted(history.items()):
+    for old, by in sorted(s.history.items()):
         out.append(f"- history: {old}, superseded by {by}")
-    out.append(f"\n## Recall outcomes ({len(noisy)} noisy triggers, {len(misled)} misled)\n")
-    for times, stem in sorted(noisy, reverse=True):
+    out.append(f"\n## Recall outcomes ({len(s.noisy)} noisy triggers, {len(s.misled)} misled)\n")
+    for times, stem in sorted(s.noisy, reverse=True):
         out.append(f"- irrelevant {times}×: {stem} — its index line fires for the wrong tasks (`retrigger`)")  # noqa: RUF001
-    for stem in misled:
+    for stem in s.misled:
         out.append(f"- misled: {stem} — check that it was fixed or superseded")
-    out.append(f"\n## Stale candidates ({len(stale)}): backticked paths missing from the repo's origin default ref\n")
-    for repo, (ref, date, tree) in sorted(refs.items()):
+    out.append(f"\n## Stale candidates ({len(s.stale)}): backticked paths missing from the repo's origin default ref\n")
+    for repo, (ref, date, tree) in sorted(s.refs.items()):
         out.append(f"- {repo}: {ref or 'no origin ref'} @ {date or '?'}, {len(tree)} files")
-    unmapped = sorted({rel for _, _, rel in files.values() if rel.count("/") >= 1 and rel not in repos})
+    unmapped = sorted({rel for _, _, rel in s.files.values() if rel.count("/") >= 1 and rel not in s.repos})
     if unmapped:
         out.append(f"- not checked, no local clone found: {', '.join(unmapped)}")
     out.append("")
-    for p, cand in stale:
+    for p, cand in s.stale:
         out.append(f"- {p}: `{cand}`")
     return "\n".join(out)
