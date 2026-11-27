@@ -415,16 +415,16 @@ def migration_plan_decide(
     if plan.imported_at:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=f"plan {plan_id} was imported already")
     try:
-        decided = migration_plans.decide(folder, plan, body)
+        decided = migration_plans.decide(plan, body)
         known = {g.id for g in migration.groups_of(migration_plans.call_of(decided), service.identity_folders())}
     except (migration_plans.PlanDecisionError, migration.MigrationSourceError) as err:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(err)) from err
     unknown = [gid for gid in body.groups if gid not in known]
     if unknown:
-        migration_plans.save(folder, plan)
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=f"no such group: {', '.join(unknown)}"
         )
+    migration_plans.save(folder, decided)
     command = IMPORT_CALL.format(plan_id=plan_id)
     handoff: HandoffStore = request.app.state.handoff
     detail = None

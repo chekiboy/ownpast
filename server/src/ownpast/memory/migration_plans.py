@@ -100,7 +100,7 @@ def call_of(plan: MigrationPlan) -> MigrationCall:
     return MigrationCall(sources=plan.sources, groups=plan.groups or [], state=plan.state)
 
 
-def decide(folder: Path, plan: MigrationPlan, decisions: MigrationDecisions) -> MigrationPlan:
+def decide(plan: MigrationPlan, decisions: MigrationDecisions) -> MigrationPlan:
     """The user's word from the page: a loose source's new target, and the groups to bring in."""
     sources = list(plan.sources)
     for number, target in decisions.targets.items():
@@ -110,9 +110,7 @@ def decide(folder: Path, plan: MigrationPlan, decisions: MigrationDecisions) -> 
         if sources[index].kind != "loose":
             raise PlanDecisionError(f"source {number} is a {sources[index].kind}; only a loose dir takes a target")
         sources[index] = MigrationSource(path=sources[index].path, kind="loose", target=target)
-    decided = plan.model_copy(update={"sources": sources, "groups": decisions.groups, "decided_at": _now()})
-    save(folder, decided)
-    return decided
+    return plan.model_copy(update={"sources": sources, "groups": decisions.groups, "decided_at": _now()})
 
 
 def record_import(folder: Path, plan: MigrationPlan, result: MigrationImported) -> MigrationPlan:
