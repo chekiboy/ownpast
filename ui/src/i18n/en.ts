@@ -166,11 +166,11 @@ export const en = {
     kickerUndated: "Private · distillate",
     arc: "Arc of growth",
     arcSub:
-      "Six stages: the first five by the batches' dates, the sixth from the journal. In each: what happened to me, and what you built in answer.",
+      "The distillate's stages, each with its span: what happened to me and, where the distillate gives it, what you built in answer.",
     me: "Me",
     heat: "Real change or just a change of topic?",
     heatSub:
-      "My recurring failures by batch (red: a named case; striped: only mentioned). Batches 1–9 come from the transcript batch notes, the 10th from my journal. This is the check against self-mythologising: a failure that disappears may be growth, but a guard may already catch it, or there was simply no occasion.",
+      "My recurring failures by batch (red: a named case; striped: only mentioned). This is the check against self-mythologising: a failure that disappears may be growth, but a guard may already catch it, or there was simply no occasion.",
     failureMode: "Failure mode",
     verdict: "Verdict",
     note: "Note",

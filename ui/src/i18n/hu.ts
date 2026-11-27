@@ -170,11 +170,11 @@ export const hu = {
     kickerUndated: "Privát · desztillátum",
     arc: "Fejlődési ív",
     arcSub:
-      "Hat szakasz: az első öt a kötegek dátumai szerint, a hatodik a naplóból. Mindegyikben: mi történt velem, és mit építettél te válaszul.",
+      "A desztillátum szakaszai, mindegyik az időszakával: mi történt velem, és ahol a desztillátum megadja, mit építettél te válaszul.",
     me: "Én",
     heat: "Valódi változás vagy csak témaváltás?",
     heatSub:
-      "A visszatérő hibáim kötegenként (piros: megnevezett eset; csíkos: csak szóba kerül). Az 1–9. köteg a transcript-kötegjegyzetekből jön, a 10. a naplómból. Ez az önmitologizálás elleni ellenőrzés: egy hiba eltűnése lehet érés, de lehet az is, hogy már egy guard fogja, vagy egyszerűen nem volt rá alkalom.",
+      "A visszatérő hibáim kötegenként (piros: megnevezett eset; csíkos: csak szóba kerül). Ez az önmitologizálás elleni ellenőrzés: egy hiba eltűnése lehet érés, de lehet az is, hogy már egy guard fogja, vagy egyszerűen nem volt rá alkalom.",
     failureMode: "Hibamód",
     verdict: "Ítélet",
     note: "Megjegyzés",
