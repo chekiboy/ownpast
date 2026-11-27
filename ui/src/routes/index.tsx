@@ -84,13 +84,13 @@ function Home() {
   for (const e of events) days.set(e.day, [...(days.get(e.day) ?? []), e]);
   const order = [...days.keys()].sort().reverse().slice(0, 8);
 
-  const check = (levels.get("uncertain") ?? 0) + (levels.get("stale") ?? 0);
+  const toCheck = ["uncertain", "stale"];
   const todo: { n: number; title: string; text: string; level: string }[] = [
     {
-      n: check,
+      n: toCheck.reduce((sum, level) => sum + (levels.get(level) ?? 0), 0),
       title: t("home.checkTitle"),
       text: t("home.checkText"),
-      level: "uncertain",
+      level: toCheck.join(","),
     },
     {
       n: levels.get("likely") ?? 0,

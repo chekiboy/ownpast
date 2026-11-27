@@ -71,7 +71,7 @@ function MemoryPage() {
     (memory) =>
       (!layer || memory.layer === layer) &&
       (!dir || memory.dir === dir) &&
-      (!level || cardLevel(memory) === level) &&
+      (!level || level.split(",").includes(cardLevel(memory))) &&
       (!needle ||
         [memory.path, memory.body, ...Object.values(memory.frontmatter)].some((value) =>
           String(value).toLowerCase().includes(needle),
