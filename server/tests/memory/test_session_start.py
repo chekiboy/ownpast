@@ -83,7 +83,7 @@ def test_the_global_index_is_a_level_of_its_own(client: TestClient, trial: dict[
     assert start(client, trial, "global", 2, 2)["text"] is None
 
 
-def test_the_core_with_its_every_agent_files_is_put_in_logged_as_loaded_and_exported(
+def test_the_core_with_its_every_agent_files_is_put_in_and_logged_as_loaded_and_no_file_is_written_for_subagents(
     client: TestClient, trial: dict[str, str], folder: Path
 ) -> None:
     core = folder / "memory/personal/core"
@@ -108,9 +108,7 @@ def test_the_core_with_its_every_agent_files_is_put_in_logged_as_loaded_and_expo
         ("open", "personal:core/watch_list.md", "session start: core (hook)", "load"),
     ]
     assert {e["session"] for e in logged(folder)} == {"abcd1234"}
-    assert (folder / "state/subagent-core.md").read_text() == (
-        "## Personal core for every agent\n(personal:core/watch_list.md)\nWatch.\n"
-    )
+    assert not (folder / "state/subagent-core.md").exists()
 
 
 def test_a_core_over_the_hooks_ends_with_the_open_commands(

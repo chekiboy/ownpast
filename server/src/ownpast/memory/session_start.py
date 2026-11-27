@@ -18,7 +18,6 @@ from ownpast.memory.recall import CORE_LOAD_BECAUSE, DIR_MODE, LOG_NAME, PERSONA
 
 CAP = 9500
 LEVELS = ("global", "map", "project", "repo", "personal")
-SUBAGENT_CORE = "subagent-core.md"
 EVERY_AGENT = re.compile(r"\A---\n(?:.*\n)*?reach:\s*every-agent\s*\n(?:.*\n)*?---\n", re.M)
 
 
@@ -115,13 +114,6 @@ def every_agent_text(core: str, names: list[str]) -> str:
     return SUBAGENT_CORE_HEAD + ("\n\n".join(parts) if parts else "(no core file has reach: every-agent)") + "\n"
 
 
-def export_subagent_core(roots: Roots, core: str, names: list[str]) -> None:
-    """Write every_agent_text to <state>/subagent-core.md; written on every start, also when nothing is marked, so a
-    reader never sees a stale file."""
-    roots.state.mkdir(mode=DIR_MODE, parents=True, exist_ok=True)
-    (roots.state / SUBAGENT_CORE).write_text(every_agent_text(core, names), encoding="utf-8")
-
-
 def subagent_core(roots: Roots) -> str:
     """What a subagent's prompt gets in front, in this order: the global
     index, the every-agent core files when one is marked, then the memory map; the SubagentStart hook splits it
@@ -146,8 +138,6 @@ def personal_start(roots: Roots, source: str, part: int, parts: int, session: st
     personal, session = roots.personal, session[:8]
     core = os.path.join(personal, "core")
     names = sorted(n for n in os.listdir(core) if n.endswith(".md")) if os.path.isdir(core) else []
-    if part == 1 and names:
-        export_subagent_core(roots, core, names)
     if not names:
         return None
     when = "The context was just compacted; your" if source == "compact" else "Your"
