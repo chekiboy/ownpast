@@ -10,6 +10,6 @@ describe("ReportFrame", () => {
       </ReportFrame>,
     );
 
-    expect(screen.queryByRole("heading", { level: 1 })).toHaveTextContent("Design patterns, then the journal");
+    expect(screen.queryByRole("heading", { level: 1 })?.textContent).toBe("Design patterns, then the journal");
   });
 });

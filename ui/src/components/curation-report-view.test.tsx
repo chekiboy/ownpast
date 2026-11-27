@@ -44,7 +44,6 @@ function renderView() {
   );
 }
 
-/** Every GET answers at once; every POST stays unanswered, so the page is left sending. */
 function serverThatNeverAnswersAPost() {
   return vi
     .spyOn(globalThis, "fetch")
