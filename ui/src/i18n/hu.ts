@@ -375,7 +375,6 @@ export const hu = {
       Evidence: "Bizonyíték",
       undo: "Visszavonás",
       revert: "A(z) {{n}}. alkalmazott sor visszavonása",
-      revertSent: "Visszavonás elküldve",
       note: "Megjegyzés",
       notePlaceholder: "Nem kötelező: mit tudjon vagy csináljon másképp a session ennél a sornál",
       noNoteSent: "Ehhez a sorhoz nem ment megjegyzés",
@@ -580,7 +579,6 @@ export const hu = {
     section: "Migráció",
     title: "Memória átvitele",
     kicker: "Identitás · memória átvitele",
-    action: "memória átvitele",
     stamp: "{{name}} kapja",
     meta: "{{folder}} · {{instance}} példány · az a session importál, amelyiknél {{name}} tokenje van",
     mismatch:
@@ -634,8 +632,6 @@ export const hu = {
     start: "Migráció indítása",
     lineNote: "Másold be ezt a sort egy saját terminálodba: a session elkészíti a tervet, aztán erre az oldalra vár.",
     lineWaiting: "Ennek az identitásnak már vár egy migrációs sessionje erre az oldalra; ez a sor egy újat indít.",
-    plans: "Tervek",
-    open: "megnyit",
     failed: "Nem sikerült: {{detail}}",
   },
   languages: {

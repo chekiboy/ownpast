@@ -371,7 +371,6 @@ export const en = {
       Evidence: "Evidence",
       undo: "Undo",
       revert: "Revert applied row {{n}}",
-      revertSent: "Revert sent",
       note: "Note",
       notePlaceholder: "Optional: what the session should know or do differently for this row",
       noNoteSent: "No note was sent with this row",
@@ -576,7 +575,6 @@ export const en = {
     section: "Migration",
     title: "Bring memory in",
     kicker: "Identity · bring memory in",
-    action: "bring memory in",
     stamp: "into {{name}}",
     meta: "{{folder}} · instance {{instance}} · imported by the session that holds {{name}}'s token",
     mismatch:
@@ -624,8 +622,6 @@ export const en = {
     start: "Start the migration",
     lineNote: "Paste this line into a terminal of your own: the session makes the plan and then waits for this page.",
     lineWaiting: "A migration session of this identity already waits for this page; this line starts another one.",
-    plans: "Plans",
-    open: "open",
     failed: "It did not go through: {{detail}}",
   },
   languages: {
