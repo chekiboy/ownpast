@@ -24,6 +24,27 @@ def test_every_hook_runs_its_script_through_uv_without_the_session_repo_s_python
 
 
 SESSION_START = PLUGIN / "hooks" / "session-start"
+MEMORY_FRAME = PLUGIN / "hooks" / "memory-frame"
+
+
+def test_the_per_message_note_names_the_skill_tool_call_not_a_shell_command() -> None:
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("OWNPAST_", "WHAAT_"))}
+
+    out = subprocess.run(
+        [sys.executable, str(MEMORY_FRAME)],
+        input=json.dumps({"hook_event_name": "UserPromptSubmit", "session_id": "s"}),
+        capture_output=True,
+        text=True,
+        env={**env, "OWNPAST_TOKEN": "t"},
+        check=True,
+    ).stdout
+
+    note = json.loads(out)["hookSpecificOutput"]["additionalContext"]
+    assert note.startswith(
+        "Memory: before you reply, call the Skill tool with skill `ownpast:memory-recall` and args"
+        ' `index task="<what this message asks for>"`'
+    )
+    assert "run memory-recall" not in note
 
 
 @pytest.mark.parametrize(

@@ -22,11 +22,11 @@ RULE_END = "</memory_handling>"
 RECALL_RULE = f"""{RULE_BEGIN}
 ## Memory
 
-Before every reply, recall your memories through the ownpast:memory-recall skill: run `memory-recall index task="<what
-the message asks for>"`. While an index you yourself read in full is still in your context, pass its digest as
-`known=<digest>` and you get one line back; with none in your context, leave `known` out and read every part it gives.
-Then open each memory whose trigger matches. No match is a valid result: say so. When ownpast answers that no token is
-set, this session has no identity: skip recall for it.
+Before every reply, recall your memories: call the Skill tool with skill `ownpast:memory-recall` and args
+`index task="<what the message asks for>"`. While an index you yourself read in full is still in your context,
+pass its digest as `known=<digest>` and you get one line back; with none in your context, leave `known` out and
+read every part it gives. Then open each memory whose trigger matches. No match is a valid result: say so. When
+ownpast answers that no token is set, this session has no identity: skip recall for it.
 {RULE_END}
 """
 

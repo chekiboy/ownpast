@@ -76,7 +76,8 @@ def user_prompt_submit(event):
     if not ownpast_hook.lookup("TOKEN"):
         return None
     return {"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": (
-        "Memory: before you reply, run memory-recall index task=\"<what this message asks for>\" and open each "
+        "Memory: before you reply, call the Skill tool with skill `ownpast:memory-recall` and args "
+        "`index task=\"<what this message asks for>\"`, and open each "
         "memory whose trigger matches. Pass known=<digest> from an index you read every part of and still see; "
         "with none in sight, leave known out.")}}
 

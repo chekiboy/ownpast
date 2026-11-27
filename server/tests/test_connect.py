@@ -356,6 +356,21 @@ def test_the_recall_rule_heads_a_users_claude_md_once_and_keeps_the_rest(tmp_pat
     assert "# Mine\n" in claude_md.read_text() and "Keep this.\n" in claude_md.read_text()
 
 
+def test_connecting_again_replaces_a_rule_that_named_a_shell_command_with_the_skill_tool_call(tmp_path: Path) -> None:
+    claude_md = tmp_path / "CLAUDE.md"
+    claude_md.write_text(
+        "<memory_handling>\n## Memory\n\nBefore every reply, recall your memories through the ownpast:memory-recall"
+        ' skill: run `memory-recall index task="<what the message asks for>"`.\n</memory_handling>\n\n# Mine\n'
+    )
+
+    add_recall_rule(claude_md)
+
+    text = claude_md.read_text()
+    assert 'call the Skill tool with skill `ownpast:memory-recall` and args\n`index task="<what the message' in text
+    assert "run `memory-recall index" not in text
+    assert text.count("<memory_handling>") == 1 and text.endswith("\n# Mine\n")
+
+
 def test_a_settings_file_that_is_not_json_is_left_as_it_is(connecting: tuple[Path, Path]) -> None:
     project_file, user_file = connecting
     user_file.write_text('{"hooks": {},}')
