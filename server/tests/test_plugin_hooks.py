@@ -54,11 +54,16 @@ def test_the_per_message_note_names_the_skill_tool_call_not_a_shell_command() ->
     assert "run memory-recall" not in note
 
 
-def load_subagent_start(monkeypatch: pytest.MonkeyPatch, text: str) -> Any:
+def load_hook(monkeypatch: pytest.MonkeyPatch, file_name: str) -> types.ModuleType:
     monkeypatch.syspath_prepend(str(PLUGIN / "hooks"))
-    loader = importlib.machinery.SourceFileLoader("subagent_start", str(PLUGIN / "hooks" / "subagent-start"))
+    loader = importlib.machinery.SourceFileLoader(file_name.replace("-", "_"), str(PLUGIN / "hooks" / file_name))
     module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
     loader.exec_module(module)
+    return module
+
+
+def load_subagent_start(monkeypatch: pytest.MonkeyPatch, text: str) -> Any:
+    module = load_hook(monkeypatch, "subagent-start")
     monkeypatch.setattr(module.ownpast_hook, "call", lambda path: {"text": text})
     return module
 
@@ -152,10 +157,7 @@ def test_the_map_at_session_start_ends_with_the_skill_tool_call_that_gives_the_i
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
-    monkeypatch.syspath_prepend(str(PLUGIN / "hooks"))
-    loader = importlib.machinery.SourceFileLoader("session_start", str(SESSION_START))
-    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
-    loader.exec_module(module)
+    module = load_hook(monkeypatch, "session-start")
     memory_map = "## Memory map\n- `group/repo` (3)\n"
     asked: list[str] = []
     monkeypatch.setattr(module.ownpast_hook, "call", lambda path, body: asked.append(path) or {"text": memory_map})
@@ -165,10 +167,7 @@ def test_the_map_at_session_start_ends_with_the_skill_tool_call_that_gives_the_i
     module.main()
 
     assert asked == ["/api/v1/memory/recall/start"]
-    assert capsys.readouterr().out == memory_map + (
-        "[memory] The memory index is not in this context: before your first reply, call the Skill tool with skill"
-        ' `ownpast:memory-recall` and args `index task="<what the message asks for>"` and read every part it gives.\n\n'
-    )
+    assert capsys.readouterr().out == memory_map + INDEX_CALL + "\n"
 
 
 @pytest.mark.parametrize(
@@ -199,14 +198,6 @@ def test_a_session_whose_claude_md_names_the_old_skill_is_told_the_new_name(
 
     assert ("use `ownpast:<name>`" in out) is noted
     assert (str(config / "CLAUDE.md") in out or str(project.parent / "CLAUDE.md") in out) is noted
-
-
-def load_hook(monkeypatch: pytest.MonkeyPatch, file_name: str) -> types.ModuleType:
-    monkeypatch.syspath_prepend(str(PLUGIN / "hooks"))
-    loader = importlib.machinery.SourceFileLoader(file_name.replace("-", "_"), str(PLUGIN / "hooks" / file_name))
-    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
-    loader.exec_module(module)
-    return module
 
 
 def test_the_write_guard_names_the_memory_skill_call_and_the_dir_not_a_hand_written_index_line(
