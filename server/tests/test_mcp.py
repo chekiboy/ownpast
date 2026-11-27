@@ -1,5 +1,6 @@
 import json
 import subprocess
+from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -423,6 +424,14 @@ def test_without_a_core_or_a_server_the_instructions_say_so_and_nothing_breaks(
 
     assert "(this identity keeps no personal core yet)" in anyio.run(instructions, direct(client))
     assert "could not be read at connect: ownpast does not answer" in anyio.run(instructions, down)
+
+
+def test_initialize_names_the_packages_version(client: TestClient, settings: Settings, token: str) -> None:
+    async def server_version() -> str | None:
+        async with Client(build(settings, token, ENV, direct(client))) as mcp:
+            return mcp.server_info.version if mcp.server_info else None
+
+    assert anyio.run(server_version) == version("ownpast")
 
 
 def test_the_purposes_the_tools_take_are_the_ones_recall_knows() -> None:

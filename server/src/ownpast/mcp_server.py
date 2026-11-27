@@ -22,6 +22,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
+from ownpast import __version__
 from ownpast.config import Settings
 from ownpast.journal.schemas import CurationApplied
 from ownpast.memory.recall import OPEN_LINE
@@ -157,7 +158,7 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
     api = Api(settings, token, send)
     this = environ.get("CLAUDE_CODE_SESSION_ID", "")[:8] or uuid.uuid4().hex[:8]
     project_dir = environ.get("CLAUDE_PROJECT_DIR") or None
-    mcp = MCPServer(name="ownpast", instructions=instructions(api, this))
+    mcp = MCPServer(name="ownpast", version=__version__, instructions=instructions(api, this))
 
     def text(answer: dict[str, Any]) -> str:
         return answer.get("text") or ""
