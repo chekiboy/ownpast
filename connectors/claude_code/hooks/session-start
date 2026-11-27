@@ -115,8 +115,13 @@ def print_index_part(event, cwd, part, hooks):
     total = found["parts"]
     if part == total:
         footer = f"That was the last part ({total} of {total}).\n"
+    elif part == hooks:
+        footer = (
+            f"[memory] the index continues in part {part + 1} of {total}: call the Skill tool with skill"
+            f' `ownpast:memory-recall` and args `index task="<what you are doing>" part={part + 1}`\n'
+        )
     else:
-        footer = found["footer"] if part == hooks else ""
+        footer = ""
     print((found["text"] + footer).rstrip("\n"))
     ownpast_hook.call(
         "/api/v1/memory/recall/seen",
