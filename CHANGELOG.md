@@ -2,13 +2,13 @@
 
 What changed in each version of Ownpast (called Whaat before 0.6). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, a new minor version (0.2, 0.3) may change the API, the CLI or the file formats.
 
-## Unreleased
+## 0.6.0 (2026-11-29)
 
 ### Added
 
 - **Ownpast installs from PyPI with `uv tool install ownpast`.** The package carries the built UI and the Claude Code plugin, so neither Node nor a clone is needed, and `ownpast connect <name>` works as from a clone. An installed Ownpast registers a copy of its plugin in its state folder, which `connect` and every server start keep at the installed version, so a `uv tool upgrade` onto another Python leaves the plugin path in place. `connect` says when the plugin could not run Ownpast, with the fix. A release is a version tag: a workflow builds the package, installs it on Linux and macOS as a user would, and publishes it.
 - **`npx ownpast <command>` runs Ownpast from npm.** The npm package installs Ownpast from PyPI with uv when none is installed or the installed one is older than the package, then runs the command with its arguments, output and exit code. It never pins or downgrades, so `uv tool upgrade ownpast` keeps working. uv is still needed; without it, the command prints how to install uv. Tried on macOS and in a Debian container, not on Windows.
-- **`whaat memory move` moves memories into another layer without losing their age.** It moves the files and their index lines in one commit, as a git rename, and each memory keeps its file name, so links to it still resolve. Until now a move was a save at the new path and a delete of the old one, which restarted the memory's validity from that day. The same move is the `memory_move` MCP tool and `POST /api/v1/memory/memories/move`. The target is a layer recall reads: the root, a group, a repo, `personal` or `personal/core`. The move is refused, and nothing moves, when a target file already exists, two memories have the same name, the target is not such a layer, or git refuses the commit.
+- **`ownpast memory move` moves memories into another layer without losing their age.** It moves the files and their index lines in one commit, as a git rename, and each memory keeps its file name, so links to it still resolve. Until now a move was a save at the new path and a delete of the old one, which restarted the memory's validity from that day. The same move is the `memory_move` MCP tool and `POST /api/v1/memory/memories/move`. The target is a layer recall reads: the root, a group, a repo, `personal` or `personal/core`. The move is refused, and nothing moves, when a target file already exists, two memories have the same name, the target is not such a layer, or git refuses the commit.
 
 ### Changed
 
@@ -22,6 +22,7 @@ What changed in each version of Ownpast (called Whaat before 0.6). The format fo
 - **The memory write guard names the save as a Skill tool call.** When it declines a memory file written by hand, it tells the agent to call the Skill tool with `ownpast:memory`, and no longer asks it to write the index line by hand.
 - The decisions skill tells the agent to keep the `report_id` that `ownpast decisions save` prints, which its wait step needs.
 - The README says that the Claude Code plugin's hooks are POSIX-only: they expect `/`-separated paths.
+- Bumped the project version to 0.6.0.
 
 ### Removed
 
