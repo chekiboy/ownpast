@@ -17,6 +17,11 @@ dependencies = [
     "uvicorn>=0.54",
 ]
 
+[project.urls]
+Homepage = "https://ownpast.com"
+Repository = "https://github.com/chekiboy/ownpast"
+Changelog = "https://github.com/chekiboy/ownpast/blob/main/CHANGELOG.md"
+
 [project.scripts]
 ownpast = "ownpast:main"
 # the command's name before 0.6, kept until 1.0
