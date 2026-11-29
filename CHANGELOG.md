@@ -1,6 +1,54 @@
 # Changelog
 
-What changed in each version of whaat. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, a new minor version (0.2, 0.3) may change the API, the CLI or the file formats.
+What changed in each version of Ownpast (called Whaat before 0.6). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, a new minor version (0.2, 0.3) may change the API, the CLI or the file formats.
+
+## 0.6.0 (2026-11-29)
+
+### Added
+
+- **Ownpast installs from PyPI with `uv tool install ownpast`.** The package carries the built UI and the Claude Code plugin, so neither Node nor a clone is needed, and `ownpast connect <name>` works as from a clone. An installed Ownpast registers a copy of its plugin in its state folder, which `connect` and every server start keep at the installed version, so a `uv tool upgrade` onto another Python leaves the plugin path in place. `connect` says when the plugin could not run Ownpast, with the fix. A release is a version tag: a workflow builds the package, installs it on Linux and macOS as a user would, and publishes it.
+- **`npx ownpast <command>` runs Ownpast from npm.** The npm package installs Ownpast from PyPI with uv when none is installed or the installed one is older than the package, then runs the command with its arguments, output and exit code. It never pins or downgrades, so `uv tool upgrade ownpast` keeps working. uv is still needed; without it, the command prints how to install uv. Tried on macOS and in a Debian container, not on Windows.
+- **`ownpast memory move` moves memories into another layer without losing their age.** It moves the files and their index lines in one commit, as a git rename, and each memory keeps its file name, so links to it still resolve. Until now a move was a save at the new path and a delete of the old one, which restarted the memory's validity from that day. The same move is the `memory_move` MCP tool and `POST /api/v1/memory/memories/move`. The target is a layer recall reads: the root, a group, a repo, `personal` or `personal/core`. The move is refused, and nothing moves, when a target file already exists, two memories have the same name, the target is not such a layer, or git refuses the commit.
+
+### Changed
+
+- **A session start no longer puts the memory index into the context.** It puts in the personal core and the memory map, and tells the agent to read the index through the `memory-recall` skill, which gives all of it. Claude Code caps each hook's output, so the index came through seven fixed hooks, one part each: an index of one part answered six refused requests per session, and a longer one went on past the seventh part. A helper agent (SubagentStart) no longer gets the global index either: it gets the core files marked for every agent and the memory map, then the same Skill tool call. A global index longer than the four subagent hooks used to fill them, so the core files and the map never reached the helper agent. When the core files and the map run past those hooks, the last part names an open call for each core file left out. The `known=` rule is unchanged: an agent with no index in its context leaves `known` out.
+- **Health names a commit only when the server runs from the top of a git checkout.** A package inside another repository, such as a home folder kept in git, reported that repository's commit; it now reports none.
+- **Whaat is now Ownpast.** The command is `ownpast`, the plugin and its skills are `ownpast:*` (`/ownpast:memory-recall`), the settings are `OWNPAST_*`, a new install opens at `ownpast.localhost`, and the Python package and module are `ownpast`. The GitHub repository becomes `chekiboy/ownpast`; GitHub redirects the old address. An existing install keeps working: `whaat` still runs as a second name of the command; every `WHAAT_*` setting is still read when its `OWNPAST_*` name is not set, until 1.0; an existing `whaat` state folder (also `whaat-<instance>`) stays in use, and only a new install starts in an `ownpast` folder; an install that keeps its `whaat` folder, or names its folder in `WHAAT_STATE_DIR`, also keeps opening at `whaat.localhost`, where its browser kept the panel widths and unsent curation drafts; and a `CLAUDE.md` that still names `whaat:memory-recall` keeps working, because the session-start hook tells the agent the new skill names, while `ownpast connect` rewrites the rule. Restart a Claude Code session that was running during the update: it loaded the plugin under its old name.
+- **A rename that leaves a memory's text as it was no longer counts as a change.** Its held, misled and irrelevant counts since its last change stay as they were, so moving a memory that misled does not clear that.
+- **A release runs the server's tests before it publishes.** The release job runs the test suite, `ruff check` and `ruff format --check`, so a tag with a red suite stops before anything is published.
+- **Agent-facing recall texts name the Skill tool call.** The recall rule that `ownpast connect` writes into `CLAUDE.md`, the note on each message, the memory map's line for another repo, the line after the map at session start and after a helper agent's start text, and the session-start line that names the core files left out, one call per file, now say to call the Skill tool with `ownpast:memory-recall` and its args. The bare `memory-recall index` and the full `ownpast memory open` commands they wrote before read like shell commands: agents skipped the skill, or opened several core files in one call and got only one of them. Running `ownpast connect` again replaces an earlier rule. In the API, `cli` of `POST /api/v1/memory/recall/start` is now optional and ignored.
+- **Over MCP, the index's "Not complete yet" line names the `memory_index` call** for the parts still to read, as the other index footers do.
+- **The memory write guard names the save as a Skill tool call.** When it declines a memory file written by hand, it tells the agent to call the Skill tool with `ownpast:memory`, and no longer asks it to write the index line by hand.
+- The decisions skill tells the agent to keep the `report_id` that `ownpast decisions save` prints, which its wait step needs.
+- The README says that the Claude Code plugin's hooks are POSIX-only: they expect `/`-separated paths.
+- Bumped the project version to 0.6.0.
+
+### Removed
+
+- **Configuration: shared reports, live identities and the browser come only from `OWNPAST_SHARED_REPORTS`, `OWNPAST_LIVE_IDENTITIES` and `OWNPAST_BROWSER`.** The server no longer reads the older setting names of one private setup in their place. An install that set those names sets the `OWNPAST_*` ones instead.
+
+### Fixed
+
+- **The MCP server reports the package's version in `initialize`**, where its server info left the version empty.
+- **Bold text that contains inline code or a lone backtick renders as bold** on the decisions and curation pages, where it was shown between literal `**`.
+- **The default core files link to each other by their file names.** The four core files Ownpast ships are named by their file names, and a core file brought in by a migration is linked by its file name, so recall resolves the Related links between them instead of answering `no memory of that name`. Links that 0.5 already wrote into a core stay as they are.
+- **Curation reports no longer show a false "private by location" warning.** An identity's curation folder is marked private when the identity is made, and an existing identity's with its next curation report.
+- **The admin token is readable only by its owner from its first byte**, where it was readable under the umask for a moment after it was written.
+- **`ownpast journal discarded` and `ownpast memory where` print one line when the server refuses**, instead of a Python traceback.
+- **A refused migration-plan decision is no longer kept in the plan.** The choice is saved only once its sources and groups are valid.
+- **A distillate whose phases name no user or carry other keys loads** instead of answering 500. In the API, a phase's `user` may now be `null`.
+- **`ownpast memory validity level` scores a memory saved earlier the same day**, where it answered `not a memory in the store` until the next day.
+- **`ownpast memory reads` and the outcome check take a full session id**, as well as its first 8 characters, which is how the logs name a session.
+- **The macOS app shows the package's version**, where it always said 0.1.0, and its build no longer leaves a temporary icon folder behind.
+- **Curation Send, Revert and Done send once.** The confirm button is disabled from its first click until the answer, where a double click sent the decisions twice. Closing and reopening the dialog while a send is on its way keeps the button disabled.
+- **The Home check tile opens both the uncertain and the stale memories it counts**, where the list showed only the uncertain ones, and the module bar marks each level the list is filtered by; a click on a marked level takes it out of the filter.
+- **The report page shows the report's title as its heading.**
+- **A memory moved to the root shows the root as its destination** in the curation diagram, where it showed an unknown one.
+- **A drawing's fetch error clears when a later fetch succeeds.**
+- **The Sessions page says it is loading while its list loads**, where it said that no session matches.
+- **A distillate phase without a user line no longer draws an empty user label.**
+- **The analysis page names no date for a distillate without dates**, where it read "As of .", and its footer names the identity's distillate as its only source.
 
 ## 0.5.0 (2026-11-25)
 

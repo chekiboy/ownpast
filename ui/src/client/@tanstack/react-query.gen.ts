@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { answerDecisions, browseMemories, collectDecisions, createIdentity, curationPage, deleteMemory, discardedProposals, getHealth, getPreferences, getReport, getReportByKey, listIdentities, listReports, memoryAnalysis, memoryBrain, memoryCurationBrief, memoryCurationRefuteBrief, memoryFidelity, memoryGraph, memoryLint, memoryRings, memoryWhere, migrationGroups, migrationImport, migrationMovePersonal, migrationPlanCreate, migrationPlanDecide, migrationPlanGet, migrationPlanImport, migrationPlanList, migrationStart, nextCall, openReport, type Options, outcomeRead, outcomeReads, outcomeRecord, recallDump, recallFrame, recallGuard, recallIndex, recallOpen, recallSeen, recallStart, recallSubagentCore, regenerateToken, restartServer, revertMemory, saveCurationApplied, saveCurationReport, saveDecisions, saveJournalEntry, saveMemory, saveSessionReport, sendDecisions, sendDone, sendRevert, startCuration, stopServer, updatePreferences, validityLevel, validityRefresh } from '../sdk.gen';
-import type { AnswerDecisionsData, AnswerDecisionsError, AnswerDecisionsResponse, BrowseMemoriesData, BrowseMemoriesResponse, CollectDecisionsData, CollectDecisionsError, CollectDecisionsResponse, CreateIdentityData, CreateIdentityError, CreateIdentityResponse, CurationPageData, CurationPageError, CurationPageResponse, DeleteMemoryData, DeleteMemoryError, DeleteMemoryResponse, DiscardedProposalsData, DiscardedProposalsResponse, GetHealthData, GetHealthResponse, GetPreferencesData, GetPreferencesResponse, GetReportByKeyData, GetReportByKeyError, GetReportByKeyResponse, GetReportData, GetReportError, GetReportResponse, ListIdentitiesData, ListIdentitiesResponse, ListReportsData, ListReportsError, ListReportsResponse, MemoryAnalysisData, MemoryAnalysisError, MemoryAnalysisResponse, MemoryBrainData, MemoryBrainError, MemoryBrainResponse, MemoryCurationBriefData, MemoryCurationBriefError, MemoryCurationBriefResponse, MemoryCurationRefuteBriefData, MemoryCurationRefuteBriefError, MemoryCurationRefuteBriefResponse, MemoryFidelityData, MemoryFidelityError, MemoryFidelityResponse, MemoryGraphData, MemoryGraphError, MemoryGraphResponse, MemoryLintData, MemoryLintError, MemoryLintResponse, MemoryRingsData, MemoryRingsError, MemoryRingsResponse, MemoryWhereData, MemoryWhereError, MemoryWhereResponse, MigrationGroupsData, MigrationGroupsError, MigrationGroupsResponse, MigrationImportData, MigrationImportError, MigrationImportResponse, MigrationMovePersonalData, MigrationMovePersonalResponse, MigrationPlanCreateData, MigrationPlanCreateError, MigrationPlanCreateResponse, MigrationPlanDecideData, MigrationPlanDecideError, MigrationPlanDecideResponse, MigrationPlanGetData, MigrationPlanGetError, MigrationPlanGetResponse, MigrationPlanImportData, MigrationPlanImportError, MigrationPlanImportResponse, MigrationPlanListData, MigrationPlanListError, MigrationPlanListResponse, MigrationStartData, MigrationStartError, MigrationStartResponse, NextCallData, NextCallError, NextCallResponse, OpenReportData, OpenReportError, OpenReportResponse, OutcomeReadData, OutcomeReadError, OutcomeReadResponse, OutcomeReadsData, OutcomeReadsError, OutcomeReadsResponse, OutcomeRecordData, OutcomeRecordError, OutcomeRecordResponse, RecallDumpData, RecallDumpError, RecallDumpResponse, RecallFrameData, RecallFrameError, RecallFrameResponse, RecallGuardData, RecallGuardError, RecallGuardResponse, RecallIndexData, RecallIndexError, RecallIndexResponse, RecallOpenData, RecallOpenError, RecallOpenResponse, RecallSeenData, RecallSeenError, RecallSeenResponse, RecallStartData, RecallStartError, RecallStartResponse, RecallSubagentCoreData, RecallSubagentCoreResponse, RegenerateTokenData, RegenerateTokenError, RegenerateTokenResponse, RestartServerData, RestartServerResponse, RevertMemoryData, RevertMemoryError, RevertMemoryResponse, SaveCurationAppliedData, SaveCurationAppliedError, SaveCurationAppliedResponse, SaveCurationReportData, SaveCurationReportError, SaveCurationReportResponse, SaveDecisionsData, SaveDecisionsError, SaveDecisionsResponse, SaveJournalEntryData, SaveJournalEntryError, SaveJournalEntryResponse, SaveMemoryData, SaveMemoryError, SaveMemoryResponse, SaveSessionReportData, SaveSessionReportError, SaveSessionReportResponse, SendDecisionsData, SendDecisionsError, SendDecisionsResponse, SendDoneData, SendDoneError, SendDoneResponse, SendRevertData, SendRevertError, SendRevertResponse, StartCurationData, StartCurationError, StartCurationResponse, StopServerData, UpdatePreferencesData, UpdatePreferencesError, UpdatePreferencesResponse, ValidityLevelData, ValidityLevelError, ValidityLevelResponse, ValidityRefreshData, ValidityRefreshResponse } from '../types.gen';
+import { answerDecisions, browseMemories, collectDecisions, createIdentity, curationPage, deleteMemory, discardedProposals, getHealth, getPreferences, getReport, getReportByKey, listIdentities, listReports, memoryAnalysis, memoryBrain, memoryCurationBrief, memoryCurationRefuteBrief, memoryFidelity, memoryGraph, memoryLint, memoryRings, memoryWhere, migrationGroups, migrationImport, migrationMovePersonal, migrationPlanCreate, migrationPlanDecide, migrationPlanGet, migrationPlanImport, migrationPlanList, migrationStart, moveMemories, nextCall, openReport, type Options, outcomeRead, outcomeReads, outcomeRecord, recallDump, recallFrame, recallGuard, recallIndex, recallOpen, recallSeen, recallStart, recallSubagentCore, regenerateToken, restartServer, revertMemory, saveCurationApplied, saveCurationReport, saveDecisions, saveJournalEntry, saveMemory, saveSessionReport, sendDecisions, sendDone, sendRevert, startCuration, stopServer, updatePreferences, validityLevel, validityRefresh } from '../sdk.gen';
+import type { AnswerDecisionsData, AnswerDecisionsError, AnswerDecisionsResponse, BrowseMemoriesData, BrowseMemoriesResponse, CollectDecisionsData, CollectDecisionsError, CollectDecisionsResponse, CreateIdentityData, CreateIdentityError, CreateIdentityResponse, CurationPageData, CurationPageError, CurationPageResponse, DeleteMemoryData, DeleteMemoryError, DeleteMemoryResponse, DiscardedProposalsData, DiscardedProposalsResponse, GetHealthData, GetHealthResponse, GetPreferencesData, GetPreferencesResponse, GetReportByKeyData, GetReportByKeyError, GetReportByKeyResponse, GetReportData, GetReportError, GetReportResponse, ListIdentitiesData, ListIdentitiesResponse, ListReportsData, ListReportsError, ListReportsResponse, MemoryAnalysisData, MemoryAnalysisError, MemoryAnalysisResponse, MemoryBrainData, MemoryBrainError, MemoryBrainResponse, MemoryCurationBriefData, MemoryCurationBriefError, MemoryCurationBriefResponse, MemoryCurationRefuteBriefData, MemoryCurationRefuteBriefError, MemoryCurationRefuteBriefResponse, MemoryFidelityData, MemoryFidelityError, MemoryFidelityResponse, MemoryGraphData, MemoryGraphError, MemoryGraphResponse, MemoryLintData, MemoryLintError, MemoryLintResponse, MemoryRingsData, MemoryRingsError, MemoryRingsResponse, MemoryWhereData, MemoryWhereError, MemoryWhereResponse, MigrationGroupsData, MigrationGroupsError, MigrationGroupsResponse, MigrationImportData, MigrationImportError, MigrationImportResponse, MigrationMovePersonalData, MigrationMovePersonalResponse, MigrationPlanCreateData, MigrationPlanCreateError, MigrationPlanCreateResponse, MigrationPlanDecideData, MigrationPlanDecideError, MigrationPlanDecideResponse, MigrationPlanGetData, MigrationPlanGetError, MigrationPlanGetResponse, MigrationPlanImportData, MigrationPlanImportError, MigrationPlanImportResponse, MigrationPlanListData, MigrationPlanListError, MigrationPlanListResponse, MigrationStartData, MigrationStartError, MigrationStartResponse, MoveMemoriesData, MoveMemoriesError, MoveMemoriesResponse, NextCallData, NextCallError, NextCallResponse, OpenReportData, OpenReportError, OpenReportResponse, OutcomeReadData, OutcomeReadError, OutcomeReadResponse, OutcomeReadsData, OutcomeReadsError, OutcomeReadsResponse, OutcomeRecordData, OutcomeRecordError, OutcomeRecordResponse, RecallDumpData, RecallDumpError, RecallDumpResponse, RecallFrameData, RecallFrameError, RecallFrameResponse, RecallGuardData, RecallGuardError, RecallGuardResponse, RecallIndexData, RecallIndexError, RecallIndexResponse, RecallOpenData, RecallOpenError, RecallOpenResponse, RecallSeenData, RecallSeenError, RecallSeenResponse, RecallStartData, RecallStartError, RecallStartResponse, RecallSubagentCoreData, RecallSubagentCoreResponse, RegenerateTokenData, RegenerateTokenError, RegenerateTokenResponse, RestartServerData, RestartServerResponse, RevertMemoryData, RevertMemoryError, RevertMemoryResponse, SaveCurationAppliedData, SaveCurationAppliedError, SaveCurationAppliedResponse, SaveCurationReportData, SaveCurationReportError, SaveCurationReportResponse, SaveDecisionsData, SaveDecisionsError, SaveDecisionsResponse, SaveJournalEntryData, SaveJournalEntryError, SaveJournalEntryResponse, SaveMemoryData, SaveMemoryError, SaveMemoryResponse, SaveSessionReportData, SaveSessionReportError, SaveSessionReportResponse, SendDecisionsData, SendDecisionsError, SendDecisionsResponse, SendDoneData, SendDoneError, SendDoneResponse, SendRevertData, SendRevertError, SendRevertResponse, StartCurationData, StartCurationError, StartCurationResponse, StopServerData, UpdatePreferencesData, UpdatePreferencesError, UpdatePreferencesResponse, ValidityLevelData, ValidityLevelError, ValidityLevelResponse, ValidityRefreshData, ValidityRefreshResponse } from '../types.gen';
 
 /**
  * Send Decisions
@@ -223,7 +223,7 @@ export const restartServerMutation = (options?: Partial<Options<RestartServerDat
  * Stop Server
  *
  * Stop the server a moment after this answer, as Ctrl-C would; it starts again only from outside (the app or
- * `whaat serve`).
+ * `ownpast serve`).
  */
 export const stopServerMutation = (options?: Partial<Options<StopServerData>>): UseMutationOptions<unknown, DefaultError, Options<StopServerData>> => {
     const mutationOptions: UseMutationOptions<unknown, DefaultError, Options<StopServerData>> = {
@@ -416,8 +416,8 @@ export const memoryAnalysisQueryKey = (options?: Options<MemoryAnalysisData>) =>
 /**
  * Memory Analysis
  *
- * The analysis of this identity's kept distillate, for the memory page's Elemzés to draw: the arc, the heatmap,
- * the autonomy ladder and changed views, the hub sessions and my reading.
+ * The analysis of this identity's kept distillate, for the memory page's Analysis view to draw: the arc, the
+ * heatmap, the autonomy ladder and changed views, the hub sessions and my reading.
  */
 export const memoryAnalysisOptions = (options?: Options<MemoryAnalysisData>) => queryOptions<MemoryAnalysisResponse, MemoryAnalysisError, MemoryAnalysisResponse, ReturnType<typeof memoryAnalysisQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -437,9 +437,9 @@ export const memoryBrainQueryKey = (options?: Options<MemoryBrainData>) => creat
 /**
  * Memory Brain
  *
- * The Emlékagy on this identity's memory graph: the whole page, or with embed only the drawing, for the memory page
- * to frame and drive (its chips, search and card are the page's). When the identity keeps a distillate, it is drawn
- * too, faint.
+ * The memory brain drawn from this identity's memory graph: the whole page, or with embed only the drawing, for
+ * the memory page to frame and drive (its chips, search and card are the page's). When the identity keeps a
+ * distillate, it is drawn too, faint.
  */
 export const memoryBrainOptions = (options?: Options<MemoryBrainData>) => queryOptions<MemoryBrainResponse, MemoryBrainError, MemoryBrainResponse, ReturnType<typeof memoryBrainQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -593,6 +593,27 @@ export const saveMemoryMutation = (options?: Partial<Options<SaveMemoryData>>): 
 };
 
 /**
+ * Move Memories
+ *
+ * Move memories into another layer with their index lines in one commit, keeping each file name; the memory keeps
+ * its first commit, last change and outcomes, so its validity goes on as before. 409 when the move cannot be done
+ * (a target taken, git refusing it), 422 when `to` is not a layer; either way nothing moved.
+ */
+export const moveMemoriesMutation = (options?: Partial<Options<MoveMemoriesData>>): UseMutationOptions<MoveMemoriesResponse, MoveMemoriesError, Options<MoveMemoriesData>> => {
+    const mutationOptions: UseMutationOptions<MoveMemoriesResponse, MoveMemoriesError, Options<MoveMemoriesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await moveMemories({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
  * Delete Memory
  *
  * Remove a memory that was simply wrong and its index line, in one commit.
@@ -735,7 +756,7 @@ export const migrationPlanGetOptions = (options: Options<MigrationPlanGetData>) 
  * Migration Plan Decide
  *
  * Save the user's choice from the page into the plan, then hand the import call to the identity's migration
- * session waiting through `whaat wait migration`; without one, the answer carries the call to paste.
+ * session waiting through `ownpast wait migration`; without one, the answer carries the call to paste.
  */
 export const migrationPlanDecideMutation = (options?: Partial<Options<MigrationPlanDecideData>>): UseMutationOptions<MigrationPlanDecideResponse, MigrationPlanDecideError, Options<MigrationPlanDecideData>> => {
     const mutationOptions: UseMutationOptions<MigrationPlanDecideResponse, MigrationPlanDecideError, Options<MigrationPlanDecideData>> = {
@@ -966,7 +987,8 @@ export const recallSeenMutation = (options?: Partial<Options<RecallSeenData>>): 
 /**
  * Recall Start
  *
- * memory-where --context: one SessionStart hook's part of an index or of the personal core, the loads logged.
+ * One SessionStart hook's part of the start text: an index part, the memory map or the personal core, the loads
+ * logged.
  */
 export const recallStartMutation = (options?: Partial<Options<RecallStartData>>): UseMutationOptions<RecallStartResponse, RecallStartError, Options<RecallStartData>> => {
     const mutationOptions: UseMutationOptions<RecallStartResponse, RecallStartError, Options<RecallStartData>> = {
@@ -987,8 +1009,8 @@ export const recallSubagentCoreQueryKey = (options?: Options<RecallSubagentCoreD
 /**
  * Recall Subagent Core
  *
- * The global index, the `reach: every-agent` core files and the memory map, for the SubagentStart hook to give
- * a subagent as context.
+ * The `reach: every-agent` core files and the memory map, for the SubagentStart hook to give a subagent as
+ * context.
  */
 export const recallSubagentCoreOptions = (options?: Options<RecallSubagentCoreData>) => queryOptions<RecallSubagentCoreResponse, DefaultError, RecallSubagentCoreResponse, ReturnType<typeof recallSubagentCoreQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -1028,8 +1050,8 @@ export const memoryRingsQueryKey = (options?: Options<MemoryRingsData>) => creat
 /**
  * Memory Rings
  *
- * The Memória-gyűrűk on this identity's memory: the whole page, or with embed only the drawing, for the memory page
- * to frame and drive (its chips and card are the page's).
+ * The memory rings drawn from this identity's memory: the whole page, or with embed only the drawing, for the
+ * memory page to frame and drive (its chips and card are the page's).
  */
 export const memoryRingsOptions = (options?: Options<MemoryRingsData>) => queryOptions<MemoryRingsResponse, MemoryRingsError, MemoryRingsResponse, ReturnType<typeof memoryRingsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -1047,7 +1069,8 @@ export const memoryRingsOptions = (options?: Options<MemoryRingsData>) => queryO
 /**
  * Validity Level
  *
- * memory-validity level: score and level of these memories, rescoring a stale file first.
+ * memory-validity level: score and level of these memories, rescoring first when the scores file is stale or
+ * leaves one of them out.
  */
 export const validityLevelMutation = (options?: Partial<Options<ValidityLevelData>>): UseMutationOptions<ValidityLevelResponse, ValidityLevelError, Options<ValidityLevelData>> => {
     const mutationOptions: UseMutationOptions<ValidityLevelResponse, ValidityLevelError, Options<ValidityLevelData>> = {

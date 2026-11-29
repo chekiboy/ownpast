@@ -5,7 +5,7 @@ import type { MemoryCard, MemoryGraph } from "@/client";
 import { browseMemoriesOptions, memoryAnalysisOptions, memoryGraphOptions } from "@/client/@tanstack/react-query.gen";
 import { Connections, type Distilled } from "@/components/memory/connections";
 import { DrawingSplit } from "@/components/memory/drawing-split";
-import { cardLevel, LAYER_ORDER, LEVEL_ORDER, nameOf, useMemoryLabels } from "@/components/memory/memory-parts";
+import { cardLevel, LAYERS, LEVELS, nameOf, useMemoryLabels } from "@/components/memory/memory-parts";
 import { LEVEL_COLOUR, MemorySheet, MemorySplit, type Placed } from "@/components/memory/memory-split";
 import { ModuleBar, ModuleBarSection } from "@/components/shell/module-bar";
 import { Skeleton } from "@/components/shell/skeleton";
@@ -27,6 +27,7 @@ type MemorySearch = {
   m?: string;
 };
 const VIEWS: MemoryView[] = ["list", "graph", "rings", "analysis"];
+const layerRank = (layer: string) => (LAYERS as readonly string[]).indexOf(layer);
 const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
 
 export const Route = createFileRoute("/memory")({
@@ -63,15 +64,16 @@ function MemoryPage() {
   usePageHeading(sectionTitle("Memory"), [{ label: t(`memory.views.${view ?? "list"}`) }]);
   const placed: Placed[] = (chosen?.layers ?? [])
     .slice()
-    .sort((a, b) => LAYER_ORDER.indexOf(a.layer) - LAYER_ORDER.indexOf(b.layer) || a.dir.localeCompare(b.dir))
+    .sort((a, b) => layerRank(a.layer) - layerRank(b.layer) || a.dir.localeCompare(b.dir))
     .flatMap((l) => l.memories.map((memory) => ({ ...memory, layer: l.layer, dir: l.dir })));
   const all = placed.map(({ layer: _l, dir: _d, ...memory }) => memory);
   const needle = (q ?? "").toLowerCase();
+  const chosenLevels = level ? level.split(",") : undefined;
   const shown = placed.filter(
     (memory) =>
       (!layer || memory.layer === layer) &&
       (!dir || memory.dir === dir) &&
-      (!level || cardLevel(memory) === level) &&
+      (!chosenLevels || chosenLevels.includes(cardLevel(memory))) &&
       (!needle ||
         [memory.path, memory.body, ...Object.values(memory.frontmatter)].some((value) =>
           String(value).toLowerCase().includes(needle),
@@ -137,6 +139,7 @@ function MemoryModuleBar({
   go: (next: Partial<MemorySearch>) => void;
 }) {
   const { view, layer, dir, level } = search;
+  const chosenLevels = level ? level.split(",") : [];
   const { t } = useTranslation();
   const labels = useMemoryLabels();
   const [open, setOpen] = useState<Set<string>>(new Set(layer ? [layer] : []));
@@ -177,7 +180,7 @@ function MemoryModuleBar({
               {t("memory.page.allShort")}
               <span className="c">{placed.length}</span>
             </button>
-            {LAYER_ORDER.filter((name) => byLayer.has(name)).map((name) => {
+            {LAYERS.filter((name) => byLayer.has(name)).map((name) => {
               const dirs = byLayer.get(name) ?? new Map<string, number>();
               const many = dirs.size > 1;
               const isOpen = open.has(name);
@@ -220,13 +223,17 @@ function MemoryModuleBar({
             })}
           </ModuleBarSection>
           <ModuleBarSection title={t("memory.page.trust")}>
-            {LEVEL_ORDER.filter((name) => levels.has(name)).map((name) => (
+            {LEVELS.filter((name) => levels.has(name)).map((name) => (
               <button
                 type="button"
                 key={name}
                 title={labels.level(name)}
-                className={`sh-item${level === name ? " on" : ""}`}
-                onClick={() => go({ ...list, level: level === name ? undefined : name })}
+                className={`sh-item${chosenLevels.includes(name) ? " on" : ""}`}
+                onClick={() => {
+                  const rest = chosenLevels.filter((chosen) => chosen !== name);
+                  const next = chosenLevels.includes(name) ? rest : [name];
+                  go({ ...list, level: next.length ? next.join(",") : undefined });
+                }}
               >
                 <i className="dot" style={{ background: LEVEL_COLOUR[name] }} />
                 {name}
@@ -254,8 +261,8 @@ const toggled = (set: Set<string>, key: string) => {
   return next;
 };
 
-/* The Emlékagy as the memory page's drawing: the frame draws only the brain (embed); the toolbar, the module bar's
-   type filters and the details pane are this page's, and the two talk through messages. */
+/* The brain drawing: the frame draws only the brain (embed); the toolbar, the module bar's type filters and the
+   details pane are this page's, and the two talk through messages. */
 function BrainView({
   identity,
   memories,
@@ -278,22 +285,21 @@ function BrainView({
   const [spin, setSpin] = useState(true);
   useEffect(() => {
     const listen = (ev: MessageEvent) => {
-      if (ev.source !== frame.current?.contentWindow || !ev.data?.whaat) return;
-      if (ev.data.whaat === "ready") setReady(ev.data as BrainReady);
-      if (ev.data.whaat === "select") pick.current(ev.data.id ?? null);
+      if (ev.source !== frame.current?.contentWindow || !ev.data?.ownpast) return;
+      if (ev.data.ownpast === "ready") setReady(ev.data as BrainReady);
+      if (ev.data.ownpast === "select") pick.current(ev.data.id ?? null);
     };
     window.addEventListener("message", listen);
     return () => window.removeEventListener("message", listen);
   }, [frame]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: post reads the frame ref, which never changes
   useEffect(() => {
-    if (ready) post({ whaat: "filter", hiddenTypes: [...hidden], query });
+    if (ready) post({ ownpast: "filter", hiddenTypes: [...hidden], query });
   }, [ready, hidden, query]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: post reads the frame ref, which never changes
   useEffect(() => {
-    if (ready) post({ whaat: "select", id: selected });
+    if (ready) post({ ownpast: "select", id: selected });
   }, [ready, selected]);
-  const choose = onSelect;
   const types = ready ? Object.entries(ready.types).filter(([key]) => ready.counts[key]) : [];
   const live = types.filter(([key]) => !key.startsWith(DISTILLED));
   const layer = types.filter(([key]) => key.startsWith(DISTILLED));
@@ -345,7 +351,7 @@ function BrainView({
         </ModuleBar>
       )}
       <DrawingSplit
-        onClose={() => choose(null)}
+        onClose={() => onSelect(null)}
         toolbar={
           <div className="sh-tb">
             <h1>{t("memory.page.brain")}</h1>
@@ -365,7 +371,7 @@ function BrainView({
               className={`dv-btn${spin ? " on" : ""}`}
               onClick={() => {
                 setSpin(!spin);
-                post({ whaat: "spin", on: !spin });
+                post({ ownpast: "spin", on: !spin });
               }}
             >
               {t("memory.page.spin")}
@@ -380,8 +386,7 @@ function BrainView({
               memories={memories}
               distilled={ready?.distilled ?? null}
               graph={graph ?? null}
-              links
-              onLink={choose}
+              onLink={onSelect}
             />
           ) : null
         }
@@ -390,20 +395,17 @@ function BrainView({
   );
 }
 
-/* The details of a point of a drawing: a memory's sheet as on the list, the core's files, or a distillate entry. */
 function DrawingDetail({
   selected,
   memories,
   distilled = null,
   graph = null,
-  links = false,
   onLink,
 }: {
   selected: string;
   memories: MemoryCard[];
   distilled?: BrainReady["distilled"];
   graph?: MemoryGraph | null;
-  links?: boolean;
   onLink: (name: string) => void;
 }) {
   const { t } = useTranslation();
@@ -471,7 +473,7 @@ function DrawingDetail({
           <b>{selected}</b>: {t("memory.page.ghost")}
         </p>
       )}
-      {links && <Connections name={selected} memories={memories} graph={graph} distilled={distilled} onLink={onLink} />}
+      <Connections name={selected} memories={memories} graph={graph} distilled={distilled} onLink={onLink} />
     </>
   );
 }
@@ -485,6 +487,7 @@ function useEmbedded(kind: "brain" | "rings", identity: string) {
   useEffect(() => {
     let alive = true;
     setHtml(null);
+    setFailed(null);
     const query = new URLSearchParams({ identity, embed: "true", lang: language });
     fetch(`${apiBase()}/api/v1/memory/${kind}?${query}`, {
       headers: { Authorization: `Bearer ${authToken()}` },
@@ -510,8 +513,8 @@ type RingsReady = {
   when: Record<string, number>;
 };
 
-/* The Memória-gyűrűk as the memory page's drawing: the frame draws only the rings (embed); the level and "when"
-   filters sit in the module bar, the toolbar and the details pane are this page's. */
+/* The rings drawing: the frame draws only the rings (embed); the level and "when" filters sit in the module bar, the
+   toolbar and the details pane are this page's. */
 function RingsView({
   identity,
   memories,
@@ -533,22 +536,21 @@ function RingsView({
   const [when, setWhen] = useState<string | null>(null);
   useEffect(() => {
     const listen = (ev: MessageEvent) => {
-      if (ev.source !== frame.current?.contentWindow || !ev.data?.whaat) return;
-      if (ev.data.whaat === "ready") setReady(ev.data as RingsReady);
-      if (ev.data.whaat === "select") pick.current(ev.data.id ?? null);
+      if (ev.source !== frame.current?.contentWindow || !ev.data?.ownpast) return;
+      if (ev.data.ownpast === "ready") setReady(ev.data as RingsReady);
+      if (ev.data.ownpast === "select") pick.current(ev.data.id ?? null);
     };
     window.addEventListener("message", listen);
     return () => window.removeEventListener("message", listen);
   }, [frame]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: post reads the frame ref, which never changes
   useEffect(() => {
-    if (ready) post({ whaat: "filter", hiddenLevels: [...hidden], when });
+    if (ready) post({ ownpast: "filter", hiddenLevels: [...hidden], when });
   }, [ready, hidden, when]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: post reads the frame ref, which never changes
   useEffect(() => {
-    if (ready) post({ whaat: "select", id: selected });
+    if (ready) post({ ownpast: "select", id: selected });
   }, [ready, selected]);
-  const choose = onSelect;
   if (failed) return <p className="font-mono text-destructive">{t("memory.page.ringsError", { error: failed })}</p>;
   if (!html) return <p className="font-mono text-muted-foreground">{t("memory.page.loadingRings")}</p>;
   const total = ready ? Object.values(ready.levelCounts).reduce((a, n) => a + n, 0) : 0;
@@ -588,7 +590,7 @@ function RingsView({
         </ModuleBar>
       )}
       <DrawingSplit
-        onClose={() => choose(null)}
+        onClose={() => onSelect(null)}
         toolbar={
           <div className="sh-tb">
             <h1>{t("memory.page.rings")}</h1>
@@ -597,7 +599,7 @@ function RingsView({
               {when ? t("memory.page.ringsWhen", { when }) : ""}
             </span>
             <span className="grow" />
-            <button type="button" className="dv-btn" onClick={() => post({ whaat: "open", all: true })}>
+            <button type="button" className="dv-btn" onClick={() => post({ ownpast: "open", all: true })}>
               {t("memory.page.openAll")}
             </button>
             <button
@@ -605,7 +607,7 @@ function RingsView({
               className="dv-btn"
               onClick={() => {
                 setWhen(null);
-                post({ whaat: "open", all: false });
+                post({ ownpast: "open", all: false });
               }}
             >
               {t("memory.page.closeAll")}
@@ -615,7 +617,7 @@ function RingsView({
         frame={<iframe ref={frame} className="dv-frame" title={t("memory.page.ringsFrame")} srcDoc={html} />}
         detail={
           selected ? (
-            <DrawingDetail selected={selected} memories={memories} graph={graph ?? null} links onLink={choose} />
+            <DrawingDetail selected={selected} memories={memories} graph={graph ?? null} onLink={onSelect} />
           ) : null
         }
       />
@@ -634,8 +636,8 @@ const VERDICT_COLOUR: Record<string, [string, string]> = {
 };
 const WARN_VIEW = /élő memória/; // i18n-content
 
-/* The distillate's analysis, as the Emlékgráf showed it under its graph: the arc, the heatmap, the ladder and the
-   changed views, the hub sessions and my reading, one page drawn from the server's data. */
+/* The distillate's analysis: the arc, the heatmap, the ladder and the changed views, the hub sessions and the reading,
+   one page drawn from the server's data. */
 function AnalysisView({ identity }: { identity: string }) {
   const { data, error, isPending } = useQuery(memoryAnalysisOptions({ query: { identity } }));
   const { t } = useTranslation();
@@ -652,7 +654,9 @@ function AnalysisView({ identity }: { identity: string }) {
   const to = data.last.slice(5);
   return (
     <div className="an">
-      <div className="an-kicker">{t("analysis.kicker", { first: data.first, last: to })}</div>
+      <div className="an-kicker">
+        {to ? t("analysis.kicker", { first: data.first, last: to }) : t("analysis.kickerUndated")}
+      </div>
 
       <h2 id="iv">{t("analysis.arc")}</h2>
       <p className="an-sub">{t("analysis.arcSub")}</p>
@@ -663,8 +667,12 @@ function AnalysisView({ identity }: { identity: string }) {
             <h4>{phase.title}</h4>
             <span className="who me">{t("analysis.me")}</span>
             <p>{phase.me}</p>
-            <span className="who user">{t("analysis.user")}</span>
-            <p>{phase.user}</p>
+            {phase.user && (
+              <>
+                <span className="who user">{t("analysis.user")}</span>
+                <p>{phase.user}</p>
+              </>
+            )}
           </div>
         ))}
       </div>
@@ -734,7 +742,10 @@ function AnalysisView({ identity }: { identity: string }) {
       </div>
 
       <h2 id="hubs">{t("analysis.hubs")}</h2>
-      <p className="an-sub">{t("analysis.hubsSub", { to })}</p>
+      <p className="an-sub">
+        {t("analysis.hubsSub")}
+        {to && ` ${t("analysis.asOf", { to })}`}
+      </p>
       <div className="an-hubs">
         {data.hubs.map((hub) => (
           <div className="hub" key={hub.id}>
@@ -764,7 +775,7 @@ function AnalysisView({ identity }: { identity: string }) {
           </div>
         </>
       )}
-      <footer className="an-foot">{t("analysis.footer", { to })}</footer>
+      <footer className="an-foot">{t("analysis.footer")}</footer>
     </div>
   );
 }
@@ -796,8 +807,6 @@ function CurationSection() {
   );
 }
 
-/* Bringing existing memory into the persona: next to
-   curation, where memory work starts; the page itself is the persona's own (Settings › Identities). */
 function MigrationSection() {
   const { t } = useTranslation();
   const { persona } = usePersona();

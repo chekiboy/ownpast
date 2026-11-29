@@ -67,7 +67,7 @@ export type ConvertedFile = {
     /**
      * Changes
      *
-     * What was changed to bring it into whaat's form.
+     * What was changed to bring it into ownpast's form.
      */
     changes: Array<string>;
     /**
@@ -105,7 +105,7 @@ export type CreatedIdentity = {
     /**
      * Token
      *
-     * The identity's token. whaat checks requests against its hash and keeps the token itself in the state folder (owner-only), so it can later write it into the identity's agent config.
+     * The identity's token. ownpast checks requests against its hash and keeps the token itself in the state folder (owner-only), so it can later write it into the identity's agent config.
      */
     token: string;
     /**
@@ -353,7 +353,7 @@ export type CurationRow = {
     /**
      * Sent At
      *
-     * Set by whaat, never by the agent: when the apply call carrying this row was typed into the session (YYYY-MM-DD HH:MM); emptied when a revert of the row is sent.
+     * Set by ownpast, never by the agent: when the apply call carrying this row was typed into the session (YYYY-MM-DD HH:MM); emptied when a revert of the row is sent.
      */
     sent_at?: string | null;
     /**
@@ -509,7 +509,7 @@ export type DecisionRow = {
     /**
      * Choice
      *
-     * Set by whaat: the chosen option's value, or 'discuss' to talk it over first.
+     * Set by ownpast: the chosen option's value, or 'discuss' to talk it over first.
      */
     choice?: string | null;
     /**
@@ -527,7 +527,7 @@ export type DecisionRow = {
     /**
      * Note
      *
-     * Set by whaat: the user's note on the row.
+     * Set by ownpast: the user's note on the row.
      */
     note?: string | null;
     /**
@@ -595,7 +595,7 @@ export type DecisionsBody = {
     /**
      * Sent At
      *
-     * Set by whaat: when the user sent the answer.
+     * Set by ownpast: when the user sent the answer.
      */
     sent_at?: string | null;
     /**
@@ -833,7 +833,7 @@ export type Discarded = {
 /**
  * DistilledAnalysis
  *
- * The distillate's analysis sets for the memory page's Elemzés: what the Emlékgráf showed under its graph.
+ * The distillate's analysis sets for the memory page's analysis view, with the span they cover.
  */
 export type DistilledAnalysis = {
     /**
@@ -847,7 +847,7 @@ export type DistilledAnalysis = {
     /**
      * First
      *
-     * The first transcript batch's start, as the Emlékgráf names its span.
+     * The distillate's first day: the graph's own `first`, else its earliest node date.
      */
     first: string;
     /**
@@ -1183,7 +1183,7 @@ export type Handed = {
     /**
      * Call
      *
-     * The call to run now, composed by whaat from the user's click; null: none yet.
+     * The call to run now, composed by ownpast from the user's click; null: none yet.
      */
     call: string | null;
 };
@@ -1199,7 +1199,7 @@ export type Health = {
     /**
      * Commit
      *
-     * The short hash of the code this server runs, "+dirty" when it has uncommitted changes; null outside a git checkout.
+     * The short hash of the code this server runs, "+dirty" when it has uncommitted changes; null unless the code runs from the top of a git checkout.
      */
     commit: string | null;
     /**
@@ -1321,7 +1321,7 @@ export type IdentityPreferences = {
     /**
      * Agents
      *
-     * An identity's own Claude Code config dir: a session of that identity starts claude with it, whaat's plugin and the identity's token.
+     * An identity's own Claude Code config dir: a session of that identity starts claude with it, ownpast's plugin and the identity's token.
      */
     agents?: {
         [key: string]: string;
@@ -1417,7 +1417,7 @@ export type JournalBlock = {
     /**
      * At
      *
-     * When whaat saved the block; null for an older block whose time zone is not known.
+     * When ownpast saved the block; null for an older block whose time zone is not known.
      */
     at: string | null;
     /**
@@ -1716,6 +1716,30 @@ export type MemoryMap = {
 };
 
 /**
+ * MemoryMove
+ */
+export type MemoryMove = {
+    /**
+     * Paths
+     *
+     * The memories to move, as recall or memory-lint names them below the memory root.
+     */
+    paths: Array<string>;
+    /**
+     * Reason
+     *
+     * Why it is saved, changed or removed, in one line; the commit message carries it.
+     */
+    reason?: string | null;
+    /**
+     * To
+     *
+     * The layer they go into: the root as "", <group>, <group>/<repo>, personal or personal/core (personal: and personal:core as recall names them); each keeps its file name, so links to it by name still resolve.
+     */
+    to: string;
+};
+
+/**
  * MemoryRoots
  */
 export type MemoryRoots = {
@@ -1886,7 +1910,7 @@ export type MigrationGroup = {
     /**
      * Converted
      *
-     * Files of a loose group (Claude Code's own memory) brought into whaat's form on the way.
+     * Files of a loose group (Claude Code's own memory) brought into ownpast's form on the way.
      */
     converted: Array<ConvertedFile>;
     /**
@@ -1962,7 +1986,7 @@ export type MigrationImported = {
     /**
      * Core Defaults
      *
-     * whaat's default core files added because the core had none of that name.
+     * ownpast's default core files added because the core had none of that name.
      */
     core_defaults?: Array<string>;
     /**
@@ -2121,7 +2145,7 @@ export type MigrationPlanView = {
     /**
      * Instance
      *
-     * The whaat instance that holds it: live, dev or a trial.
+     * The ownpast instance that holds it: live, dev or a trial.
      */
     instance: string;
     /**
@@ -2227,6 +2251,26 @@ export type MigrationStarted = {
      * A migration session of this identity already waits for the page.
      */
     waiting: boolean;
+};
+
+/**
+ * MovedMemories
+ */
+export type MovedMemories = {
+    /**
+     * Commit
+     */
+    commit: string | null;
+    /**
+     * Moved
+     *
+     * Each memory's new path below the memory root.
+     */
+    moved: Array<string>;
+    /**
+     * Warnings
+     */
+    warnings: Array<string>;
 };
 
 /**
@@ -2384,7 +2428,7 @@ export type Phase = {
     /**
      * User
      */
-    user: string;
+    user?: string | null;
 };
 
 /**
@@ -2430,7 +2474,7 @@ export type ReadCall = {
 /**
  * Reading
  *
- * My reading of the distillate (graph_template.html's last section), kept as data in graph/reading.json.
+ * A reading of the distillate's analysis, with its caveats, kept as data in graph/reading.json.
  */
 export type Reading = {
     /**
@@ -2837,7 +2881,7 @@ export type Restart = {
     /**
      * Ui Built
      *
-     * Whether `pnpm build` rebuilt the checkout's UI first; false for a `WHAAT_UI_DIR`.
+     * Whether `pnpm build` rebuilt the checkout's UI first; false for an `OWNPAST_UI_DIR`.
      */
     ui_built: boolean;
 };
@@ -3294,9 +3338,9 @@ export type StartCall = {
     /**
      * Cli
      *
-     * The plugin's whaat CLI path, for the open commands of a core over the hooks.
+     * Ignored; accepted so hooks that still send it keep working.
      */
-    cli: string;
+    cli?: string;
     /**
      * Key
      */
@@ -3375,7 +3419,7 @@ export type SubagentCore = {
     /**
      * Text
      *
-     * What a subagent gets as context at its start: the global index, the every-agent core files when one is marked, then the memory map.
+     * What a subagent gets as context at its start: the every-agent core files when one is marked, then the memory map.
      */
     text: string | null;
 };
@@ -4113,6 +4157,31 @@ export type SaveMemoryResponses = {
 };
 
 export type SaveMemoryResponse = SaveMemoryResponses[keyof SaveMemoryResponses];
+
+export type MoveMemoriesData = {
+    body: MemoryMove;
+    path?: never;
+    query?: never;
+    url: '/api/v1/memory/memories/move';
+};
+
+export type MoveMemoriesErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type MoveMemoriesError = MoveMemoriesErrors[keyof MoveMemoriesErrors];
+
+export type MoveMemoriesResponses = {
+    /**
+     * Successful Response
+     */
+    200: MovedMemories;
+};
+
+export type MoveMemoriesResponse = MoveMemoriesResponses[keyof MoveMemoriesResponses];
 
 export type DeleteMemoryData = {
     body?: never;

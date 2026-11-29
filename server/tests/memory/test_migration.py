@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.agent import Launch
+from ownpast.config import Settings
 from tests.conftest import CLAUDE_TOKEN, TOKEN, write
-from whaat.agent import Launch
-from whaat.config import Settings
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 CLAUDE = {"Authorization": f"Bearer {CLAUDE_TOKEN}"}
@@ -147,7 +147,7 @@ def factory(name: str, kind: str, description: str, body: str) -> str:
     )
 
 
-def test_claude_codes_own_memory_comes_in_whaats_form_and_recall_finds_it(
+def test_claude_codes_own_memory_comes_in_ownpasts_form_and_recall_finds_it(
     client: TestClient, settings: Settings, trial: dict[str, str], tmp_path: Path
 ) -> None:
     auto = tmp_path / "projects/-x/memory"
@@ -333,7 +333,7 @@ def test_a_plan_is_chosen_on_the_page_and_imported_as_chosen(
     assert hidden.status_code == 404
     assert early.status_code == 409
     assert wrong_target.status_code == 422
-    assert (sent["handed"], sent["command"]) == (False, f"/whaat:memory-migrate import plan={plan_id}")
+    assert (sent["handed"], sent["command"]) == (False, f"/ownpast:memory-migrate import plan={plan_id}")
     assert [g["id"] for g in imported["groups"]] == ["1:.", "2:acme/shop"]
     root = trial_root(settings) / "memory"
     personal_files = [p for p in (root / "personal").glob("*.md") if p.name != "MEMORY.md"]
@@ -361,10 +361,29 @@ def test_a_decision_naming_an_unknown_group_changes_nothing(
     assert client.get(f"/api/v1/memory/migration/plans/{plan_id}", headers=trial).json()["plan"]["groups"] is None
 
 
+def test_a_decision_whose_source_is_gone_changes_nothing(
+    client: TestClient, settings: Settings, trial: dict[str, str], store: Path, tmp_path: Path
+) -> None:
+    plan_id = client.post(
+        "/api/v1/memory/migration/plans", json={"sources": [{"path": str(store), "kind": "store"}]}, headers=trial
+    ).json()["plan"]["id"]
+    store.rename(tmp_path / "moved-away")
+
+    refused = client.post(
+        f"/api/v1/memory/migration/plans/{plan_id}/decisions",
+        json={"identity": "trial", "groups": ["1:."]},
+        headers=ADMIN,
+    )
+
+    stored = json.loads((trial_root(settings) / f"state/migrations/{plan_id}.json").read_text(encoding="utf-8"))
+    assert refused.status_code == 422
+    assert (stored["groups"], stored["decided_at"]) == (None, None)
+
+
 def test_the_summary_counts_every_list_so_the_agent_counts_nothing(
     client: TestClient, trial: dict[str, str], store: Path
 ) -> None:
-    from whaat.memory import migration_summary
+    from ownpast.memory import migration_summary
 
     view = client.post(
         "/api/v1/memory/migration/plans", json={"sources": [{"path": str(store), "kind": "store"}]}, headers=trial
@@ -399,14 +418,13 @@ def test_an_import_adds_the_default_core_files_the_core_lacks_and_keeps_the_ones
         "personal/core/watch_list.md",
     ]
     assert (core / "user_profile.md").read_text() == memory("user-profile", "Their own profile.") + (
-        "\nRelated: [[agent-self]], [[user-working-relationship]], [[watch-list]]\n"
+        "\nRelated: [[agent_self]], [[user_working_relationship]], [[watch_list]]\n"
     )
-    names = {"agent_self": "agent-self", "user_profile": "user-profile"}
-    names |= {"user_working_relationship": "user-working-relationship", "watch_list": "watch-list"}
-    for stem, name in names.items():
-        others = {f"[[{n}]]" for n in names.values() if n != name}
+    stems = ["agent_self", "user_profile", "user_working_relationship", "watch_list"]
+    for stem in stems:
+        others = {f"[[{other}]]" for other in stems if other != stem}
         assert others <= set(re.findall(r"\[\[[^\]]+\]\]", (core / f"{stem}.md").read_text())), stem
-    assert sorted(imported["core_linked"]) == [f"personal/core/{stem}.md" for stem in sorted(names)]
+    assert sorted(imported["core_linked"]) == [f"personal/core/{stem}.md" for stem in stems]
     index = core.parent / "MEMORY.md"
     assert index.is_file()
     assert index.read_text().splitlines() == [
@@ -424,6 +442,24 @@ def test_an_import_adds_the_default_core_files_the_core_lacks_and_keeps_the_ones
     assert git(trial_root(settings), "status", "--porcelain") == ""
     again = call(client, trial, "import", {"sources": sources, "groups": ["1:."]}).json()
     assert again["core_defaults"] == [] and again["core_linked"] == []
+
+
+def test_the_core_files_link_to_each_other_by_the_file_stems_recall_finds(
+    client: TestClient, settings: Settings, trial: dict[str, str], store: Path, tmp_path: Path
+) -> None:
+    personal = tmp_path / "archive" / "memory"
+    write(personal / "core/user_profile.md", memory("user-profile", "Their own profile."))
+    write(personal / "MEMORY.md", "")
+    sources = [{"path": str(store), "kind": "store"}, {"path": str(personal), "kind": "personal"}]
+    call(client, trial, "import", {"sources": sources, "groups": ["1:.", "2:personal"]})
+
+    core = trial_root(settings) / "memory" / "personal" / "core"
+    for path in sorted(core.glob("*.md")):
+        opened = [{"file": f"personal:core/{path.name}", "path": str(path.resolve())}]
+        framed = client.post(
+            "/api/v1/memory/recall/frame", json={"session": "abcd1234", "opened": opened}, headers=trial
+        ).json()["context"]
+        assert "Related:" in framed and "no memory of that name" not in framed, path.name
 
 
 def test_an_import_names_the_brought_memories_that_link_to_none_and_none_to_them(
@@ -477,7 +513,7 @@ def test_the_import_call_is_handed_to_the_migration_session_waiting_for_the_page
     taken = client.post("/api/v1/handoff/next", json=ask, headers=trial).json()
     curation = client.post("/api/v1/handoff/next", json={**ask, "kind": "curation"}, headers=trial).json()
 
-    call = f"/whaat:memory-migrate import plan={plan_id}"
+    call = f"/ownpast:memory-migrate import plan={plan_id}"
     assert (asked["call"], sent["handed"], sent["command"]) == (None, True, call)
     assert (taken["call"], curation["call"]) == (call, None)
 
@@ -499,7 +535,18 @@ def test_the_migration_line_starts_in_the_agent_config_unless_a_folder_is_given(
 
     assert started == {
         "command": f"cd {config} && CLAUDE_CONFIG_DIR={config} claude --plugin-dir /c/claude_code"
-        " /whaat:memory-migrate",
+        " /ownpast:memory-migrate",
         "waiting": False,
     }
     assert chosen["command"].startswith(f"cd {project} && ")
+
+
+def test_each_shipped_core_template_is_named_by_its_file_stem() -> None:
+    from ownpast.memory import validity
+    from ownpast.memory.migration import CORE_TEMPLATES
+
+    templates = sorted(CORE_TEMPLATES.glob("*.md"))
+    named = {t.stem: (validity.parse(str(t))[0] or {}).get("name") for t in templates}
+
+    assert len(templates) == 4
+    assert named == {stem: stem for stem in named}

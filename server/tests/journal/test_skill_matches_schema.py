@@ -5,8 +5,8 @@ from typing import Any, get_args, get_origin
 
 from pydantic import BaseModel
 
-from whaat.reports.types.journal import JournalBlockIn
-from whaat.reports.types.session_report import SessionReportBodyIn
+from ownpast.reports.types.journal import JournalBlockIn
+from ownpast.reports.types.session_report import SessionReportBodyIn
 
 SKILL = Path(__file__).resolve().parents[3] / "connectors/claude_code/skills/journal/SKILL.md"
 

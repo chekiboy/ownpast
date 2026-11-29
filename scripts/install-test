@@ -1,0 +1,159 @@
+#!/usr/bin/env bash
+# Installs a built wheel the way a user does, with uv alone, and runs a user's first steps against it in a scratch
+# home: start, the UI with no node, health, a restart, connect, the plugin's CLI script, the SessionStart hook starting
+# the server and printing the memory map, and an upgrade onto another Python version. Nothing outside the scratch
+# folder is read or written, apart from uv's cache and its Python installs.
+#
+#   scripts/install-test server/dist/ownpast-<version>-py3-none-any.whl [port]
+set -euo pipefail
+
+WHEEL="$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")"
+README="$(cd "$(dirname "$0")/.." && pwd -P)/README.md"
+PORT="${2:-11931}"
+SCRATCH="$(mktemp -d)"
+SCRATCH="$(cd "$SCRATCH" && pwd -P)"
+mkdir -p "$SCRATCH"/{home,tools,bin,sysbin,state,claude,project}
+ln -s "$(command -v uv)" "$SCRATCH/sysbin/uv"
+ln -s "$(command -v git)" "$SCRATCH/sysbin/git"
+printf '[user]\n\tname = install-test\n\temail = install-test@example.invalid\n' > "$SCRATCH/gitconfig"
+PY="$SCRATCH/tools/ownpast/bin/python"
+URL="http://127.0.0.1:$PORT"
+
+run() {
+  env -i HOME="$SCRATCH/home" PATH="$SCRATCH/bin:$SCRATCH/sysbin:/usr/bin:/bin" \
+    UV_TOOL_DIR="$SCRATCH/tools" UV_TOOL_BIN_DIR="$SCRATCH/bin" \
+    UV_CACHE_DIR="${UV_CACHE_DIR:-$HOME/.cache/uv}" \
+    UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR:-$HOME/.local/share/uv/python}" \
+    GIT_CONFIG_GLOBAL="$SCRATCH/gitconfig" CLAUDE_CONFIG_DIR="$SCRATCH/claude" \
+    OWNPAST_STATE_DIR="$SCRATCH/state" OWNPAST_INSTANCE=install-test OWNPAST_PORT="$PORT" \
+    ${FORCE_COLOR+"FORCE_COLOR=$FORCE_COLOR"} ${CLICOLOR_FORCE+"CLICOLOR_FORCE=$CLICOLOR_FORCE"} "$@"
+}
+
+ok() { echo "ok: $*"; }
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+
+# -q first: the caller's ~/.curlrc is not read
+get() { curl -q -s --noproxy '*' "$URL$1"; }
+# 000 when nothing answers
+status() { curl -q -s --noproxy '*' -o /dev/null -w '%{http_code}' "$URL$1"; }
+# the body, then the status code on its own last line
+post_as_admin() {
+  curl -q -s --noproxy '*' -X POST -H "Authorization: Bearer $(cat "$SCRATCH/state/token")" -w '\n%{http_code}' "$URL$1"
+}
+started() { get /api/v1/health | run "$PY" -c 'import json, sys; print(json.load(sys.stdin)["started"])'; }
+
+# the plugin's SessionStart hook for the memory map, as hooks.json names it; a fresh identity has no personal core, so
+# the map is the SessionStart output it always gets
+start_by_hook() {
+  stop_server || fail "the server did not stop"
+  local event output
+  event='{"session_id":"install-test","hook_event_name":"SessionStart","source":"startup","cwd":"'"$SCRATCH/project"'"}'
+  output="$(cd "$SCRATCH/project" && echo "$event" |
+    run env OWNPAST_TOKEN="$TOKEN" "$PY" -c '
+import json, subprocess, sys
+plugin = sys.argv[1]
+groups = json.load(open(plugin + "/hooks/hooks.json"))["hooks"]["SessionStart"]
+hook = next(h for group in groups for h in group["hooks"] if h["args"][-2:] == ["map", "1/1"])
+args = [arg.replace("${CLAUDE_PLUGIN_ROOT}", plugin) for arg in hook["args"]]
+sys.exit(subprocess.run([hook["command"], *args]).returncode)' "$PLUGIN")" || fail "the SessionStart hook failed"
+  [ "$(status /api/v1/health)" = 200 ] || fail "the SessionStart hook did not start the server"
+  echo "$output" | grep -q '^## Memory map$' || fail "the SessionStart hook printed no memory map: $output"
+  echo "$output" | grep -q '^\[memory\] The memory index is not in this context: before your first reply' ||
+    fail "the SessionStart hook did not name the Skill tool call that gives the index: $output"
+}
+
+stop_server() {
+  if [ -f "$SCRATCH/state/token" ]; then post_as_admin /api/v1/health/stop > /dev/null; fi
+  for _ in $(seq 20); do
+    if [ "$(status /api/v1/health)" = 000 ]; then return 0; fi
+    sleep 0.5
+  done
+  return 1
+}
+
+trap 'stop_server || echo "the server on port $PORT did not stop" >&2' EXIT
+
+echo "scratch folder: $SCRATCH"
+run uv tool install "$WHEEL" > /dev/null 2>&1 || fail "uv tool install $WHEEL"
+run ownpast --help > /dev/null || fail "ownpast --help"
+ok "installed $(basename "$WHEEL")"
+
+run "$PY" -c '
+import importlib.metadata, re, sys
+package = importlib.metadata.distribution("ownpast")
+licenses = [package.locate_file(f).read_text() for f in package.files if str(f).endswith(".dist-info/licenses/LICENSE")]
+description = package.metadata.get_payload()
+not_absolute = r"(?!https?:|#|mailto:)"
+relative = [
+    *re.findall(r"\]\(" + not_absolute + r"[^)]*\)", description),
+    *re.findall(r"(?:src|href)=\"" + not_absolute + r"[^\"]*\"", description),
+    *re.findall(r"^\[[^\]]+\]:\s*" + not_absolute + r"\S+", description, re.M),
+]
+readme = open(sys.argv[1], encoding="utf-8").read().strip()
+problems = [
+    *([] if licenses and "Licensed Work" in licenses[0] else ["no LICENSE text"]),
+    *([] if description.strip() == readme else ["the description is not the root README"]),
+    *([f"relative links {relative}"] if relative else []),
+]
+sys.exit("; ".join(problems) or None)' "$README" || fail "the PyPI page of this wheel"
+ok "the wheel carries the LICENSE and the root README, with no relative link"
+
+if run sh -c 'command -v node || command -v pnpm' > /dev/null; then fail "node or pnpm is on the test's PATH"; fi
+run ownpast ensure > /dev/null || fail "ownpast ensure"
+ok "the server started"
+
+[ "$(status /ui/)" = 200 ] || fail "GET /ui/ answered $(status /ui/)"
+get /ui/ | grep -qi '<!doctype html' || fail "GET /ui/ is not the built page"
+ok "the UI answers 200 with no node on PATH"
+
+[ "$(status /api/v1/health)" = 200 ] || fail "GET /api/v1/health answered $(status /api/v1/health)"
+HEALTH="$(get /api/v1/health)"
+echo "$HEALTH" | grep -q '"commit":null' || fail "health names a commit outside a checkout: $HEALTH"
+ok "health: $HEALTH"
+
+BEFORE="$(started)"
+# started is in whole seconds, so a restart within the same second would look like none
+while [ "$(date +%s)" -le "$BEFORE" ]; do sleep 0.2; done
+RESTART="$(post_as_admin /api/v1/health/restart)"
+[ "$(echo "$RESTART" | tail -n 1)" = 202 ] || fail "POST /api/v1/health/restart: $RESTART"
+echo "$RESTART" | grep -q '"ui_built":false' || fail "the restart tried to build the UI: $RESTART"
+for _ in $(seq 40); do
+  if [ "$(started 2> /dev/null)" != "$BEFORE" ] && [ "$(status /api/v1/health)" = 200 ]; then break; fi
+  sleep 0.5
+done
+[ "$(started)" != "$BEFORE" ] || fail "the server did not come back from the restart"
+[ "$(status /ui/)" = 200 ] || fail "GET /ui/ after the restart answered $(status /ui/)"
+ok "a restart builds nothing and comes back with health and the UI"
+
+(cd "$SCRATCH/project" && run git init -q . && run ownpast connect install-test > /dev/null) || fail "ownpast connect"
+PLUGIN="$(run "$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["env"]["CLAUDE_CODE_PLUGIN_DIRS"])' \
+  "$SCRATCH/claude/settings.json")"
+[ -f "$PLUGIN/.claude-plugin/plugin.json" ] || fail "connect registered $PLUGIN, which holds no plugin"
+[ "$PLUGIN" = "$SCRATCH/state/connector" ] || fail "connect registered $PLUGIN, not the state folder's copy"
+ok "connect registered the plugin's copy in the state folder"
+TOKEN="$(run "$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["env"]["OWNPAST_TOKEN"])' \
+  "$SCRATCH/project/.claude/settings.local.json")"
+
+[ "$(cd "$SCRATCH/project" && run "$PLUGIN/scripts/ownpast" state-dir)" = "$SCRATCH/state" ] ||
+  fail "the plugin's CLI script did not run the installed ownpast"
+ok "the plugin's CLI script runs the installed ownpast"
+
+start_by_hook
+[ -z "$(find "$PLUGIN" -name __pycache__)" ] || fail "a hook wrote bytecode into the plugin folder"
+ok "the SessionStart hook started the server and printed the memory map with the index's Skill tool call, writing" \
+  "nothing into the plugin folder"
+
+FROM="$(ls "$SCRATCH/tools/ownpast/lib")"
+TO=3.11
+if [ "$FROM" = python3.11 ]; then TO=3.12; fi
+run uv tool upgrade --python "$TO" ownpast > /dev/null 2>&1 || fail "uv tool upgrade --python $TO ownpast"
+[ "$(ls "$SCRATCH/tools/ownpast/lib")" = "python$TO" ] || fail "the upgrade kept $FROM"
+[ -f "$PLUGIN/.claude-plugin/plugin.json" ] || fail "the registered plugin folder is gone after the upgrade"
+start_by_hook
+ok "after an upgrade from $FROM to python$TO the registered plugin is there and its hook starts the server"
+
+stop_server || fail "the server did not stop"
+ok "the server stopped"

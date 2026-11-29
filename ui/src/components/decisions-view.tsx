@@ -12,7 +12,7 @@ type RowAnswer = { choice?: string; note?: string };
 type Tile = "q" | "du" | "df" | "all";
 type Kind = Exclude<Tile, "all">;
 
-/** The option whaat adds to every row: talk it over before anything is decided. */
+/** The option ownpast adds to every row: talk it over before anything is decided. */
 const DISCUSS = "discuss";
 
 /** A row's state: open (a row put to discussion too), decided as recommended (a row with no recommendation counts
@@ -33,7 +33,7 @@ export function DecisionsView({ body, reportId }: { body: DecisionsBody; reportI
   const canGoBack = useCanGoBack();
   const [answers, setAnswers] = useState<Record<number, RowAnswer>>({});
   const [tile, setTile] = useState<Tile>("all");
-  const send = useMutation({ ...answerDecisionsMutation() });
+  const send = useMutation(answerDecisionsMutation());
   const sent = Boolean(body.sent_at);
   const answerOf = (row: Row): RowAnswer => answers[row.n] ?? {};
   const set = (n: number, answer: RowAnswer) => setAnswers((all) => ({ ...all, [n]: { ...all[n], ...answer } }));

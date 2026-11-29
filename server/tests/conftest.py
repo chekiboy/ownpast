@@ -1,11 +1,12 @@
 import hashlib
+import os
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-from whaat.config import Settings
-from whaat.main import create_app
+from ownpast.config import SETTING_PREFIXES, Settings
+from ownpast.main import create_app
 
 TOKEN = "test-token"
 CLAUDE_TOKEN = "claude-test-token"
@@ -20,7 +21,7 @@ def write(path: Path, text: str) -> Path:
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     artifacts = tmp_path / "artifacts"
-    fw_state = tmp_path / "fw-state"
+    legacy_state = tmp_path / "legacy"
     claude = tmp_path / "claude-archive"
     second = tmp_path / "second-archive"
     write(
@@ -28,8 +29,8 @@ def settings(tmp_path: Path) -> Settings:
         "# Review: ABC-101\n\n## Context pin\n\n- Repository: shop\n\n## Verdict: Approve\n\nShip it.\n",
     )
     write(artifacts / "reviews/acme/shop/ABC-102/20261027-v2-development.md", "# Development: ABC-102\n")
-    write(fw_state / "memory-curation/2026-10-26.md", "# Memory curation — 2026-10-26\n\n27 rows.\n")
-    write(fw_state / "memory-curation/2026-10-26.sent.jsonl", "{}\n")
+    write(legacy_state / "memory-curation/2026-10-26.md", "# Memory curation — 2026-10-26\n\n27 rows.\n")
+    write(legacy_state / "memory-curation/2026-10-26.sent.jsonl", "{}\n")
     write(
         claude / "session-reports/2026-10-28_session-report_4c2f638a_abc-102-and-skills.md",
         "# Session — ABC-102\n\n- Type: session report\n- Repo: acme/tools (main)\n",
@@ -43,7 +44,8 @@ def settings(tmp_path: Path) -> Settings:
     write(second / ".private", "")
     write(tmp_path / "state/tokens/claude", hashlib.sha256(CLAUDE_TOKEN.encode()).hexdigest())
     return Settings(
-        shared_roots={"artifacts": artifacts, "fw-state": fw_state},
+        shared_roots={"artifacts": artifacts, "legacy": legacy_state},
+        shared_report_dirs={"artifacts": ("reviews", "investigations"), "legacy": ("memory-curation",)},
         identities={"claude": claude, "second": second},
         state_dir=tmp_path / "state",
         default_identity="claude",
@@ -56,6 +58,8 @@ def client(settings: Settings) -> TestClient:
 
 
 @pytest.fixture(autouse=True)
-def no_machine_identities(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Tests never read this machine's live identities; a test that wants them sets WHAAT_LIVE_IDENTITIES itself."""
-    monkeypatch.delenv("WHAAT_LIVE_IDENTITIES", raising=False)
+def no_machine_settings(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests never read this machine's settings (its live identities, token, port): a test sets what it needs."""
+    for name in list(os.environ):
+        if name.startswith(SETTING_PREFIXES):
+            monkeypatch.delenv(name)

@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.config import DEFAULT_UI_DIR
+from ownpast.ui_build import UiBuild, build_ui
 from tests.conftest import CLAUDE_TOKEN, TOKEN
-from whaat.config import REPO_UI_DIR
-from whaat.ui_build import UiBuild, build_ui
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 
@@ -55,8 +55,8 @@ def _runner(returncode: int, seen: list[tuple[list[str], Path]]):
 
 def test_the_checkouts_ui_is_built_with_pnpm_in_its_own_folder() -> None:
     seen: list[tuple[list[str], Path]] = []
-    assert build_ui(REPO_UI_DIR, _runner(0, seen), pnpm="/bin/pnpm") == UiBuild(built=True)
-    assert seen == [(["/bin/pnpm", "build"], REPO_UI_DIR.parent)]
+    assert build_ui(DEFAULT_UI_DIR, _runner(0, seen), pnpm="/bin/pnpm") == UiBuild(built=True)
+    assert seen == [(["/bin/pnpm", "build"], DEFAULT_UI_DIR.parent)]
 
 
 def test_a_ui_from_another_folder_is_served_as_it_is(tmp_path: Path) -> None:
@@ -67,7 +67,7 @@ def test_a_ui_from_another_folder_is_served_as_it_is(tmp_path: Path) -> None:
 
 
 def test_a_failed_build_reports_the_end_of_its_output() -> None:
-    build = build_ui(REPO_UI_DIR, _runner(1, []), pnpm="/bin/pnpm")
+    build = build_ui(DEFAULT_UI_DIR, _runner(1, []), pnpm="/bin/pnpm")
     assert build.built is False
     assert build.error is not None
     assert build.error.endswith("last line")
@@ -77,7 +77,7 @@ def test_a_failed_build_reports_the_end_of_its_output() -> None:
 def test_pnpm_is_found_where_it_is_installed_when_the_path_lacks_it(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from whaat import ui_build
+    from ownpast import ui_build
 
     pnpm = tmp_path / "pnpm"
     pnpm.write_text("#!/bin/sh\n")
@@ -89,7 +89,7 @@ def test_pnpm_is_found_where_it_is_installed_when_the_path_lacks_it(
 
 
 def test_the_build_runs_with_pnpms_folder_first_on_the_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from whaat import ui_build
+    from ownpast import ui_build
 
     pnpm = tmp_path / "bin" / "pnpm"
     pnpm.parent.mkdir()

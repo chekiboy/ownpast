@@ -3,16 +3,16 @@ from pathlib import Path
 
 import pytest
 
-from whaat.config import Settings
-from whaat.reports.schemas import ReportBody
-from whaat.reports.service import ReportService
-from whaat.reports.store import FileReportStore, roots_from
+from ownpast.config import Settings
+from ownpast.reports.schemas import ReportBody
+from ownpast.reports.service import ReportService
+from ownpast.reports.store import FileReportStore, roots_from
 
-CORPUS = os.environ.get("WHAAT_MD_CORPUS")
+CORPUS = os.environ.get("OWNPAST_MD_CORPUS") or os.environ.get("WHAAT_MD_CORPUS")
 
 
 @pytest.mark.skipif(
-    not CORPUS, reason="set WHAAT_MD_CORPUS to a copy of a private folder with journal/ and session-reports/"
+    not CORPUS, reason="set OWNPAST_MD_CORPUS to a copy of a private folder with journal/ and session-reports/"
 )
 def test_the_markdown_written_before_json_still_lists_and_opens(tmp_path: Path) -> None:
     root = Path(str(CORPUS))

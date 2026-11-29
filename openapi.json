@@ -107,7 +107,7 @@
       "ConvertedFile": {
         "properties": {
           "changes": {
-            "description": "What was changed to bring it into whaat's form.",
+            "description": "What was changed to bring it into ownpast's form.",
             "items": {
               "type": "string"
             },
@@ -153,7 +153,7 @@
             "type": "string"
           },
           "token": {
-            "description": "The identity's token. whaat checks requests against its hash and keeps the token itself in the state folder (owner-only), so it can later write it into the identity's agent config.",
+            "description": "The identity's token. ownpast checks requests against its hash and keeps the token itself in the state folder (owner-only), so it can later write it into the identity's agent config.",
             "title": "Token",
             "type": "string"
           },
@@ -558,7 +558,7 @@
                 "type": "null"
               }
             ],
-            "description": "Set by whaat, never by the agent: when the apply call carrying this row was typed into the session (YYYY-MM-DD HH:MM); emptied when a revert of the row is sent.",
+            "description": "Set by ownpast, never by the agent: when the apply call carrying this row was typed into the session (YYYY-MM-DD HH:MM); emptied when a revert of the row is sent.",
             "title": "Sent At"
           },
           "target": {
@@ -808,7 +808,7 @@
                 "type": "null"
               }
             ],
-            "description": "Set by whaat: the chosen option's value, or 'discuss' to talk it over first.",
+            "description": "Set by ownpast: the chosen option's value, or 'discuss' to talk it over first.",
             "title": "Choice"
           },
           "explain": {
@@ -832,7 +832,7 @@
                 "type": "null"
               }
             ],
-            "description": "Set by whaat: the user's note on the row.",
+            "description": "Set by ownpast: the user's note on the row.",
             "title": "Note"
           },
           "options": {
@@ -947,7 +947,7 @@
                 "type": "null"
               }
             ],
-            "description": "Set by whaat: when the user sent the answer.",
+            "description": "Set by ownpast: when the user sent the answer.",
             "title": "Sent At"
           },
           "summary": {
@@ -1325,7 +1325,7 @@
         "type": "object"
       },
       "DistilledAnalysis": {
-        "description": "The distillate's analysis sets for the memory page's Elemz\u00e9s: what the Eml\u00e9kgr\u00e1f showed under its graph.",
+        "description": "The distillate's analysis sets for the memory page's analysis view, with the span they cover.",
         "properties": {
           "batches": {
             "items": {
@@ -1342,7 +1342,7 @@
             "type": "array"
           },
           "first": {
-            "description": "The first transcript batch's start, as the Eml\u00e9kgr\u00e1f names its span.",
+            "description": "The distillate's first day: the graph's own `first`, else its earliest node date.",
             "title": "First",
             "type": "string"
           },
@@ -1892,7 +1892,7 @@
                 "type": "null"
               }
             ],
-            "description": "The call to run now, composed by whaat from the user's click; null: none yet.",
+            "description": "The call to run now, composed by ownpast from the user's click; null: none yet.",
             "title": "Call"
           }
         },
@@ -1917,7 +1917,7 @@
                 "type": "null"
               }
             ],
-            "description": "The short hash of the code this server runs, \"+dirty\" when it has uncommitted changes; null outside a git checkout.",
+            "description": "The short hash of the code this server runs, \"+dirty\" when it has uncommitted changes; null unless the code runs from the top of a git checkout.",
             "title": "Commit"
           },
           "instance": {
@@ -2097,7 +2097,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "An identity's own Claude Code config dir: a session of that identity starts claude with it, whaat's plugin and the identity's token.",
+            "description": "An identity's own Claude Code config dir: a session of that identity starts claude with it, ownpast's plugin and the identity's token.",
             "title": "Agents",
             "type": "object"
           },
@@ -2240,7 +2240,7 @@
                 "type": "null"
               }
             ],
-            "description": "When whaat saved the block; null for an older block whose time zone is not known.",
+            "description": "When ownpast saved the block; null for an older block whose time zone is not known.",
             "title": "At"
           },
           "corrections": {
@@ -2770,6 +2770,47 @@
         "title": "MemoryMap",
         "type": "object"
       },
+      "MemoryMove": {
+        "additionalProperties": false,
+        "properties": {
+          "paths": {
+            "description": "The memories to move, as recall or memory-lint names them below the memory root.",
+            "items": {
+              "pattern": "^[^\\n]+\\.md$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Paths",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "pattern": "^[^\\r\\n]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why it is saved, changed or removed, in one line; the commit message carries it.",
+            "title": "Reason"
+          },
+          "to": {
+            "description": "The layer they go into: the root as \"\", <group>, <group>/<repo>, personal or personal/core (personal: and personal:core as recall names them); each keeps its file name, so links to it by name still resolve.",
+            "pattern": "^[^\\n]*$",
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "paths",
+          "to"
+        ],
+        "title": "MemoryMove",
+        "type": "object"
+      },
       "MemoryRoots": {
         "properties": {
           "memory": {
@@ -3036,7 +3077,7 @@
             "type": "array"
           },
           "converted": {
-            "description": "Files of a loose group (Claude Code's own memory) brought into whaat's form on the way.",
+            "description": "Files of a loose group (Claude Code's own memory) brought into ownpast's form on the way.",
             "items": {
               "$ref": "#/components/schemas/ConvertedFile"
             },
@@ -3144,7 +3185,7 @@
       "MigrationImported": {
         "properties": {
           "core_defaults": {
-            "description": "whaat's default core files added because the core had none of that name.",
+            "description": "ownpast's default core files added because the core had none of that name.",
             "items": {
               "type": "string"
             },
@@ -3421,7 +3462,7 @@
             "type": "string"
           },
           "instance": {
-            "description": "The whaat instance that holds it: live, dev or a trial.",
+            "description": "The ownpast instance that holds it: live, dev or a trial.",
             "title": "Instance",
             "type": "string"
           },
@@ -3576,6 +3617,43 @@
           "waiting"
         ],
         "title": "MigrationStarted",
+        "type": "object"
+      },
+      "MovedMemories": {
+        "properties": {
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "moved": {
+            "description": "Each memory's new path below the memory root.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Moved",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "moved",
+          "commit",
+          "warnings"
+        ],
+        "title": "MovedMemories",
         "type": "object"
       },
       "NewIdentity": {
@@ -3811,15 +3889,21 @@
             "type": "string"
           },
           "user": {
-            "title": "User",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User"
           }
         },
         "required": [
           "span",
           "title",
-          "me",
-          "user"
+          "me"
         ],
         "title": "Phase",
         "type": "object"
@@ -3895,7 +3979,7 @@
         "type": "object"
       },
       "Reading": {
-        "description": "My reading of the distillate (graph_template.html's last section), kept as data in graph/reading.json.",
+        "description": "A reading of the distillate's analysis, with its caveats, kept as data in graph/reading.json.",
         "properties": {
           "caveats": {
             "items": {
@@ -4511,7 +4595,7 @@
       "Restart": {
         "properties": {
           "ui_built": {
-            "description": "Whether `pnpm build` rebuilt the checkout's UI first; false for a `WHAAT_UI_DIR`.",
+            "description": "Whether `pnpm build` rebuilt the checkout's UI first; false for an `OWNPAST_UI_DIR`.",
             "title": "Ui Built",
             "type": "boolean"
           }
@@ -5363,7 +5447,8 @@
         "description": "One SessionStart hook, or the PreCompact hook with level `compact`, which only logs the compaction: which level\nand part, the hook event's session and source, the repo key from its cwd.",
         "properties": {
           "cli": {
-            "description": "The plugin's whaat CLI path, for the open commands of a core over the hooks.",
+            "default": "",
+            "description": "Ignored; accepted so hooks that still send it keep working.",
             "title": "Cli",
             "type": "string"
           },
@@ -5425,8 +5510,7 @@
         "required": [
           "level",
           "part",
-          "parts",
-          "cli"
+          "parts"
         ],
         "title": "StartCall",
         "type": "object"
@@ -5496,7 +5580,7 @@
                 "type": "null"
               }
             ],
-            "description": "What a subagent gets as context at its start: the global index, the every-agent core files when one is marked, then the memory map.",
+            "description": "What a subagent gets as context at its start: the every-agent core files when one is marked, then the memory map.",
             "title": "Text"
           }
         },
@@ -5577,8 +5661,8 @@
   },
   "info": {
     "summary": "Not just an agent. An agent with a past.",
-    "title": "Whaat?!",
-    "version": "0.5.0"
+    "title": "Ownpast",
+    "version": "0.6.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -5949,7 +6033,7 @@
     },
     "/api/v1/health/stop": {
       "post": {
-        "description": "Stop the server a moment after this answer, as Ctrl-C would; it starts again only from outside (the app or\n`whaat serve`).",
+        "description": "Stop the server a moment after this answer, as Ctrl-C would; it starts again only from outside (the app or\n`ownpast serve`).",
         "operationId": "stop_server",
         "responses": {
           "202": {
@@ -6381,7 +6465,7 @@
     },
     "/api/v1/memory/analysis": {
       "get": {
-        "description": "The analysis of this identity's kept distillate, for the memory page's Elemz\u00e9s to draw: the arc, the heatmap,\nthe autonomy ladder and changed views, the hub sessions and my reading.",
+        "description": "The analysis of this identity's kept distillate, for the memory page's Analysis view to draw: the arc, the\nheatmap, the autonomy ladder and changed views, the hub sessions and my reading.",
         "operationId": "memory_analysis",
         "parameters": [
           {
@@ -6436,7 +6520,7 @@
     },
     "/api/v1/memory/brain": {
       "get": {
-        "description": "The Eml\u00e9kagy on this identity's memory graph: the whole page, or with embed only the drawing, for the memory page\nto frame and drive (its chips, search and card are the page's). When the identity keeps a distillate, it is drawn\ntoo, faint.",
+        "description": "The memory brain drawn from this identity's memory graph: the whole page, or with embed only the drawing, for\nthe memory page to frame and drive (its chips, search and card are the page's). When the identity keeps a\ndistillate, it is drawn too, faint.",
         "operationId": "memory_brain",
         "parameters": [
           {
@@ -6834,6 +6918,53 @@
         ]
       }
     },
+    "/api/v1/memory/memories/move": {
+      "post": {
+        "description": "Move memories into another layer with their index lines in one commit, keeping each file name; the memory keeps\nits first commit, last change and outcomes, so its validity goes on as before. 409 when the move cannot be done\n(a target taken, git refusing it), 422 when `to` is not a layer; either way nothing moved.",
+        "operationId": "move_memories",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MemoryMove"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovedMemories"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Move Memories",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
     "/api/v1/memory/memories/{path}": {
       "delete": {
         "description": "Remove a memory that was simply wrong and its index line, in one commit.",
@@ -7193,7 +7324,7 @@
     },
     "/api/v1/memory/migration/plans/{plan_id}/decisions": {
       "post": {
-        "description": "Save the user's choice from the page into the plan, then hand the import call to the identity's migration\nsession waiting through `whaat wait migration`; without one, the answer carries the call to paste.",
+        "description": "Save the user's choice from the page into the plan, then hand the import call to the identity's migration\nsession waiting through `ownpast wait migration`; without one, the answer carries the call to paste.",
         "operationId": "migration_plan_decide",
         "parameters": [
           {
@@ -7769,7 +7900,7 @@
     },
     "/api/v1/memory/recall/start": {
       "post": {
-        "description": "memory-where --context: one SessionStart hook's part of an index or of the personal core, the loads logged.",
+        "description": "One SessionStart hook's part of the start text: an index part, the memory map or the personal core, the loads\nlogged.",
         "operationId": "recall_start",
         "requestBody": {
           "content": {
@@ -7816,7 +7947,7 @@
     },
     "/api/v1/memory/recall/subagent-core": {
       "get": {
-        "description": "The global index, the `reach: every-agent` core files and the memory map, for the SubagentStart hook to give\na subagent as context.",
+        "description": "The `reach: every-agent` core files and the memory map, for the SubagentStart hook to give a subagent as\ncontext.",
         "operationId": "recall_subagent_core",
         "responses": {
           "200": {
@@ -7890,7 +8021,7 @@
     },
     "/api/v1/memory/rings": {
       "get": {
-        "description": "The Mem\u00f3ria-gy\u0171r\u0171k on this identity's memory: the whole page, or with embed only the drawing, for the memory page\nto frame and drive (its chips and card are the page's).",
+        "description": "The memory rings drawn from this identity's memory: the whole page, or with embed only the drawing, for the\nmemory page to frame and drive (its chips and card are the page's).",
         "operationId": "memory_rings",
         "parameters": [
           {
@@ -7969,7 +8100,7 @@
     },
     "/api/v1/memory/validity/level": {
       "post": {
-        "description": "memory-validity level: score and level of these memories, rescoring a stale file first.",
+        "description": "memory-validity level: score and level of these memories, rescoring first when the scores file is stale or\nleaves one of them out.",
         "operationId": "validity_level",
         "requestBody": {
           "content": {

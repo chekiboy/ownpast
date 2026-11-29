@@ -12,7 +12,7 @@ const body: DecisionsBody = {
   rows: [1, 2].map((n) => ({
     n,
     title: `Question ${n}`,
-    explain: "Why it matters.",
+    explain: "Why **use `redis`** matters.",
     options: [
       { value: "apply", label: "Apply it", recommended: true },
       { value: "skip", label: "Skip it" },
@@ -84,6 +84,14 @@ describe("DecisionsView", () => {
     await waitFor(() => expect(fetch).toHaveBeenCalled());
     const request = fetch.mock.calls[0]?.[0] as Request;
     expect(JSON.parse(await request.text()).rows).toEqual([{ n: 2, choice: "discuss", note: "why not both?" }]);
+  });
+
+  it("renders bold that contains code in a row's explanation", async () => {
+    await renderView();
+
+    const explain = document.querySelector(".cbody .cur-md") as HTMLElement;
+    expect(explain.textContent).toBe("Why use redis matters.");
+    expect(explain.querySelector("strong code")?.textContent).toBe("redis");
   });
 
   it("clears a pick when its option is clicked again", async () => {

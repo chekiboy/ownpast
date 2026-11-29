@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { MemoryCard, ReportSummary } from "@/client";
 import { browseMemoriesOptions, listReportsOptions, memoryAnalysisOptions } from "@/client/@tanstack/react-query.gen";
-import { cardLevel, LEVEL_ORDER, nameOf, useMemoryLabels } from "@/components/memory/memory-parts";
+import { cardLevel, LEVELS, nameOf, useMemoryLabels } from "@/components/memory/memory-parts";
 import { LEVEL_COLOUR } from "@/components/memory/memory-split";
 import { ModuleBar, ModuleBarSection } from "@/components/shell/module-bar";
 import { Skeleton } from "@/components/shell/skeleton";
@@ -35,9 +35,8 @@ function kindOf(kind: string): [string, string] {
   return kind === "memory" ? MEMORY_EVENT : (KIND[kind] ?? ["var(--muted)", kind]);
 }
 
-/* The home: who the persona is, what happened, what waits for you. */
 function Home() {
-  usePageHeading("Whaat?!");
+  usePageHeading("Ownpast");
   const { persona } = usePersona();
   const { t } = useTranslation();
   const labels = useMemoryLabels();
@@ -84,13 +83,13 @@ function Home() {
   for (const e of events) days.set(e.day, [...(days.get(e.day) ?? []), e]);
   const order = [...days.keys()].sort().reverse().slice(0, 8);
 
-  const check = (levels.get("uncertain") ?? 0) + (levels.get("stale") ?? 0);
+  const toCheck = ["uncertain", "stale"];
   const todo: { n: number; title: string; text: string; level: string }[] = [
     {
-      n: check,
+      n: toCheck.reduce((sum, level) => sum + (levels.get(level) ?? 0), 0),
       title: t("home.checkTitle"),
       text: t("home.checkText"),
-      level: "uncertain",
+      level: toCheck.join(","),
     },
     {
       n: levels.get("likely") ?? 0,
@@ -169,7 +168,7 @@ function Home() {
             )}
           </div>
           <div className="ov-hbar">
-            {LEVEL_ORDER.filter((l) => levels.get(l)).map((l) => (
+            {LEVELS.filter((l) => levels.get(l)).map((l) => (
               <Link
                 key={l}
                 to="/memory"
@@ -180,7 +179,7 @@ function Home() {
             ))}
           </div>
           <div className="ov-legend">
-            {LEVEL_ORDER.filter((l) => levels.get(l)).map((l) => (
+            {LEVELS.filter((l) => levels.get(l)).map((l) => (
               <Link key={l} to="/memory" search={{ level: l }} title={labels.level(l)}>
                 <i style={{ background: LEVEL_COLOUR[l] }} />
                 {l} <b>{levels.get(l)}</b>

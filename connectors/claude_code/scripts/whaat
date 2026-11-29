@@ -1,5 +1,3 @@
 #!/usr/bin/env bash
-# Runs the whaat CLI from the repo this plugin lives in, so nothing has to be installed.
-set -euo pipefail
-PLUGIN_ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
-exec uv run --quiet --project "$PLUGIN_ROOT/../../server" whaat "$@"
+# The plugin's CLI under its name before 0.6, kept until 1.0: runs ownpast.
+exec "$(dirname "$0")/ownpast" "$@"

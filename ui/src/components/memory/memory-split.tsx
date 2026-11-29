@@ -9,12 +9,13 @@ import {
   useMemoryLabels,
 } from "@/components/memory/memory-parts";
 import { useTranslation } from "@/i18n";
+import { readStored, removeStored } from "@/lib/stored";
 import "@/styles/report.css";
 import "@/styles/memory.css";
 
 export type Placed = MemoryCard & { layer: string; dir: string };
 
-const WIDTH_KEY = "whaat-detail-width";
+const WIDTH_KEY = "ownpast-detail-width";
 const MIN_DETAIL = 320;
 const MIN_LIST = 380;
 
@@ -29,14 +30,14 @@ export const LEVEL_COLOUR: Record<string, string> = {
 
 function storedWidth(key: string): number | null {
   try {
-    const width = Number(localStorage.getItem(key));
+    const width = Number(readStored(key));
     return width > 0 ? width : null;
   } catch {
     return null;
   }
 }
 
-export function groupOf(memory: Placed, layerName: (layer: string) => string): string {
+function groupOf(memory: Placed, layerName: (layer: string) => string): string {
   return memory.layer === "project" || memory.layer === "repo" ? memory.dir : layerName(memory.layer);
 }
 
@@ -152,7 +153,7 @@ export function useDetailWidth(
   const resetWidth = () => {
     setWidth(null);
     try {
-      localStorage.removeItem(key);
+      removeStored(key);
     } catch {
       /* nothing remembered */
     }

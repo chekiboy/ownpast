@@ -1,5 +1,6 @@
 import json
 import subprocess
+from importlib.metadata import version
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -10,11 +11,11 @@ from fastapi.testclient import TestClient
 from mcp.client import Client
 from mcp.server.mcpserver.exceptions import ToolError
 
+from ownpast.config import Settings
+from ownpast.mcp_server import IDENTITY_FIRST, INSTRUCTIONS, INSTRUCTIONS_BUDGET, build, start_body
 from tests.conftest import TOKEN, write
 from tests.journal.samples import BLOCK
 from tests.journal.samples import REPORT as SESSION_REPORT
-from whaat.config import Settings
-from whaat.mcp_server import IDENTITY_FIRST, INSTRUCTIONS, INSTRUCTIONS_BUDGET, build
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 SESSION = "0123abcd"
@@ -36,6 +37,7 @@ SKILL_CALLS = {
     "memory_index": ("POST", "/api/v1/memory/recall/index"),
     "memory_lint": ("POST", "/api/v1/memory/lint"),
     "memory_migration_plan": ("POST", "/api/v1/memory/migration/plans"),
+    "memory_move": ("POST", "/api/v1/memory/memories/move"),
     "memory_move_personal": ("POST", "/api/v1/memory/migration/move-personal"),
     "memory_open": ("POST", "/api/v1/memory/recall/open"),
     "memory_reads": ("POST", "/api/v1/memory/outcome/reads"),
@@ -102,7 +104,7 @@ def test_a_saved_memory_is_indexed_and_every_recall_open_returns_its_text_under_
     listing = index.content[0].text
     assert "## repo: acme/shop/\n- acme/shop/feedback_x.md — When x\n" in listing
     assert "Open a memory only through the memory_open tool" in listing
-    assert "whaat memory open" not in listing
+    assert "ownpast memory open" not in listing
     assert listing.endswith("That was the last part (1 of 1).\n")
     assert first.content[0].text.startswith("Memory: acme/shop/feedback_x.md")
     assert "Do x." in first.content[0].text
@@ -141,6 +143,30 @@ def test_the_journal_is_kept_under_the_clients_session_and_where_reads_its_proje
 
     assert json.loads(saved.content[0].text)["report_id"].endswith(f"_{SESSION}.json")
     assert json.loads(where.content[0].text)["repo"].endswith("/memory/acme/shop")
+
+
+def test_each_index_footer_names_the_memory_index_call_for_the_part_to_read_next(
+    client: TestClient, settings: Settings, token: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from ownpast.memory import recall
+
+    lines = "".join(f"- feedback_g{n}.md — When g{n} happens\n" for n in range(6))
+    write(settings.state_dir / "identities" / "trial" / "memory" / "MEMORY.md", lines)
+    monkeypatch.setattr(recall, "PART_BUDGET", 80)
+    last, first = calls(
+        client,
+        settings,
+        token,
+        ("memory_index", {"task": "doing x in the shop", "part": 6}),
+        ("memory_index", {"task": "doing x in the shop"}),
+    )
+
+    assert first.content[0].text.endswith("Part 1 of 6: call memory_index again with part=2 for the next part.\n")
+    assert last.content[0].text.endswith(
+        "Not complete yet: this session has not read part 1, 2, 3, 4, 5. Call memory_index again with part=1,"
+        " then each other part named here.\n"
+    )
+    assert "index again" not in last.content[0].text.replace("memory_index again", "")
 
 
 def test_without_a_client_session_a_process_keeps_one_of_its_own(
@@ -224,6 +250,22 @@ def test_every_other_tool_reaches_its_route_with_a_body_the_route_accepts(
     assert [r.content[0].text[:120] for r in results if r.is_error] == []
 
 
+def test_memory_move_moves_through_the_server_and_names_a_refusal(
+    client: TestClient, settings: Settings, token: str
+) -> None:
+    saved, moved, refused = calls(
+        client,
+        settings,
+        token,
+        ("memory_save", {"path": "acme/shop/feedback_x.md", "content": CONTENT, "trigger": "When x"}),
+        ("memory_move", {"paths": ["acme/shop/feedback_x.md"], "to": "acme/other", "reason": "about the other repo"}),
+        ("memory_move", {"paths": ["acme/shop/feedback_x.md"], "to": "acme/third"}),
+    )
+
+    assert not saved.is_error and json.loads(moved.content[0].text)["moved"] == ["acme/other/feedback_x.md"]
+    assert refused.content[0].text.startswith("Error executing tool memory_move: no memory")
+
+
 def test_a_memory_past_the_hooks_size_cap_comes_back_whole(client: TestClient, settings: Settings, token: str) -> None:
     long = CONTENT + "Long line of the recipe.\n" * 500
     opening = {"file": "acme/shop/feedback_x.md", "because": "x is what the task does"}
@@ -301,8 +343,8 @@ def test_a_curation_brief_over_mcp_tells_its_agent_to_read_the_dir_with_the_mcp_
 
     for brief in (judge.content[0].text, refuter.content[0].text):
         assert 'memory_dump(dir="acme/shop", purpose="curate"' in brief
-        assert "scripts/whaat" not in brief
-    assert "scripts/whaat memory dump dir=acme/shop" in cli.json()["text"]
+        assert "scripts/ownpast" not in brief
+    assert "scripts/ownpast memory dump dir=acme/shop" in cli.json()["text"]
 
 
 def test_the_token_alone_decides_whose_core_is_loaded(client: TestClient, settings: Settings, token: str) -> None:
@@ -398,21 +440,29 @@ def test_without_a_core_or_a_server_the_instructions_say_so_and_nothing_breaks(
     client: TestClient, settings: Settings, token: str
 ) -> None:
     def down(*_: Any) -> tuple[int, bytes]:
-        raise ToolError("whaat does not answer")
+        raise ToolError("ownpast does not answer")
 
     async def instructions(send: Any) -> str:
         async with Client(build(settings, token, ENV, send)) as mcp:
             return mcp.instructions or ""
 
     assert "(this identity keeps no personal core yet)" in anyio.run(instructions, direct(client))
-    assert "could not be read at connect: whaat does not answer" in anyio.run(instructions, down)
+    assert "could not be read at connect: ownpast does not answer" in anyio.run(instructions, down)
+
+
+def test_initialize_names_the_packages_version(client: TestClient, settings: Settings, token: str) -> None:
+    async def server_version() -> str | None:
+        async with Client(build(settings, token, ENV, direct(client))) as mcp:
+            return mcp.server_info.version if mcp.server_info else None
+
+    assert anyio.run(server_version) == version("ownpast")
 
 
 def test_the_purposes_the_tools_take_are_the_ones_recall_knows() -> None:
     import typing
 
-    from whaat.mcp_server import DumpPurpose, Purpose
-    from whaat.memory.recall import DUMP_PURPOSES, PURPOSES
+    from ownpast.mcp_server import DumpPurpose, Purpose
+    from ownpast.memory.recall import DUMP_PURPOSES, PURPOSES
 
     assert set(typing.get_args(Purpose)) == set(PURPOSES) - {"load"}
     assert set(typing.get_args(DumpPurpose)) == set(DUMP_PURPOSES)
@@ -453,3 +503,7 @@ def test_an_empty_reason_over_mcp_is_refused_as_the_api_refuses_it(
 
     assert saved.content[0].text.startswith("Error executing tool memory_save: ")
     assert deleted.content[0].text.startswith("Error executing tool memory_delete: ")
+
+
+def test_the_start_body_still_carries_cli_for_a_server_before_0_6() -> None:
+    assert start_body("abcd1234", 1, 1).get("cli") == ""

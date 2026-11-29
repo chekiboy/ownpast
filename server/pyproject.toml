@@ -1,9 +1,10 @@
 [project]
-name = "whaat"
-version = "0.5.0"
-description = "Whaat?! Not just an agent. An agent with a past."
-readme = "README.md"
+name = "ownpast"
+version = "0.6.0"
+description = "Ownpast: not just an agent, an agent with a past."
+readme = "README.pypi.md"
 license = "BUSL-1.1"
+license-files = ["LICENSE"]
 authors = [
     { name = "robert.kovacs", email = "robert.kovacs.ut@gmail.com" }
 ]
@@ -17,7 +18,9 @@ dependencies = [
 ]
 
 [project.scripts]
-whaat = "whaat:main"
+ownpast = "ownpast:main"
+# the command's name before 0.6, kept until 1.0
+whaat = "ownpast:main"
 
 [build-system]
 requires = ["uv_build>=0.11.3,<0.12.0"]

@@ -5,10 +5,10 @@ import pytest
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
+from ownpast.cli import main as cli
+from ownpast.config import Settings
 from tests.conftest import CLAUDE_TOKEN, TOKEN
 from tests.journal.samples import BLOCK
-from whaat.cli import main as cli
-from whaat.config import Settings
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 CLAUDE = {"Authorization": f"Bearer {CLAUDE_TOKEN}"}
@@ -18,6 +18,7 @@ SKELETON = [
     "decisions/.private",
     "distilled/.private",
     "journal/.private",
+    "memory-curation/.private",
     "memory/personal/.private",
     "session-reports/.private",
 ]
@@ -62,6 +63,56 @@ def test_a_new_identity_marks_only_what_is_never_shared_commits_it_and_gets_its_
     assert (folder / ".gitignore").read_text() == "state/\n"
     assert created["token"] not in (settings.state_dir / "tokens" / "trial").read_text()
     assert client.post("/api/v1/identities", json={"id": "trial"}, headers=ADMIN).status_code == 409
+
+
+def test_an_identitys_curation_reports_are_private_without_a_warning_also_in_a_folder_made_without_their_marker(
+    client: TestClient, settings: Settings
+) -> None:
+    report = {"lint_summary": "0 problems", "rows": [], "unchecked": "Nothing."}
+    trial = add(client, "trial")
+    older = add(client, "older")
+    older_folder = settings.state_dir / "identities/older"
+    git = ["git", "-C", str(older_folder), "-c", "user.name=t", "-c", "user.email=t@x"]
+    subprocess.run([*git, "rm", "-q", "memory-curation/.private"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "made before curation reports were marked"], check=True)
+
+    for headers in (trial, older):
+        client.post(
+            "/api/v1/journal/curation-reports", json={"entry_date": "2026-11-05", "report": report}, headers=headers
+        )
+    listed = client.get("/api/v1/reports", params={"kind": "memory-curation"}, headers=ADMIN).json()
+
+    committed = subprocess.run([*git, "show", "--name-only", "--format=", "HEAD"], capture_output=True, text=True)
+    mine = [r for r in listed if r["envelope"]["identity"] in ("older", "trial")]
+    assert sorted((r["envelope"]["identity"], r["private"], r["warnings"]) for r in mine) == [
+        ("older", True, []),
+        ("trial", True, []),
+    ]
+    assert committed.stdout.split() == [
+        "memory-curation/.private",
+        "memory-curation/2026/11/2026-11-05_memory-curation.json",
+    ]
+
+
+def test_a_curation_marker_left_out_of_git_is_committed_with_the_next_curation_report(
+    client: TestClient, settings: Settings
+) -> None:
+    report = {"lint_summary": "0 problems", "rows": [], "unchecked": "Nothing."}
+    headers = add(client, "older")
+    folder = settings.state_dir / "identities/older"
+    git = ["git", "-C", str(folder), "-c", "user.name=t", "-c", "user.email=t@x"]
+    subprocess.run([*git, "rm", "-q", "--cached", "memory-curation/.private"], check=True)
+    subprocess.run([*git, "commit", "-q", "-m", "marker on disk only"], check=True)
+
+    client.post(
+        "/api/v1/journal/curation-reports", json={"entry_date": "2026-11-05", "report": report}, headers=headers
+    )
+
+    tracked = subprocess.run([*git, "ls-files", "memory-curation"], capture_output=True, text=True, check=True)
+    assert tracked.stdout.split() == [
+        "memory-curation/.private",
+        "memory-curation/2026/11/2026-11-05_memory-curation.json",
+    ]
 
 
 def test_a_new_identitys_token_is_kept_owner_only_in_the_state_folder_outside_its_git_folder(
@@ -134,15 +185,15 @@ def test_an_identity_sees_only_its_own_reports_and_itself(client: TestClient) ->
 
 
 def test_the_cli_sends_nothing_without_an_identity_token(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.delenv("WHAAT_TOKEN", raising=False)
+    monkeypatch.delenv("OWNPAST_TOKEN", raising=False)
     monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(tmp_path))
     sent: list[object] = []
-    monkeypatch.setattr(cli, "_post_to_whaat", lambda *args: sent.append(args))
+    monkeypatch.setattr(cli, "_post_to_ownpast", lambda *args: sent.append(args))
 
     result = CliRunner().invoke(cli.app, ["journal", "save", "--session", "9007036a"], input="{}")
 
     assert (result.exit_code, sent) == (1, [])
-    assert "WHAAT_TOKEN" in result.output
+    assert "OWNPAST_TOKEN" in result.output
 
 
 def test_a_regenerated_token_replaces_the_old_one_at_once_and_is_kept(client: TestClient, settings: Settings) -> None:

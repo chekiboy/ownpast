@@ -4,12 +4,12 @@ from pathlib import Path
 
 import pytest
 
+from ownpast.config import Settings
+from ownpast.reports.exceptions import ReportNotFoundError
+from ownpast.reports.schemas import ReportBody, ReportSummary
+from ownpast.reports.service import MISSING_MARKER_WARNING, ReportService
+from ownpast.reports.store import FileReportStore, roots_from
 from tests.conftest import write
-from whaat.config import Settings
-from whaat.reports.exceptions import ReportNotFoundError
-from whaat.reports.schemas import ReportBody, ReportSummary
-from whaat.reports.service import MISSING_MARKER_WARNING, ReportService
-from whaat.reports.store import FileReportStore, roots_from
 
 
 def service_for(settings: Settings) -> ReportService:
@@ -34,7 +34,7 @@ def test_envelopes_are_derived_from_path_and_header(settings: Settings) -> None:
         "session": None,
         "repo": "acme/shop",
         "ticket": "ABC-101",
-        "writer": "review-code",
+        "writer": None,
         "identity": None,
         "tags": [],
     }
@@ -102,7 +102,7 @@ def test_state_is_applied_when_rows_were_sent(settings: Settings) -> None:
 
 
 def test_meta_file_wins_over_derivation_and_a_broken_one_is_reported(settings: Settings) -> None:
-    meta = settings.shared_roots["fw-state"] / "memory-curation/2026-10-26.meta.json"
+    meta = settings.shared_roots["legacy"] / "memory-curation/2026-10-26.meta.json"
     write(meta, json.dumps({"kind": "memory-curation", "title": "From meta", "writer": "memory-curation"}))
     curation = first(settings, "memory-curation")
     assert (curation.envelope_source, curation.envelope.title) == ("meta", "From meta")
@@ -116,9 +116,9 @@ def test_meta_file_wins_over_derivation_and_a_broken_one_is_reported(settings: S
 @pytest.mark.parametrize(
     "report_id",
     [
-        "artifacts:../fw-state/memory-curation/2026-10-26.md",
+        "artifacts:../legacy/memory-curation/2026-10-26.md",
         "artifacts:reviews/acme/shop/ABC-101/missing.md",
-        "fw-state:memory-curation/2026-10-26.sent.jsonl",
+        "legacy:memory-curation/2026-10-26.sent.jsonl",
         "nowhere:reviews/x.md",
         "private-claude:.private",
         "private-claude:../second-archive/journal/2026-10-29_5011e7aa.md",

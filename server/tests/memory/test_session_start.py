@@ -5,8 +5,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.config import Settings
 from tests.conftest import TOKEN, write
-from whaat.config import Settings
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 EVERY_AGENT = "---\nname: watch_list\nreach: every-agent\n---\nWatch.\n"
@@ -31,7 +31,7 @@ def folder(settings: Settings) -> Path:
 
 
 def start(client: TestClient, auth: dict[str, str], level: str, part: int, parts: int, **body: Any) -> Any:
-    payload = {"level": level, "part": part, "parts": parts, "session": "abcd1234ef", "cli": "/p/whaat", **body}
+    payload = {"level": level, "part": part, "parts": parts, "session": "abcd1234ef", "cli": "/p/ownpast", **body}
     return client.post("/api/v1/memory/recall/start", json=payload, headers=auth).json()
 
 
@@ -53,7 +53,7 @@ def test_project_and_repo_parts_name_the_store_and_split_the_index(
 
     assert project["text"].splitlines() == [
         f"[memory] store {memory.resolve()} — global index via the global SessionStart hook;"
-        " save/update/delete → whaat:memory skill",
+        " save/update/delete → ownpast:memory skill",
         f"[memory] project acme dir {memory.resolve()}/acme — no memories yet",
     ]
     assert project["additional_context"] is False
@@ -62,8 +62,8 @@ def test_project_and_repo_parts_name_the_store_and_split_the_index(
     assert all(len(text) < 10_000 for text in repo)
     shown = sum(text.count("\n- feedback_") for text in repo)
     assert repo[2].endswith(
-        f"[memory] index continues beyond the hooks (line {shown + 1} on): run memory-recall index"
-        ' task="<what you are doing>" path=<repo>'
+        f"[memory] index continues beyond the hooks (line {shown + 1} on): call the Skill tool with skill"
+        ' `ownpast:memory-recall` and args `index task="<what you are doing>" path=<repo>`'
     )
 
 
@@ -83,7 +83,7 @@ def test_the_global_index_is_a_level_of_its_own(client: TestClient, trial: dict[
     assert start(client, trial, "global", 2, 2)["text"] is None
 
 
-def test_the_core_with_its_every_agent_files_is_put_in_logged_as_loaded_and_exported(
+def test_the_core_with_its_every_agent_files_is_put_in_and_logged_as_loaded_and_no_file_is_written_for_subagents(
     client: TestClient, trial: dict[str, str], folder: Path
 ) -> None:
     core = folder / "memory/personal/core"
@@ -108,9 +108,7 @@ def test_the_core_with_its_every_agent_files_is_put_in_logged_as_loaded_and_expo
         ("open", "personal:core/watch_list.md", "session start: core (hook)", "load"),
     ]
     assert {e["session"] for e in logged(folder)} == {"abcd1234"}
-    assert (folder / "state/subagent-core.md").read_text() == (
-        "## Personal core for every agent\n(personal:core/watch_list.md)\nWatch.\n"
-    )
+    assert not (folder / "state/subagent-core.md").exists()
 
 
 def test_a_core_over_the_hooks_ends_with_the_open_commands(
@@ -123,9 +121,12 @@ def test_a_core_over_the_hooks_ends_with_the_open_commands(
 
     assert "# personal:core/a.md" in text
     assert text.endswith(
-        "[memory] core continues beyond the hooks; before your first reply, open:\n"
-        '  "/p/whaat" memory open file=personal:core/b.md because="session start: core" purpose=load\n'
-        '  "/p/whaat" memory open file=personal:core/c.md because="session start: core" purpose=load'
+        "[memory] core continues beyond the hooks; before your first reply, open each core file it cut,"
+        " one Skill tool call per file:\n"
+        "  call the Skill tool with skill `ownpast:memory-recall` and args"
+        ' `open file=personal:core/b.md because="session start: core" purpose=load`\n'
+        "  call the Skill tool with skill `ownpast:memory-recall` and args"
+        ' `open file=personal:core/c.md because="session start: core" purpose=load`'
     )
     assert [e["file"] for e in logged(folder)] == ["personal:core/a.md"]
 
@@ -146,7 +147,7 @@ def test_a_subagent_gets_the_every_agent_files_without_their_frontmatter(
     )
 
 
-def test_a_subagent_gets_the_global_index_the_every_agent_core_and_the_map_in_the_order_claude_md_imports_them(
+def test_a_subagent_gets_the_every_agent_core_and_the_map_but_not_the_global_index(
     client: TestClient, trial: dict[str, str], folder: Path
 ) -> None:
     write(folder / "memory/MEMORY.md", "- feedback_a.md — when a\n- feedback_b.md — when b\n")
@@ -154,10 +155,9 @@ def test_a_subagent_gets_the_global_index_the_every_agent_core_and_the_map_in_th
 
     text = client.get("/api/v1/memory/recall/subagent-core", headers=trial).json()["text"]
 
-    index, rest = text.split("\n\n", 1)
-    assert index == "- feedback_a.md — when a\n- feedback_b.md — when b"
     core = "## Personal core for every agent\n(personal:core/watch_list.md)\nWatch.\n"
-    assert rest.startswith(core + "\n## Memory map\n")
+    assert text.startswith(core + "\n## Memory map\n")
+    assert "feedback_a.md" not in text
 
 
 def test_the_memory_map_lists_each_indexed_dir_below_the_root_with_its_count_and_leaves_personal_out(
@@ -179,10 +179,30 @@ def test_the_memory_map_lists_each_indexed_dir_below_the_root_with_its_count_and
         "Memory dirs below the root (memory count):",
         "- `acme` (2)",
         "- `acme/shop` (1)",
-        'For a task in another repo than the current one, read its index with memory-recall index task="<what you are'
-        ' doing>" repo=<dir>.',
+        "For a task in another repo than the current one, read its index: call the Skill tool with skill"
+        ' `ownpast:memory-recall` and args `index task="<what you are doing>" repo=<dir>`.',
     ]
     assert shown["text"].startswith(
-        "## Memory map\nBuilt by whaat when a session or a subagent starts; there is no file to edit."
+        "## Memory map\nBuilt by ownpast when a session or a subagent starts; there is no file to edit."
     )
     assert start(client, trial, "map", 2, 2)["text"] is None
+
+
+def test_the_subagent_hook_names_an_open_call_for_each_core_file_the_server_s_text_runs_past_the_hooks_with(
+    client: TestClient,
+    trial: dict[str, str],
+    folder: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from tests.test_plugin_hooks import load_subagent_start, subagent_parts
+
+    for name in ("a_self", "b_list", "c_rules", "d_notes", "e_tone"):
+        write(folder / f"memory/personal/core/{name}.md", "---\nreach: every-agent\n---\n" + f"- a {name} line\n" * 600)
+    text = client.get("/api/v1/memory/recall/subagent-core", headers=trial).json()["text"]
+    module = load_subagent_start(monkeypatch, text)
+
+    last = subagent_parts(module, monkeypatch, capsys)[3]
+
+    assert "open file=personal:core/e_tone.md " in last
+    assert "open file=personal:core/a_self.md " not in last

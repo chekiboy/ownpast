@@ -94,7 +94,6 @@ function SessionJournal({ session, open }: { session: string; open: boolean }) {
   );
 }
 
-/** The session's decisions pages, each linked, with whether it still waits for the user. */
 export function SessionDecisionPages({ session }: { session: string }) {
   const { t } = useTranslation();
   const { data: pages } = useQuery(listReportsOptions({ query: { session, kind: "decisions" } }));

@@ -4,11 +4,11 @@ answered, not stopped.
 
 Those dirs are the auto-memory (`<config>/projects/*/memory/`, or settings.json's `autoMemoryDirectory`) and
 the subagents' own memory (`.claude/agent-memory/`, `.claude/agent-memory-local/`, `<config>/agent-memory/`).
-A memory written there has no level, trigger or score and drifts beside whaat's, so the call is declined with
+A memory written there has no level, trigger or score and drifts beside ownpast's, so the call is declined with
 where it goes instead: the personal dir for what is about the user, about you or about working together, the
-memory root for everything else, both through whaat:memory's Save. Reads, deletes and moves out pass; only a
+memory root for everything else, both through ownpast:memory's Save. Reads, deletes and moves out pass; only a
 write whose destination is inside such a dir is declined. Bash heredoc bodies are text, not writes. The check needs
-no server; only the answer asks whaat for this identity's dirs.
+no server; only the answer asks ownpast for this identity's dirs.
 """
 
 from __future__ import annotations
@@ -21,7 +21,7 @@ import sys
 import importlib.util
 from importlib.machinery import SourceFileLoader
 
-import whaat_hook
+import ownpast_hook
 
 CONFIG = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude")
 WRITE_TOOLS = ("Write", "Edit", "MultiEdit", "NotebookEdit")
@@ -82,18 +82,18 @@ def write_targets(segment):
 
 
 def answer(path, kind):
-    roots = whaat_hook.call("/api/v1/memory/where") or {}
+    roots = ownpast_hook.call("/api/v1/memory/where") or {}
     personal, memory = roots.get("personal"), roots.get("memory")
-    mine = (f"    {personal}/<name>.md, plus '- <name>.md — <when to recall it>' in {personal}/MEMORY.md"
-            if personal else "    (whaat did not answer: run `whaat memory where --path personal`)")
+    mine = (f"    {personal}"
+            if personal else "    (ownpast did not answer: run `ownpast memory where --path personal`)")
     reason = (
-        f"Not written: {path} is the harness's {kind}. Memories go only into whaat, through the "
-        f"whaat:memory skill's Save (its format, level and index line), so they are recalled, scored and "
-        f"curated instead of drifting beside it. Save it there instead:\n"
+        f"Not written: {path} is the harness's {kind}. Memories go only into ownpast, so they are recalled, scored "
+        f"and curated instead of drifting beside it. Save it there instead: call the Skill tool with skill "
+        f"`ownpast:memory` and args `<what to remember>`; its Save sets the format, the level and the index line. "
+        f"The dir it goes to:\n"
         f"  - about the user, about you, or how the two of you work together → the personal dir:\n{mine}\n"
         f"  - a fact or practice for every repo, one project or one repo → the memory root"
-        f"{f' {memory}' if memory else ''}: `\"{whaat_hook.CLI}\" memory where <repo path>` names the dir; "
-        f"save it with `whaat memory save`.\n"
+        f"{f' {memory}' if memory else ''}: `\"{ownpast_hook.CLI}\" memory where <repo path>` names the dir.\n"
         f"Then continue the task.")
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
                                              "permissionDecisionReason": reason}}))

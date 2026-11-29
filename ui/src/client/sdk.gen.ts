@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AnswerDecisionsData, AnswerDecisionsErrors, AnswerDecisionsResponses, BrowseMemoriesData, BrowseMemoriesResponses, CollectDecisionsData, CollectDecisionsErrors, CollectDecisionsResponses, CreateIdentityData, CreateIdentityErrors, CreateIdentityResponses, CurationPageData, CurationPageErrors, CurationPageResponses, DeleteMemoryData, DeleteMemoryErrors, DeleteMemoryResponses, DiscardedProposalsData, DiscardedProposalsResponses, GetHealthData, GetHealthResponses, GetPreferencesData, GetPreferencesResponses, GetReportByKeyData, GetReportByKeyErrors, GetReportByKeyResponses, GetReportData, GetReportErrors, GetReportResponses, ListIdentitiesData, ListIdentitiesResponses, ListReportsData, ListReportsErrors, ListReportsResponses, MemoryAnalysisData, MemoryAnalysisErrors, MemoryAnalysisResponses, MemoryBrainData, MemoryBrainErrors, MemoryBrainResponses, MemoryCurationBriefData, MemoryCurationBriefErrors, MemoryCurationBriefResponses, MemoryCurationRefuteBriefData, MemoryCurationRefuteBriefErrors, MemoryCurationRefuteBriefResponses, MemoryFidelityData, MemoryFidelityErrors, MemoryFidelityResponses, MemoryGraphData, MemoryGraphErrors, MemoryGraphResponses, MemoryLintData, MemoryLintErrors, MemoryLintResponses, MemoryRingsData, MemoryRingsErrors, MemoryRingsResponses, MemoryWhereData, MemoryWhereErrors, MemoryWhereResponses, MigrationGroupsData, MigrationGroupsErrors, MigrationGroupsResponses, MigrationImportData, MigrationImportErrors, MigrationImportResponses, MigrationMovePersonalData, MigrationMovePersonalResponses, MigrationPlanCreateData, MigrationPlanCreateErrors, MigrationPlanCreateResponses, MigrationPlanDecideData, MigrationPlanDecideErrors, MigrationPlanDecideResponses, MigrationPlanGetData, MigrationPlanGetErrors, MigrationPlanGetResponses, MigrationPlanImportData, MigrationPlanImportErrors, MigrationPlanImportResponses, MigrationPlanListData, MigrationPlanListErrors, MigrationPlanListResponses, MigrationStartData, MigrationStartErrors, MigrationStartResponses, NextCallData, NextCallErrors, NextCallResponses, OpenReportData, OpenReportErrors, OpenReportResponses, OutcomeReadData, OutcomeReadErrors, OutcomeReadResponses, OutcomeReadsData, OutcomeReadsErrors, OutcomeReadsResponses, OutcomeRecordData, OutcomeRecordErrors, OutcomeRecordResponses, RecallDumpData, RecallDumpErrors, RecallDumpResponses, RecallFrameData, RecallFrameErrors, RecallFrameResponses, RecallGuardData, RecallGuardErrors, RecallGuardResponses, RecallIndexData, RecallIndexErrors, RecallIndexResponses, RecallOpenData, RecallOpenErrors, RecallOpenResponses, RecallSeenData, RecallSeenErrors, RecallSeenResponses, RecallStartData, RecallStartErrors, RecallStartResponses, RecallSubagentCoreData, RecallSubagentCoreResponses, RegenerateTokenData, RegenerateTokenErrors, RegenerateTokenResponses, RestartServerData, RestartServerErrors, RestartServerResponses, RevertMemoryData, RevertMemoryErrors, RevertMemoryResponses, SaveCurationAppliedData, SaveCurationAppliedErrors, SaveCurationAppliedResponses, SaveCurationReportData, SaveCurationReportErrors, SaveCurationReportResponses, SaveDecisionsData, SaveDecisionsErrors, SaveDecisionsResponses, SaveJournalEntryData, SaveJournalEntryErrors, SaveJournalEntryResponses, SaveMemoryData, SaveMemoryErrors, SaveMemoryResponses, SaveSessionReportData, SaveSessionReportErrors, SaveSessionReportResponses, SendDecisionsData, SendDecisionsErrors, SendDecisionsResponses, SendDoneData, SendDoneErrors, SendDoneResponses, SendRevertData, SendRevertErrors, SendRevertResponses, StartCurationData, StartCurationErrors, StartCurationResponses, StopServerData, StopServerResponses, UpdatePreferencesData, UpdatePreferencesErrors, UpdatePreferencesResponses, ValidityLevelData, ValidityLevelErrors, ValidityLevelResponses, ValidityRefreshData, ValidityRefreshResponses } from './types.gen';
+import type { AnswerDecisionsData, AnswerDecisionsErrors, AnswerDecisionsResponses, BrowseMemoriesData, BrowseMemoriesResponses, CollectDecisionsData, CollectDecisionsErrors, CollectDecisionsResponses, CreateIdentityData, CreateIdentityErrors, CreateIdentityResponses, CurationPageData, CurationPageErrors, CurationPageResponses, DeleteMemoryData, DeleteMemoryErrors, DeleteMemoryResponses, DiscardedProposalsData, DiscardedProposalsResponses, GetHealthData, GetHealthResponses, GetPreferencesData, GetPreferencesResponses, GetReportByKeyData, GetReportByKeyErrors, GetReportByKeyResponses, GetReportData, GetReportErrors, GetReportResponses, ListIdentitiesData, ListIdentitiesResponses, ListReportsData, ListReportsErrors, ListReportsResponses, MemoryAnalysisData, MemoryAnalysisErrors, MemoryAnalysisResponses, MemoryBrainData, MemoryBrainErrors, MemoryBrainResponses, MemoryCurationBriefData, MemoryCurationBriefErrors, MemoryCurationBriefResponses, MemoryCurationRefuteBriefData, MemoryCurationRefuteBriefErrors, MemoryCurationRefuteBriefResponses, MemoryFidelityData, MemoryFidelityErrors, MemoryFidelityResponses, MemoryGraphData, MemoryGraphErrors, MemoryGraphResponses, MemoryLintData, MemoryLintErrors, MemoryLintResponses, MemoryRingsData, MemoryRingsErrors, MemoryRingsResponses, MemoryWhereData, MemoryWhereErrors, MemoryWhereResponses, MigrationGroupsData, MigrationGroupsErrors, MigrationGroupsResponses, MigrationImportData, MigrationImportErrors, MigrationImportResponses, MigrationMovePersonalData, MigrationMovePersonalResponses, MigrationPlanCreateData, MigrationPlanCreateErrors, MigrationPlanCreateResponses, MigrationPlanDecideData, MigrationPlanDecideErrors, MigrationPlanDecideResponses, MigrationPlanGetData, MigrationPlanGetErrors, MigrationPlanGetResponses, MigrationPlanImportData, MigrationPlanImportErrors, MigrationPlanImportResponses, MigrationPlanListData, MigrationPlanListErrors, MigrationPlanListResponses, MigrationStartData, MigrationStartErrors, MigrationStartResponses, MoveMemoriesData, MoveMemoriesErrors, MoveMemoriesResponses, NextCallData, NextCallErrors, NextCallResponses, OpenReportData, OpenReportErrors, OpenReportResponses, OutcomeReadData, OutcomeReadErrors, OutcomeReadResponses, OutcomeReadsData, OutcomeReadsErrors, OutcomeReadsResponses, OutcomeRecordData, OutcomeRecordErrors, OutcomeRecordResponses, RecallDumpData, RecallDumpErrors, RecallDumpResponses, RecallFrameData, RecallFrameErrors, RecallFrameResponses, RecallGuardData, RecallGuardErrors, RecallGuardResponses, RecallIndexData, RecallIndexErrors, RecallIndexResponses, RecallOpenData, RecallOpenErrors, RecallOpenResponses, RecallSeenData, RecallSeenErrors, RecallSeenResponses, RecallStartData, RecallStartErrors, RecallStartResponses, RecallSubagentCoreData, RecallSubagentCoreResponses, RegenerateTokenData, RegenerateTokenErrors, RegenerateTokenResponses, RestartServerData, RestartServerErrors, RestartServerResponses, RevertMemoryData, RevertMemoryErrors, RevertMemoryResponses, SaveCurationAppliedData, SaveCurationAppliedErrors, SaveCurationAppliedResponses, SaveCurationReportData, SaveCurationReportErrors, SaveCurationReportResponses, SaveDecisionsData, SaveDecisionsErrors, SaveDecisionsResponses, SaveJournalEntryData, SaveJournalEntryErrors, SaveJournalEntryResponses, SaveMemoryData, SaveMemoryErrors, SaveMemoryResponses, SaveSessionReportData, SaveSessionReportErrors, SaveSessionReportResponses, SendDecisionsData, SendDecisionsErrors, SendDecisionsResponses, SendDoneData, SendDoneErrors, SendDoneResponses, SendRevertData, SendRevertErrors, SendRevertResponses, StartCurationData, StartCurationErrors, StartCurationResponses, StopServerData, StopServerResponses, UpdatePreferencesData, UpdatePreferencesErrors, UpdatePreferencesResponses, ValidityLevelData, ValidityLevelErrors, ValidityLevelResponses, ValidityRefreshData, ValidityRefreshResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -143,7 +143,7 @@ export const restartServer = <ThrowOnError extends boolean = false>(options?: Op
  * Stop Server
  *
  * Stop the server a moment after this answer, as Ctrl-C would; it starts again only from outside (the app or
- * `whaat serve`).
+ * `ownpast serve`).
  */
 export const stopServer = <ThrowOnError extends boolean = false>(options?: Options<StopServerData, ThrowOnError>): RequestResult<StopServerResponses, unknown, ThrowOnError> => (options?.client ?? client).post<StopServerResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -281,8 +281,8 @@ export const saveSessionReport = <ThrowOnError extends boolean = false>(options:
 /**
  * Memory Analysis
  *
- * The analysis of this identity's kept distillate, for the memory page's Elemzés to draw: the arc, the heatmap,
- * the autonomy ladder and changed views, the hub sessions and my reading.
+ * The analysis of this identity's kept distillate, for the memory page's Analysis view to draw: the arc, the
+ * heatmap, the autonomy ladder and changed views, the hub sessions and my reading.
  */
 export const memoryAnalysis = <ThrowOnError extends boolean = false>(options?: Options<MemoryAnalysisData, ThrowOnError>): RequestResult<MemoryAnalysisResponses, MemoryAnalysisErrors, ThrowOnError> => (options?.client ?? client).get<MemoryAnalysisResponses, MemoryAnalysisErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -293,9 +293,9 @@ export const memoryAnalysis = <ThrowOnError extends boolean = false>(options?: O
 /**
  * Memory Brain
  *
- * The Emlékagy on this identity's memory graph: the whole page, or with embed only the drawing, for the memory page
- * to frame and drive (its chips, search and card are the page's). When the identity keeps a distillate, it is drawn
- * too, faint.
+ * The memory brain drawn from this identity's memory graph: the whole page, or with embed only the drawing, for
+ * the memory page to frame and drive (its chips, search and card are the page's). When the identity keeps a
+ * distillate, it is drawn too, faint.
  */
 export const memoryBrain = <ThrowOnError extends boolean = false>(options?: Options<MemoryBrainData, ThrowOnError>): RequestResult<MemoryBrainResponses, MemoryBrainErrors, ThrowOnError> => (options?.client ?? client).get<MemoryBrainResponses, MemoryBrainErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -404,6 +404,23 @@ export const saveMemory = <ThrowOnError extends boolean = false>(options: Option
 });
 
 /**
+ * Move Memories
+ *
+ * Move memories into another layer with their index lines in one commit, keeping each file name; the memory keeps
+ * its first commit, last change and outcomes, so its validity goes on as before. 409 when the move cannot be done
+ * (a target taken, git refusing it), 422 when `to` is not a layer; either way nothing moved.
+ */
+export const moveMemories = <ThrowOnError extends boolean = false>(options: Options<MoveMemoriesData, ThrowOnError>): RequestResult<MoveMemoriesResponses, MoveMemoriesErrors, ThrowOnError> => (options.client ?? client).post<MoveMemoriesResponses, MoveMemoriesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/v1/memory/memories/move',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Delete Memory
  *
  * Remove a memory that was simply wrong and its index line, in one commit.
@@ -500,7 +517,7 @@ export const migrationPlanGet = <ThrowOnError extends boolean = false>(options: 
  * Migration Plan Decide
  *
  * Save the user's choice from the page into the plan, then hand the import call to the identity's migration
- * session waiting through `whaat wait migration`; without one, the answer carries the call to paste.
+ * session waiting through `ownpast wait migration`; without one, the answer carries the call to paste.
  */
 export const migrationPlanDecide = <ThrowOnError extends boolean = false>(options: Options<MigrationPlanDecideData, ThrowOnError>): RequestResult<MigrationPlanDecideResponses, MigrationPlanDecideErrors, ThrowOnError> => (options.client ?? client).post<MigrationPlanDecideResponses, MigrationPlanDecideErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -679,7 +696,8 @@ export const recallSeen = <ThrowOnError extends boolean = false>(options: Option
 /**
  * Recall Start
  *
- * memory-where --context: one SessionStart hook's part of an index or of the personal core, the loads logged.
+ * One SessionStart hook's part of the start text: an index part, the memory map or the personal core, the loads
+ * logged.
  */
 export const recallStart = <ThrowOnError extends boolean = false>(options: Options<RecallStartData, ThrowOnError>): RequestResult<RecallStartResponses, RecallStartErrors, ThrowOnError> => (options.client ?? client).post<RecallStartResponses, RecallStartErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -694,8 +712,8 @@ export const recallStart = <ThrowOnError extends boolean = false>(options: Optio
 /**
  * Recall Subagent Core
  *
- * The global index, the `reach: every-agent` core files and the memory map, for the SubagentStart hook to give
- * a subagent as context.
+ * The `reach: every-agent` core files and the memory map, for the SubagentStart hook to give a subagent as
+ * context.
  */
 export const recallSubagentCore = <ThrowOnError extends boolean = false>(options?: Options<RecallSubagentCoreData, ThrowOnError>): RequestResult<RecallSubagentCoreResponses, unknown, ThrowOnError> => (options?.client ?? client).get<RecallSubagentCoreResponses, unknown, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -722,8 +740,8 @@ export const revertMemory = <ThrowOnError extends boolean = false>(options: Opti
 /**
  * Memory Rings
  *
- * The Memória-gyűrűk on this identity's memory: the whole page, or with embed only the drawing, for the memory page
- * to frame and drive (its chips and card are the page's).
+ * The memory rings drawn from this identity's memory: the whole page, or with embed only the drawing, for the
+ * memory page to frame and drive (its chips and card are the page's).
  */
 export const memoryRings = <ThrowOnError extends boolean = false>(options?: Options<MemoryRingsData, ThrowOnError>): RequestResult<MemoryRingsResponses, MemoryRingsErrors, ThrowOnError> => (options?.client ?? client).get<MemoryRingsResponses, MemoryRingsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -734,7 +752,8 @@ export const memoryRings = <ThrowOnError extends boolean = false>(options?: Opti
 /**
  * Validity Level
  *
- * memory-validity level: score and level of these memories, rescoring a stale file first.
+ * memory-validity level: score and level of these memories, rescoring first when the scores file is stale or
+ * leaves one of them out.
  */
 export const validityLevel = <ThrowOnError extends boolean = false>(options: Options<ValidityLevelData, ThrowOnError>): RequestResult<ValidityLevelResponses, ValidityLevelErrors, ThrowOnError> => (options.client ?? client).post<ValidityLevelResponses, ValidityLevelErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

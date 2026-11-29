@@ -8,20 +8,20 @@ import pytest
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
-import whaat.cli.main as cli
+import ownpast.cli.main as cli
+from ownpast.agent import CONNECTOR, Launch
+from ownpast.config import Settings
+from ownpast.handoff.command import start_line
+from ownpast.handoff.store import CALL_SECONDS, WAIT_SECONDS, HandoffStore
+from ownpast.main import create_app
 from tests.conftest import CLAUDE_TOKEN, TOKEN, write
-from whaat.agent import CONNECTOR, Launch
-from whaat.config import Settings
-from whaat.handoff.command import start_line
-from whaat.handoff.store import CALL_SECONDS, WAIT_SECONDS, HandoffStore
-from whaat.main import create_app
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 CLAUDE = {"Authorization": f"Bearer {CLAUDE_TOKEN}"}
 ROW = {"n": 1, "file": "feedback_x.md", "actions": ["verify"], "target": None, "reason": "old", "evidence": None}
 REPORT = {"lint_summary": "0 problems", "rows": [ROW, {**ROW, "n": 2}], "unchecked": "nothing"}
 LAUNCH = Launch(argv=["claude", "--plugin-dir", "/c/claude_code"], env={"CLAUDE_CONFIG_DIR": "/cfg/claude"})
-DONE = "/whaat:session-end steps=none confirmed=report-page"
+DONE = "/ownpast:session-end steps=none confirmed=report-page"
 
 
 @pytest.fixture(autouse=True)
@@ -45,7 +45,7 @@ def saved_report(client: TestClient, report: Mapping[str, object] = REPORT) -> s
 
 
 def next_call(client: TestClient, report_id: str) -> str | None:
-    """What the session's `whaat wait curation --report` asks with the identity's token; an empty ask marks it
+    """What the session's `ownpast wait curation --report` asks with the identity's token; an empty ask marks it
     waiting."""
     response = client.post("/api/v1/handoff/next", json={"kind": "curation", "work": report_id}, headers=CLAUDE)
     assert response.status_code == 200, response.text
@@ -62,7 +62,7 @@ def test_the_start_line_runs_the_report_with_the_identity_s_agent_config(app: Te
 
     assert started == {
         "command": "cd '/w x' && CLAUDE_CONFIG_DIR=/cfg/claude claude --plugin-dir /c/claude_code"
-        " '/whaat:memory-curation report'",
+        " '/ownpast:memory-curation report'",
         "waiting": False,
     }
     assert again["waiting"] is True
@@ -71,13 +71,13 @@ def test_the_start_line_runs_the_report_with_the_identity_s_agent_config(app: Te
 def test_the_powershell_line_stops_on_a_missing_folder_and_puts_the_config_back_when_claude_ends() -> None:
     launch = Launch(argv=["claude", "--plugin-dir", "C:\\w'hat\\cc"], env={"CLAUDE_CONFIG_DIR": "C:\\o'neil\\cfg"})
 
-    line = start_line(launch, "/whaat:memory-curation report", Path("C:/p x"), powershell=True)
+    line = start_line(launch, "/ownpast:memory-curation report", Path("C:/p x"), powershell=True)
 
     assert line == (
         "Set-Location -LiteralPath 'C:/p x' -ErrorAction Stop; "
-        "$whaat_CLAUDE_CONFIG_DIR=$env:CLAUDE_CONFIG_DIR; $env:CLAUDE_CONFIG_DIR='C:\\o''neil\\cfg'; "
-        "try { claude '--plugin-dir' 'C:\\w''hat\\cc' '/whaat:memory-curation report' } "
-        "finally { $env:CLAUDE_CONFIG_DIR=$whaat_CLAUDE_CONFIG_DIR }"
+        "$ownpast_CLAUDE_CONFIG_DIR=$env:CLAUDE_CONFIG_DIR; $env:CLAUDE_CONFIG_DIR='C:\\o''neil\\cfg'; "
+        "try { claude '--plugin-dir' 'C:\\w''hat\\cc' '/ownpast:memory-curation report' } "
+        "finally { $env:CLAUDE_CONFIG_DIR=$ownpast_CLAUDE_CONFIG_DIR }"
     )
 
 
@@ -93,7 +93,7 @@ def test_the_decisions_are_saved_and_handed_once_to_the_session_waiting_for_that
         headers=ADMIN,
     ).json()
 
-    call = f"/whaat:memory-curation apply-rows report={report_id} confirmed=report-page"
+    call = f"/ownpast:memory-curation apply-rows report={report_id} confirmed=report-page"
     stored = json.loads(next((settings.identities["claude"] / "memory-curation").rglob("*.json")).read_text())
     assert (sent["handed"], sent["command"], sent["detail"]) == (True, call, None)
     assert next_call(app, "private-claude:memory-curation/another.json") is None
@@ -138,7 +138,7 @@ def test_revert_and_done_reach_the_waiting_session_in_the_order_sent(app: TestCl
 
     assert reverted["handed"] and done["handed"]
     assert next_call(app, report_id) == (
-        f"/whaat:memory-curation revert-applied-rows report={report_id} rows=2 confirmed=report-page"
+        f"/ownpast:memory-curation revert-applied-rows report={report_id} rows=2 confirmed=report-page"
     )
     assert next_call(app, report_id) == DONE
 
@@ -184,9 +184,9 @@ def test_the_wait_asks_for_its_report_until_a_call_comes_then_prints_it(monkeypa
         asked.append((path, body))
         return next(answers)
 
-    monkeypatch.setenv("WHAAT_TOKEN", CLAUDE_TOKEN)
+    monkeypatch.setenv("OWNPAST_TOKEN", CLAUDE_TOKEN)
     monkeypatch.setattr(cli, "_post_json", post)
-    monkeypatch.setattr("whaat.cli.main.time.sleep", lambda _: None)
+    monkeypatch.setattr("ownpast.cli.main.time.sleep", lambda _: None)
 
     result = CliRunner().invoke(cli.app, ["wait", "curation", "--report", "private-claude:r.json"])
     missing = CliRunner().invoke(cli.app, ["wait", "migration", "--report", "private-claude:r.json"])
@@ -263,11 +263,11 @@ def test_the_real_start_line_runs_claude_with_the_plugin_and_keeps_the_token_in_
     written = json.loads(settings_file.read_text(encoding="utf-8"))
     assert started["command"] == (
         f"CLAUDE_CONFIG_DIR={shlex.quote(str(config))} claude --plugin-dir {shlex.quote(str(CONNECTOR))}"
-        " '/whaat:memory-curation report'"
+        " '/ownpast:memory-curation report'"
     )
     assert token not in started["command"]
     assert (CONNECTOR / ".claude-plugin" / "plugin.json").is_file()
-    assert (written["model"], written["env"]["OTHER"], written["env"]["WHAAT_TOKEN"]) == ("opus", "1", token)
+    assert (written["model"], written["env"]["OTHER"], written["env"]["OWNPAST_TOKEN"]) == ("opus", "1", token)
     assert stat.S_IMODE(settings_file.stat().st_mode) == 0o600
 
 

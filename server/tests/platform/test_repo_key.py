@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from whaat.platform import repo_key
+from ownpast.platform import repo_key
 
 
 @pytest.mark.parametrize(

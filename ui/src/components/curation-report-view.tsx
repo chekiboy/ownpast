@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useMutationState, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { CurationReportBody, CurationRow, DecisionsSent, RowFigure } from "@/client";
 import {
@@ -13,15 +13,13 @@ import { ACTIONS, MemoryMap } from "@/components/curation/memory-map";
 import { Panel } from "@/components/report-frame";
 import { PasteLine } from "@/components/start-line";
 import { useTranslation } from "@/i18n";
+import { readStored } from "@/lib/stored";
 import "@/styles/curation.css";
 
-/* The curation report page: the memory map, the
-   proposals as cards with their diagrams, the filter and selection toolbar, Send / Revert / Done handed to the
-   curation session that waits for this page (`whaat wait curation`), or shown to paste when none waits. Two things
-   are whaat's own: a row can be discarded, and the user's word per row is kept in the report's JSON instead of side
-   files. */
-
 const RISKY = new Set(["delete", "merge", "move"]);
+// Send, Revert and Done share this key prefix, so a reopened confirm stays disabled while any of them is on its way
+const SENDING = ["curation-send"];
+type SendKind = "decisions" | "revert" | "done";
 type Draft = { sel: number[]; disc: number[]; notes: Record<string, string> };
 
 const isApplied = (row: CurationRow) => Boolean((row.applied ?? "").replace(/[\s—]/g, ""));
@@ -29,7 +27,7 @@ const plain = (text: string) => text.replace(/[`*]/g, "");
 
 function loadDraft(key: string): Draft {
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = readStored(key);
     if (raw) return { sel: [], disc: [], notes: {}, ...JSON.parse(raw) };
   } catch {
     /* storage unavailable: start empty */
@@ -48,7 +46,7 @@ export function CurationReportView({
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const storageKey = `whaat-curation:${reportId}`;
+  const storageKey = `ownpast-curation:${reportId}`;
   const view = useQuery(curationPageOptions({ query: { report_id: reportId } }));
 
   const [draft, setDraft] = useState<Draft>(() => loadDraft(storageKey));
@@ -137,9 +135,9 @@ export function CurationReportView({
       return { ...d, notes };
     });
 
-  const decisions = useMutation({ ...sendDecisionsMutation() });
-  const revert = useMutation({ ...sendRevertMutation() });
-  const done = useMutation({ ...sendDoneMutation() });
+  const decisions = useMutation({ ...sendDecisionsMutation(), mutationKey: [...SENDING, "decisions"] });
+  const revert = useMutation({ ...sendRevertMutation(), mutationKey: [...SENDING, "revert"] });
+  const done = useMutation({ ...sendDoneMutation(), mutationKey: [...SENDING, "done"] });
   const refresh = () => {
     void queryClient.invalidateQueries();
   };
@@ -174,7 +172,7 @@ export function CurationReportView({
       return;
     }
     const risky = apply.filter((row) => row.actions.some((action) => RISKY.has(action))).length;
-    const call = `/whaat:memory-curation apply-rows report=${reportId} confirmed=report-page`;
+    const call = `/ownpast:memory-curation apply-rows report=${reportId} confirmed=report-page`;
     const note = (row: CurationRow) => draft.notes[row.n]?.trim() || null;
     const body = {
       report_id: reportId,
@@ -203,12 +201,12 @@ export function CurationReportView({
       );
     setModal(
       <ConfirmModal
+        kind="decisions"
         kicker={kicker}
         title={apply.length ? t("curation.modal.sendTitle", { count: apply.length }) : t("curation.bar.saveDiscards")}
         confirm={t("curation.modal.sendIt")}
         onClose={close}
         onConfirm={submit}
-        pending={decisions.isPending}
       >
         {risky > 0 && <p className="cur-warn">{t("curation.modal.risky", { count: risky })}</p>}
         {newDiscards.length > 0 && <p>{t("curation.modal.discarding", { count: newDiscards.length })}</p>}
@@ -228,14 +226,14 @@ export function CurationReportView({
   };
 
   const askRevert = (row: CurationRow) => {
-    const call = `/whaat:memory-curation revert-applied-rows report=${reportId} rows=${row.n} confirmed=report-page`;
+    const call = `/ownpast:memory-curation revert-applied-rows report=${reportId} rows=${row.n} confirmed=report-page`;
     setModal(
       <ConfirmModal
+        kind="revert"
         kicker={kicker}
         title={t("curation.modal.revertTitle", { n: row.n })}
         confirm={t("curation.modal.sendIt")}
         onClose={close}
-        pending={revert.isPending}
         onConfirm={(setError) =>
           revert.mutate(
             { body: { report_id: reportId, n: row.n } },
@@ -275,11 +273,11 @@ export function CurationReportView({
     const unsent = rows.filter((row) => selected.has(row.n)).length;
     setModal(
       <ConfirmModal
+        kind="done"
         kicker={kicker}
         title={t("curation.modal.doneTitle")}
         confirm={t("curation.modal.doneSend")}
         onClose={close}
-        pending={done.isPending}
         onConfirm={(setError) =>
           done.mutate(
             { body: { report_id: reportId } },
@@ -314,7 +312,7 @@ export function CurationReportView({
       >
         <p>{t("curation.modal.doneText")}</p>
         {unsent > 0 && <p className="cur-warn">{t("curation.modal.doneUnsent", { count: unsent })}</p>}
-        <pre>/whaat:session-end steps=none confirmed=report-page</pre>
+        <pre>/ownpast:session-end steps=none confirmed=report-page</pre>
       </ConfirmModal>,
     );
   };
@@ -597,24 +595,37 @@ function Modal({
 }
 
 function ConfirmModal({
+  kind,
   kicker,
   title,
   confirm,
   onClose,
   onConfirm,
-  pending,
   children,
 }: {
+  kind: SendKind;
   kicker: string;
   title: string;
   confirm: string;
   onClose: () => void;
   onConfirm: (setError: (error: string) => void) => void;
-  pending: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const [errors, setErrors] = useState<string[]>([]);
+  const [ownErrors, setErrors] = useState<string[]>([]);
+  const [clicked, setClicked] = useState(false);
+  const sending = useIsMutating({ mutationKey: SENDING }) > 0;
+  const sends = useMutationState({
+    filters: { mutationKey: [...SENDING, kind] },
+    select: (mutation) => mutation.state,
+  });
+  // a dialog opened while a send of its own kind is on its way shows that send's refusal as its own
+  const [watched] = useState(() => sends.find((send) => send.status === "pending")?.submittedAt);
+  const refused = sends.find(
+    (send) => watched !== undefined && send.submittedAt === watched && send.status === "error",
+  );
+  const errors = refused ? [errorText(refused.error), ...ownErrors] : ownErrors;
+  const pending = clicked || sending;
   return (
     <Modal title={title} kicker={kicker} onClose={onClose}>
       {children}
@@ -632,7 +643,13 @@ function ConfirmModal({
           type="button"
           className="primary"
           disabled={pending}
-          onClick={() => onConfirm((error) => setErrors((list) => [...list, error]))}
+          onClick={() => {
+            setClicked(true);
+            onConfirm((error) => {
+              setClicked(false);
+              setErrors((list) => [...list, error]);
+            });
+          }}
         >
           {pending ? t("curation.modal.sending") : errors.length ? t("curation.modal.retry") : confirm}
         </button>
@@ -678,7 +695,6 @@ function SentModal({ result, applied, onClose }: { result: DecisionsSent; applie
   );
 }
 
-/** A row's actions in the order they run, each in its colour. */
 function Badges({ actions }: { actions: CurationRow["actions"] }) {
   return actions.map((action, i) => (
     <Fragment key={action}>

@@ -14,7 +14,7 @@ export const en = {
     persona: "persona",
     commands: "commands",
     switchPersona: "Switch persona (P)",
-    gateKicker: "Whaat?! · local agent memory",
+    gateKicker: "Ownpast · local agent memory",
     paletteLabel: "Commands",
     palettePlaceholder: "Jump to a module, a persona or a memory…",
     close: "Close",
@@ -32,11 +32,11 @@ export const en = {
     buildFailedShort: "build failed",
     stop: "Stop the server",
     stopShort: "stop",
-    stopConfirm: "Stop the server? It starts again only from the Whaat app or with `whaat serve`.",
+    stopConfirm: "Stop the server? It starts again only from the Ownpast app or with `ownpast serve`.",
     stopping: "stopping…",
     stopFailed: "stop failed",
     stopped: "The server has stopped.",
-    stoppedHint: "Start it again from the Whaat app or with `whaat serve`, then reload this page.",
+    stoppedHint: "Start it again from the Ownpast app or with `ownpast serve`, then reload this page.",
     kindServer: "server",
     switchLanguage: "Switch the language to {{name}}",
   },
@@ -128,7 +128,7 @@ export const en = {
       trust: "Trust",
       types: "Types",
       distillate: "Distillate",
-      distillateTitle: "The 2026-10-16 distillate: self-image, relationship, lexicon and gotchas, from the transcripts",
+      distillateTitle: "The identity's distillate: self-image, relationship, lexicon and gotchas, from the transcripts",
       distillatePrefix: "Distillate · ",
       brain: "Brain",
       brainMeta: "{{memories}} memories · {{edges}} connections",
@@ -163,13 +163,14 @@ export const en = {
     loadError: "Could not load the analysis: {{error}}",
     loading: "Loading the analysis…",
     kicker: "Private · distillate · {{first}} → {{last}}",
+    kickerUndated: "Private · distillate",
     arc: "Arc of growth",
     arcSub:
-      "Six stages: the first five by the batches' dates, the sixth from the journal. In each: what happened to me, and what you built in answer.",
+      "The distillate's stages, each with its span: what happened to me and, where the distillate gives it, what you built in answer.",
     me: "Me",
     heat: "Real change or just a change of topic?",
     heatSub:
-      "My recurring failures by batch (red: a named case; striped: only mentioned). Batches 1–9 come from the transcript batch notes, the 10th from my journal. This is the check against self-mythologising: a failure that disappears may be growth, but a guard may already catch it, or there was simply no occasion.",
+      "My recurring failures by batch (red: a named case; striped: only mentioned). This is the check against self-mythologising: a failure that disappears may be growth, but a guard may already catch it, or there was simply no occasion.",
     failureMode: "Failure mode",
     verdict: "Verdict",
     note: "Note",
@@ -182,9 +183,9 @@ export const en = {
     changed: "Superseded views",
     hubs: "Hub sessions",
     hubsSub:
-      "The conversations of the 9 transcript batches (09-02 → 10-15) that gave an item to all four files: they tie the most threads together (number: references in the four files). As of 2026-{{to}}: the four files have not changed since 10-16, so there is no new hub session.",
-    footer:
-      "source: distilled/self, relationship, lexicon, gotchas + notes/batch-01..09 + journal 10-16..{{to}} + shared store",
+      "The sessions the distillate marks as hubs, each with the distillate's number for it, its date and its note.",
+    asOf: "As of {{to}}.",
+    footer: "source: this identity's distillate, from distilled/graph in its folder",
   },
   home: {
     title: "Home",
@@ -225,9 +226,9 @@ export const en = {
       road: "Roadmap",
     },
     lead1:
-      "Whaat?! keeps an AI agent's past in one place, on your own machine: its journal, its reports and the decisions made on them.",
+      "Ownpast keeps an AI agent's past in one place, on your own machine: its journal, its reports and the decisions made on them.",
     lead2:
-      "The agent writes. Whaat checks what it wrote, files it and keeps every version, so the next session starts where the last one stopped.",
+      "The agent writes. Ownpast checks what it wrote, files it and keeps every version, so the next session starts where the last one stopped.",
     spotlight: {
       identity: {
         kicker: "Identity",
@@ -237,7 +238,7 @@ export const en = {
         text2:
           "Once a week it proposes changes to its own self-model, and you decide which ones stay. An identity is not a model: its name and its past stay when the model under it changes.",
         where:
-          "In Whaat today: every record names its identity, and each identity's past is kept apart. The core and the weekly proposals live in the agent's toolkit and move in later.",
+          "In Ownpast today: every record names its identity, and each identity's past is kept apart. The core and the weekly proposals live in the agent's toolkit and move in later.",
       },
       curator: {
         kicker: "Memory curator",
@@ -246,7 +247,7 @@ export const en = {
           "What the agent learns goes into a shared memory that every session reads. Once a week a curator run reviews it for duplicates and for memories that turned out wrong or stale.",
         text2: "It proposes each change as a row. You tick the ones you want, and only those are applied.",
         where:
-          "In Whaat today: the curator's weekly reports are listed here. The curator itself moves in with the memory.",
+          "In Ownpast today: the curator's weekly reports are listed here. The curator itself moves in with the memory.",
       },
       decisions: {
         kicker: "Decision layer",
@@ -255,7 +256,7 @@ export const en = {
           "Every decision you make goes into a decision log, and older ones weigh less. The agent settles routine questions from precedents you confirmed that still weigh enough, and asks you when none does.",
         text2:
           "A decision of yours is never overridden. When new evidence points elsewhere, it comes back to you as a question.",
-        where: "Coming to Whaat: deciding on the page that shows the proposal, instead of in a separate window.",
+        where: "Coming to Ownpast: deciding on the page that shows the proposal, instead of in a separate window.",
       },
     },
     today: {
@@ -265,7 +266,7 @@ export const en = {
       },
       journal: {
         title: "A journal that cannot skip a question",
-        text: "At the end of a session the agent fills in a fixed set of fields: what happened, its mistakes, your corrections, what it learned. Whaat refuses an entry with a missing or made-up field.",
+        text: "At the end of a session the agent fills in a fixed set of fields: what happened, its mistakes, your corrections, what it learned. Ownpast refuses an entry with a missing or made-up field.",
       },
       kept: {
         title: "Nothing is lost",
@@ -273,15 +274,15 @@ export const en = {
       },
       private: {
         title: "Private stays private",
-        text: "Every agent identity has a private folder of its own. Private reports are marked as private, and Whaat does not share them.",
+        text: "Every agent identity has a private folder of its own. Private reports are marked as private, and Ownpast does not share them.",
       },
       local: {
         title: "Your machine, your files",
-        text: "Whaat runs locally. What it keeps are plain files in folders you choose, readable without the app. A test copy runs beside the live one and cannot save into it.",
+        text: "Ownpast runs locally. What it keeps are plain files in folders you choose, readable without the app. A test copy runs beside the live one and cannot save into it.",
       },
       plugs: {
         title: "Plugs into your agent",
-        text: "The agent reaches Whaat through a small plug-in. The first one is for Claude Code, and the same way in is open to any command-line agent.",
+        text: "The agent reaches Ownpast through a small plug-in. The first one is for Claude Code, and the same way in is open to any command-line agent.",
       },
     },
     roadmap: {
@@ -371,7 +372,6 @@ export const en = {
       Evidence: "Evidence",
       undo: "Undo",
       revert: "Revert applied row {{n}}",
-      revertSent: "Revert sent",
       note: "Note",
       notePlaceholder: "Optional: what the session should know or do differently for this row",
       noNoteSent: "No note was sent with this row",
@@ -470,7 +470,7 @@ export const en = {
       "{{rows}}: a note goes with an option. Pick one (the note wins over it), choose Let's discuss it, or clear the note.",
     sendFailedUnknown: "the server did not say why",
     noReportHint:
-      "No report: the session ended without one, or is still running. In that session, /whaat:journal write-session-report writes it; a session that has ended can have it written from another session, from its transcript.",
+      "No report: the session ended without one, or is still running. In that session, /ownpast:journal write-session-report writes it; a session that has ended can have it written from another session, from its transcript.",
     sendFailed: "Could not send: {{error}}",
   },
   reports: {
@@ -533,7 +533,7 @@ export const en = {
   identities: {
     firstTitle: "No identity yet",
     firstNote:
-      "whaat keeps an agent's past per identity. Name the first one; it gets its own private folder and token.",
+      "Ownpast keeps an agent's past per identity. Name the first one; it gets its own private folder and token.",
     openWith: "Opens with",
     openWithNote:
       "The app does not ask at the start: it opens with this identity. Switch any time with the name in the module bar or P.",
@@ -554,14 +554,14 @@ export const en = {
     create: "Create",
     created: "{{name}} created",
     tokenNote:
-      "This is the only time the token is shown here. whaat keeps it, so it can later write it into the identity's agent config; until then it goes into that agent's settings.json as WHAAT_TOKEN.",
+      "This is the only time the token is shown here. Ownpast keeps it, so it can later write it into the identity's agent config; until then it goes into that agent's settings.json as OWNPAST_TOKEN.",
     regenerate: "new token",
     issue: "token",
     regenerateConfirm:
       "Give {{name}} a new token? The old one stops working at once; an agent that uses it has to get the new one.",
     regenerated: "{{name}}: new token",
     regeneratedNote:
-      "The old token no longer works. This is the only time the new one is shown here; whaat keeps it, so it can later write it into the identity's agent config. Until then it replaces WHAAT_TOKEN in that agent's settings.json.",
+      "The old token no longer works. This is the only time the new one is shown here; Ownpast keeps it, so it can later write it into the identity's agent config. Until then it replaces OWNPAST_TOKEN in that agent's settings.json.",
     agentConfig: "Agent config",
     agentConfigPlaceholder: "Claude config folder (needed for curation and migration)",
     agentConfigFailed: "No such folder; the agent config was not saved.",
@@ -576,7 +576,6 @@ export const en = {
     section: "Migration",
     title: "Bring memory in",
     kicker: "Identity · bring memory in",
-    action: "bring memory in",
     stamp: "into {{name}}",
     meta: "{{folder}} · instance {{instance}} · imported by the session that holds {{name}}'s token",
     mismatch:
@@ -605,7 +604,7 @@ export const en = {
     conflicts: "Conflicts · stay as they are",
     notCarried: "Index lines not carried",
     needs: "Needs a decision",
-    changes: "Brought into whaat's form",
+    changes: "Brought into Ownpast's form",
     files: "Files · {{n}}",
     inPlace: "Already in this identity's memory: nothing left to import",
     importedHere: "Imported with this plan",
@@ -624,8 +623,6 @@ export const en = {
     start: "Start the migration",
     lineNote: "Paste this line into a terminal of your own: the session makes the plan and then waits for this page.",
     lineWaiting: "A migration session of this identity already waits for this page; this line starts another one.",
-    plans: "Plans",
-    open: "open",
     failed: "It did not go through: {{detail}}",
   },
   languages: {

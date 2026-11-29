@@ -1,6 +1,6 @@
 ---
 name: session-end
-description: Use when the user ends the working session — says "végeztünk", "we're done", "that's it for today" — or a decision page sends `/whaat:session-end steps=none confirmed=report-page`. Runs whaat's session-end steps in order, each through its own skill, then closes only when nothing is left open.
+description: Use when the user ends the working session — says "végeztünk", "we're done", "that's it for today" — or a decision page sends `/ownpast:session-end steps=none confirmed=report-page`. Runs ownpast's session-end steps in order, each through its own skill, then closes only when nothing is left open.
 argument-hint: "[steps=all|none] [confirmed=report-page]"
 ---
 
@@ -12,9 +12,9 @@ One place that ends a session, so the wrap-up does not depend on a line being re
 
 - `all` (default): these steps, in this order, each through its own skill. Say in the reply which steps ran and
   which were skipped, with the reason.
-  1. **Memory:** `/whaat:memory task-end`, the session's learnings.
-  2. **Skill proposals:** `/whaat:skill-proposals session-end`.
-  3. **Journal:** `/whaat:journal write-session-entry`, the journal entry and the session report.
+  1. **Memory:** `/ownpast:memory task-end`, the session's learnings.
+  2. **Skill proposals:** `/ownpast:skill-proposals session-end`.
+  3. **Journal:** `/ownpast:journal write-session-entry`, the journal entry and the session report.
 - `none`: a scheduled run's decision page sends this from its "Done" button (`confirmed=report-page`). That run
   is not a working session: no journal entry, no skill proposals.
 

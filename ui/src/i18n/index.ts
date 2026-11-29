@@ -1,12 +1,13 @@
 import i18n from "i18next";
 import { initReactI18next, useTranslation } from "react-i18next";
 import { updatePreferences } from "@/client";
+import { readStored } from "@/lib/stored";
 import { en } from "./en";
 import { hu } from "./hu";
 
 export const LANGUAGES = ["en", "hu"] as const;
-export type Language = (typeof LANGUAGES)[number];
-const KEY = "whaat-lang";
+type Language = (typeof LANGUAGES)[number];
+const KEY = "ownpast-lang";
 
 declare module "i18next" {
   interface CustomTypeOptions {
@@ -16,7 +17,7 @@ declare module "i18next" {
 
 function stored(): Language {
   try {
-    const value = localStorage.getItem(KEY);
+    const value = readStored(KEY);
     return (LANGUAGES as readonly string[]).includes(value ?? "") ? (value as Language) : "en";
   } catch {
     return "en";
@@ -62,5 +63,4 @@ export function useLanguage(): { language: Language; setLanguage: (language: Lan
   return { language, setLanguage };
 }
 
-export type { TFunction } from "i18next";
 export { useTranslation };

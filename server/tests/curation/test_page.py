@@ -4,9 +4,9 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.config import Settings
+from ownpast.main import create_app
 from tests.conftest import CLAUDE_TOKEN, TOKEN, write
-from whaat.config import Settings
-from whaat.main import create_app
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 CLAUDE = {"Authorization": f"Bearer {CLAUDE_TOKEN}"}
@@ -43,7 +43,7 @@ def row(n: int, file: str, action: str, target: str | None = None, applied: str 
 
 
 def waiting_session(client: TestClient, report_id: str) -> None:
-    """The curation session's `whaat wait curation --report` asks once, so the page hands its clicks over."""
+    """The curation session's `ownpast wait curation --report` asks once, so the page hands its clicks over."""
     body = {"kind": "curation", "work": report_id}
     assert client.post("/api/v1/handoff/next", json=body, headers=CLAUDE).json()["call"] is None
 
@@ -75,6 +75,28 @@ def test_the_view_counts_the_map_as_the_live_page_and_draws_each_row(app: TestCl
     assert (figures[3]["from_dir"], figures[3]["dest"]) == ("acme", "")
     assert (figures[4]["size"], figures[4]["budget"]) == (1300, 1200)
     assert not any("personal" in c["file"] for d in view["map"]["dirs"] for c in d["cells"])
+
+
+def test_a_move_to_the_root_is_saved_and_drawn_with_the_root_as_its_destination(
+    app: TestClient, settings: Settings
+) -> None:
+    memory(settings.identities["claude"], "acme/feedback_far.md", "z")
+    report_id = report(app, [row(1, "`acme/feedback_far.md`", "move", "to the root")])
+
+    view = app.get("/api/v1/curation/view", params={"report_id": report_id}, headers=ADMIN).json()
+
+    assert (view["rows"][0]["from_dir"], view["rows"][0]["dest"]) == ("acme", "")
+
+
+def test_a_move_to_the_root_of_a_file_already_there_is_refused(app: TestClient, settings: Settings) -> None:
+    memory(settings.identities["claude"], "feedback_near.md", "n")
+    rows = [row(1, "`feedback_near.md`", "move", "to the root")]
+    body = {"report": {"lint_summary": "x", "rows": rows, "unchecked": "nothing"}}
+
+    response = app.post("/api/v1/journal/curation-reports", json=body, headers=CLAUDE)
+
+    assert response.status_code == 422
+    assert response.json()["detail"] == ["row 1: `move` target the root is the dir the file is in"]
 
 
 def test_a_sent_row_is_stamped_refused_again_and_open_again_after_a_revert(app: TestClient, settings: Settings) -> None:

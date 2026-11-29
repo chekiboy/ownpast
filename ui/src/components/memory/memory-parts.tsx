@@ -1,9 +1,8 @@
 import type { CardValidity, MemoryCard } from "@/client";
 import { useTranslation } from "@/i18n";
 
-export const LAYER_ORDER = ["core", "personal", "global", "project", "repo"];
-const LAYERS = ["core", "personal", "global", "project", "repo"] as const;
-const LEVELS = ["certain", "likely", "uncertain", "stale", "history", "unscored"] as const;
+export const LAYERS = ["core", "personal", "global", "project", "repo"] as const;
+export const LEVELS = ["certain", "likely", "uncertain", "stale", "history", "unscored"] as const;
 const HALFLIFE_TYPES = ["project", "reference", "feedback", "user"] as const;
 const isOne = <T extends string>(list: readonly T[], value: string): value is T => list.includes(value as T);
 
@@ -22,33 +21,18 @@ export const TYPE_COLOUR: Record<string, string> = {
   reference: "var(--blue)",
   user: "var(--red)",
 };
-export const OUTCOMES = ["held", "misled", "irrelevant"] as const;
-export const LEVEL_ORDER = ["certain", "likely", "uncertain", "stale", "history", "unscored"];
+const OUTCOMES = ["held", "misled", "irrelevant"] as const;
 
 export function cardLevel(memory: MemoryCard): string {
   return (memory.validity && levelOf(memory.validity)) || "unscored";
 }
 
-export function levelOf(validity: CardValidity): string | null {
+function levelOf(validity: CardValidity): string | null {
   return validity.history ? "history" : (validity.level ?? null);
 }
 
-export function LevelStamp({ validity }: { validity: CardValidity | null }) {
-  const level = validity && levelOf(validity);
-  const labels = useMemoryLabels();
-  if (!validity || !level) {
-    return <span />;
-  }
-  return (
-    <span className={`vstamp ${level}`} title={labels.level(level)}>
-      {level}
-      {validity.score != null && ` ${validity.score.toFixed(2)}`}
-    </span>
-  );
-}
-
-/* The halflife of the pilot (distilled/pilot), by the memory's type: an estimate, shown only on the opened card. */
-export const HALFLIFE: Record<(typeof HALFLIFE_TYPES)[number], number> = {
+/* The halflife by the memory's type: an estimate. */
+const HALFLIFE: Record<(typeof HALFLIFE_TYPES)[number], number> = {
   project: 30,
   reference: 90,
   feedback: 120,

@@ -25,8 +25,6 @@ const SECTIONS = [
   ["st-general", "general"],
 ] as const;
 
-/* The app's settings in one place, kept in the instance's preferences file: the language, the identity the app opens
-   with, and each identity's agent config folder. */
 function Settings() {
   const { t } = useTranslation();
   usePageHeading(sectionTitle("Settings"), [{ label: t("settings.title") }]);
@@ -78,8 +76,6 @@ function Settings() {
   );
 }
 
-/* Who whaat works with: the identity the app opens with, the identities with their folder and token,
-   and adding one; the only place an identity is created. */
 function Identities() {
   const { t } = useTranslation();
   const { preferences, update } = usePreferences();
@@ -209,7 +205,7 @@ function Identities() {
 }
 
 /* An identity's own Claude Code config folder: a session of that identity started from the app's line runs claude
-   with it, whaat's plugin and the identity's token; curation and migration need it. */
+   with it, ownpast's plugin and the identity's token; curation and migration need it. */
 function AgentConfig({ identity, current }: { identity: string; current: string }) {
   const { t } = useTranslation();
   const { update } = usePreferences();

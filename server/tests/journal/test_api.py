@@ -8,14 +8,14 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.config import Settings
+from ownpast.git import GitCommitter
+from ownpast.journal.schemas import JournalEntry
+from ownpast.journal.service import JournalService
+from ownpast.journal.store import FileJournalStore
+from ownpast.reports.store import roots_from
 from tests.conftest import CLAUDE_TOKEN, TOKEN, write
 from tests.journal.samples import BLOCK
-from whaat.config import Settings
-from whaat.git import GitCommitter
-from whaat.journal.schemas import JournalEntry
-from whaat.journal.service import JournalService
-from whaat.journal.store import FileJournalStore
-from whaat.reports.store import roots_from
 
 AUTH = {"Authorization": f"Bearer {CLAUDE_TOKEN}"}
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
@@ -46,7 +46,7 @@ def document(settings: Settings, rel: str = ENTRY) -> Any:
 
 
 def test_a_block_is_stored_as_sent_with_its_envelope_in_the_same_file(client: TestClient, settings: Settings) -> None:
-    saved = save(client, session="a976c334", entry_date="2026-10-29", block=BLOCK, tags=["whaat"])
+    saved = save(client, session="a976c334", entry_date="2026-10-29", block=BLOCK, tags=["ownpast"])
 
     stored = document(settings)
     block = stored["body"]["blocks"][0]
@@ -56,8 +56,8 @@ def test_a_block_is_stored_as_sent_with_its_envelope_in_the_same_file(client: Te
         "kind": "journal",
         "session": "a976c334",
         "identity": "claude",
-        "writer": "whaat:journal",
-        "tags": ["whaat"],
+        "writer": "ownpast:journal",
+        "tags": ["ownpast"],
     }
     assert saved["report_id"] == f"private-claude:{ENTRY}"
     assert not (settings.identities["claude"] / ENTRY).with_suffix(".meta.json").exists()
@@ -67,22 +67,22 @@ def test_a_block_is_stored_as_sent_with_its_envelope_in_the_same_file(client: Te
 
 def test_a_later_block_is_appended_and_tags_only_grow(client: TestClient, settings: Settings) -> None:
     second = {**BLOCK, "about": "The second block."}
-    first = save(client, session="a976c334", entry_date="2026-10-29", block=BLOCK, tags=["whaat", "identity"])
-    again = save(client, session="a976c334", entry_date="2026-10-29", block=second, tags=["journal", "whaat"])
+    first = save(client, session="a976c334", entry_date="2026-10-29", block=BLOCK, tags=["ownpast", "identity"])
+    again = save(client, session="a976c334", entry_date="2026-10-29", block=second, tags=["journal", "ownpast"])
 
     stored = document(settings)
     assert [block["about"] for block in stored["body"]["blocks"]] == [BLOCK["about"], "The second block."]
-    assert stored["envelope"]["tags"] == ["whaat", "identity", "journal"]
+    assert stored["envelope"]["tags"] == ["ownpast", "identity", "journal"]
     assert (first["appended"], again["appended"]) == (False, True)
 
 
 def test_the_detail_gives_the_blocks_and_the_list_filters_by_session_and_tag(client: TestClient) -> None:
-    save(client, session="a976c334", entry_date="2026-10-29", block=BLOCK, tags=["whaat"])
+    save(client, session="a976c334", entry_date="2026-10-29", block=BLOCK, tags=["ownpast"])
     report_id = f"private-claude:{ENTRY}"
 
     detail = client.get(f"/api/v1/reports/{report_id}", headers=AUTH).json()
     by_session = client.get("/api/v1/reports", params={"session": "a976c334"}, headers=AUTH).json()
-    by_tag = client.get("/api/v1/reports", params={"tag": "whaat"}, headers=AUTH).json()
+    by_tag = client.get("/api/v1/reports", params={"tag": "ownpast"}, headers=AUTH).json()
 
     assert detail["envelope_source"] == "embedded"
     assert detail["body"]["format"] == "journal"

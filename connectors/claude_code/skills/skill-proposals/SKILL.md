@@ -24,14 +24,13 @@ noted again.
 
 1. Collect this session's notes: the calls of this skill with `note` args. After a compaction they may be gone
    from the context: search the transcript (`<config dir>/projects/*/<session id>.jsonl`) for `Skill` tool calls
-   whose `skill` is `whaat:skill-proposals` and whose `args` start with `note `. Then check the whole session
+   whose `skill` is `ownpast:skill-proposals` and whose `args` start with `note `. Then check the whole session
    against the question above for a candidate no note caught. Leave out a candidate the user already decided on
    in this session.
 2. For each candidate left, propose, in the reply, a new skill or an addition to the skill that already covers
    that work:
    - its name and trigger, i.e. when it should fire;
-   - its level: one repo's `.claude/skills/`, or `~/.claude/skills/` with its source in the framework repo's
-     `.claude/templates/skills/` when it holds across projects;
+   - its level: one repo's `.claude/skills/`, or `~/.claude/skills/` when it holds across projects;
    - what it bundles (script, steps) and which recipe memories it takes over; those shrink to the traps the
      skill does not cover.
 3. Ask once whether to build each one, one choice per question. Build it only on the user's yes; a no drops it.

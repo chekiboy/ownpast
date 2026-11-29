@@ -7,8 +7,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.memory.recall import Roots
+from ownpast.memory.validity import OUTCOMES_LOG, anchor_day, recall_outcomes, session_memories, source_weight
 from tests.conftest import TOKEN, write
-from whaat.memory.validity import OUTCOMES_LOG, anchor_day, recall_outcomes, source_weight
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 TODAY = datetime.date.today()
@@ -137,6 +138,24 @@ def test_a_read_is_logged_and_a_weak_memory_named_but_not_a_personal_one_or_an_i
     assert post(client, trial, "outcome/reads", session="other000").json()["text"] == (
         "no store reads logged for session other000"
     )
+
+
+def test_a_full_session_id_finds_what_its_first_8_characters_logged(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    memory = folder / "memory"
+    post(client, trial, "outcome/read", session="abcd1234ef", path=str(memory / "acme/shop/feedback_new.md"))
+    body = {"session": "abcd1234ef", "file": "acme/shop/feedback_old.md", "because": "the task matches"}
+    client.post("/api/v1/memory/recall/open", json=body, headers=trial)
+
+    reads = post(client, trial, "outcome/reads", session="abcd1234ef").json()["text"]
+    recalled = session_memories(Roots(memory, memory / "personal", folder / "state"), "abcd1234ef")
+
+    assert reads.splitlines() == [
+        "acme/shop/feedback_new.md",
+        "acme/shop/feedback_old.md — recall, because: the task matches",
+    ]
+    assert recalled == {"acme/shop/feedback_new.md", "acme/shop/feedback_old.md"}
 
 
 def test_record_keeps_memories_the_session_read_or_recalled_and_a_held_one_is_rescored_at_once(
@@ -347,6 +366,24 @@ def test_level_names_each_memory_as_memory_validity_does(
         "acme/shop/feedback_gone.md: history, superseded by acme/shop/feedback_now.md",
         "acme/shop/none.md: not a memory in the store",
     ]
+
+
+def test_level_scores_a_memory_saved_after_the_days_scores(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    post(client, trial, "validity/level", paths=["acme/shop/feedback_new.md"])
+    post(
+        client,
+        trial,
+        "memories",
+        path="acme/shop/feedback_later.md",
+        content=memory_file("feedback_later", source="measured"),
+        trigger="When later",
+    )
+
+    text = post(client, trial, "validity/level", paths=["acme/shop/feedback_later.md"]).json()["text"]
+
+    assert text == "acme/shop/feedback_later.md: certain 1.00 (0 days, source measured)"
 
 
 def test_a_returning_memory_carries_its_truthness_and_validity(

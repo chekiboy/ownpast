@@ -1,28 +1,30 @@
 #!/usr/bin/env bash
-# Builds a double-clickable macOS app with the whaat icon: it starts the server unless it runs and opens whaat in an
+# Builds a double-clickable macOS app with the ownpast icon: it starts the server unless it runs and opens ownpast in an
 # app window, with no Terminal window.
 # Usage: scripts/macos/build-app [target folder, default ~/Applications] [instance, e.g. dev; default the live one]
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/../.." && pwd)"
 TARGET="${1:-$HOME/Applications}"
 INSTANCE="${2:-}"
-NAME="Whaat${INSTANCE:+ ($INSTANCE)}"
-ID="com.whaat-agent.ai${INSTANCE:+.$INSTANCE}"
+NAME="Ownpast${INSTANCE:+ ($INSTANCE)}"
+ID="com.ownpast-agent.ai${INSTANCE:+.$INSTANCE}"
 APP="$TARGET/$NAME.app"
+VERSION="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$REPO/server/pyproject.toml")"
 UV="$(command -v uv)" || { echo "uv not found on PATH" >&2; exit 1; }
 WORK="$(mktemp -d)"
+trap 'rm -r "$WORK"' EXIT
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 # the icon: the favicon rendered at 1024 px, then every size macOS asks for
 qlmanage -t -s 1024 -o "$WORK" "$REPO/ui/public/favicon.svg" >/dev/null 2>&1
-mkdir -p "$WORK/whaat.iconset"
+mkdir -p "$WORK/ownpast.iconset"
 for size in 16 32 128 256 512; do
-  sips -z "$size" "$size" "$WORK/favicon.svg.png" --out "$WORK/whaat.iconset/icon_${size}x${size}.png" >/dev/null
+  sips -z "$size" "$size" "$WORK/favicon.svg.png" --out "$WORK/ownpast.iconset/icon_${size}x${size}.png" >/dev/null
   double=$((size * 2))
-  sips -z "$double" "$double" "$WORK/favicon.svg.png" --out "$WORK/whaat.iconset/icon_${size}x${size}@2x.png" >/dev/null
+  sips -z "$double" "$double" "$WORK/favicon.svg.png" --out "$WORK/ownpast.iconset/icon_${size}x${size}@2x.png" >/dev/null
 done
-iconutil -c icns "$WORK/whaat.iconset" -o "$APP/Contents/Resources/whaat.icns"
+iconutil -c icns "$WORK/ownpast.iconset" -o "$APP/Contents/Resources/ownpast.icns"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -32,23 +34,23 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>$NAME</string>
   <key>CFBundleDisplayName</key><string>$NAME</string>
   <key>CFBundleIdentifier</key><string>$ID</string>
-  <key>CFBundleExecutable</key><string>whaat</string>
-  <key>CFBundleIconFile</key><string>whaat</string>
+  <key>CFBundleExecutable</key><string>ownpast</string>
+  <key>CFBundleIconFile</key><string>ownpast</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
   <key>LSUIElement</key><true/>
 </dict>
 </plist>
 PLIST
 
-cat > "$APP/Contents/MacOS/whaat" <<LAUNCH
+cat > "$APP/Contents/MacOS/ownpast" <<LAUNCH
 #!/bin/bash
 # Built by scripts/macos/build-app; rebuild it when the repo or uv moves.
 mkdir -p "\$HOME/Library/Logs"
 cd "$REPO/server" || exit 1
-${INSTANCE:+export WHAAT_INSTANCE="$INSTANCE"}
-exec "$UV" run whaat app >>"\$HOME/Library/Logs/whaat-app.log" 2>&1
+${INSTANCE:+export OWNPAST_INSTANCE="$INSTANCE"}
+exec "$UV" run ownpast app >>"\$HOME/Library/Logs/ownpast-app.log" 2>&1
 LAUNCH
-chmod +x "$APP/Contents/MacOS/whaat"
+chmod +x "$APP/Contents/MacOS/ownpast"
 touch "$APP"
 echo "$APP"

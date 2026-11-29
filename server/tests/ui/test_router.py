@@ -4,17 +4,16 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.config import Settings
+from ownpast.main import create_app
+from ownpast.reports.store import report_key, report_url
 from tests.conftest import TOKEN, write
-from whaat.cli.main import report_url
-from whaat.config import Settings
-from whaat.main import create_app
-from whaat.reports.store import report_key
 
 
 @pytest.fixture
 def built(settings: Settings, tmp_path: Path) -> TestClient:
     dist = tmp_path / "dist"
-    write(dist / "index.html", '<meta name="whaat-token" content="%WHAAT_TOKEN%" /><div id="root"></div>')
+    write(dist / "index.html", '<meta name="ownpast-token" content="%OWNPAST_TOKEN%" /><div id="root"></div>')
     write(dist / "assets/index-abc.js", "console.log(1)")
     write(tmp_path / "secret.txt", "outside")
     return TestClient(create_app(replace(settings, ui_dir=dist), TOKEN))
@@ -58,9 +57,19 @@ def test_an_unbuilt_ui_says_how_to_build_it(settings: Settings, tmp_path: Path) 
 
 
 def test_the_report_url_hides_the_path_behind_its_key(settings: Settings) -> None:
-    url = report_url(settings, "private-claude:session-reports/2026/10/x.json")
+    url = report_url(settings.public_url, "private-claude:session-reports/2026/10/x.json")
 
     assert (
-        url == f"http://whaat.localhost:1111/ui/reports/{report_key('private-claude:session-reports/2026/10/x.json')}"
+        url == f"http://ownpast.localhost:1111/ui/reports/{report_key('private-claude:session-reports/2026/10/x.json')}"
     )
     assert "session-reports" not in url and "private-claude" not in url
+
+
+@pytest.mark.parametrize("placeholder", ["%OWNPAST_TOKEN%", "%WHAAT_TOKEN%"])
+def test_a_ui_built_before_or_after_the_rename_gets_the_token(
+    settings: Settings, tmp_path: Path, placeholder: str
+) -> None:
+    write(tmp_path / "dist/index.html", f'<meta name="token" content="{placeholder}" />')
+    client = TestClient(create_app(replace(settings, ui_dir=tmp_path / "dist"), TOKEN))
+
+    assert f'content="{TOKEN}"' in client.get("/ui/").text

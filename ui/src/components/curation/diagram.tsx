@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 
 import type { CurationRow, RowFigure } from "@/client";
+import { STORE_LEVELS } from "@/components/curation/memory-map";
 import { useTranslation } from "@/i18n";
 
 /** The change drawn for one proposal, followed by the sentence on what
@@ -76,7 +77,7 @@ function Figure({
             <span className="cur-node dirnode result">{where(dest)}</span>
           </div>
           <div className="cur-track">
-            {(["global", "project", "repo"] as const).map((level) => (
+            {STORE_LEVELS.map((level) => (
               <span key={level} className={`cur-lvl${level === here ? " from" : ""}${level === there ? " to" : ""}`}>
                 <i />
                 {level}
@@ -166,7 +167,7 @@ function SizeBar({ size, budget }: { size: number; budget: number }) {
   );
 }
 
-export function levelOf(dir: string): "global" | "project" | "repo" {
+function levelOf(dir: string): "global" | "project" | "repo" {
   if (!dir) return "global";
   return dir.includes("/") ? "repo" : "project";
 }

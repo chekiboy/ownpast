@@ -6,7 +6,7 @@ You trigger it by ending the session in plain words ("we're done", "that's it fo
 
 ## Session end: one place that closes a session
 
-The `/whaat:session-end` skill runs these steps in order, each through its own skill:
+The `/ownpast:session-end` skill runs these steps in order, each through its own skill:
 1. **Memory:** the agent saves what the session taught it, and records whether the memories it recalled held up (see [Memory](memory.md)).
 2. **Skill proposals:** the agent asks whether something it did should become a reusable skill.
 3. **Journal:** the journal entry and the session report.
@@ -37,9 +37,9 @@ A page about the whole session:
 
 The report is written in the language you work in. One session has one report; a later run rewrites it.
 
-## How Whaat stores them
+## How Ownpast stores them
 
-The agent fills in fixed fields; Whaat checks every field, refuses unknown or missing ones, and saves each document as JSON in the identity's folder, one commit per document. A save that Whaat refuses says what to fix. Both show up on the [Reports](reports.md) page, the journal next to its session's report; the agent also gives you the report's id, which `whaat open <id>` opens.
+The agent fills in fixed fields; Ownpast checks every field, refuses unknown or missing ones, and saves each document as JSON in the identity's folder, one commit per document. A save that Ownpast refuses says what to fix. Both show up on the [Reports](reports.md) page, the journal next to its session's report; the agent also gives you the report's id, which `ownpast open <id>` opens.
 
 ## Skill proposals
 
@@ -49,9 +49,9 @@ During the work, when the agent repeats a procedure someone will run again (step
 
 | Skill or command | What it does |
 |---|---|
-| `/whaat:session-end` | Runs the session-end steps in order |
-| `/whaat:journal write-session-entry` | Writes the journal entry and the session report |
-| `/whaat:journal write-session-report` | Writes only the session report, e.g. when you ask for a summary |
-| `/whaat:skill-proposals` | Notes a candidate during the work; proposes them at session end |
-| `whaat journal save` | Saves a journal entry |
-| `whaat journal save-report` | Saves a session report, replacing that session's earlier one |
+| `/ownpast:session-end` | Runs the session-end steps in order |
+| `/ownpast:journal write-session-entry` | Writes the journal entry and the session report |
+| `/ownpast:journal write-session-report` | Writes only the session report, e.g. when you ask for a summary |
+| `/ownpast:skill-proposals` | Notes a candidate during the work; proposes them at session end |
+| `ownpast journal save` | Saves a journal entry |
+| `ownpast journal save-report` | Saves a session report, replacing that session's earlier one |

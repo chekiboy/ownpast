@@ -1,8 +1,8 @@
 import json
 
-from whaat.distilled.schemas import DistilledGraph
-from whaat.memory import brain
-from whaat.memory.schemas import GraphNode, MemoryGraph
+from ownpast.distilled.schemas import DistilledGraph
+from ownpast.memory import brain
+from ownpast.memory.schemas import GraphNode, MemoryGraph
 
 
 def node(name: str, trigger: str = "", type_: str = "feedback", path: str | None = None) -> GraphNode:

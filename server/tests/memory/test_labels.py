@@ -1,4 +1,4 @@
-from whaat.memory.labels import LABELS, label
+from ownpast.memory.labels import LABELS, label
 
 
 def test_every_language_has_the_same_words() -> None:

@@ -10,7 +10,7 @@ import { useTranslation } from "@/i18n";
 import { IDENTITY_ID } from "@/lib/identities";
 
 /** Adding an identity: a name, then its token, shown once with a copy button (here, or by the caller that takes
-    `onCreated`). The server keeps the token too, so whaat can later write it into the identity's agent config. */
+    `onCreated`). The server keeps the token too, so ownpast can later write it into the identity's agent config. */
 export function CreateIdentity({ onCreated }: { onCreated?: (identity: CreatedIdentity) => void }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -63,7 +63,6 @@ export function CreateIdentity({ onCreated }: { onCreated?: (identity: CreatedId
   );
 }
 
-/** A token shown once: created with its identity, or regenerated, with a copy button. */
 export function TokenOnce({ issued, regenerated = false }: { issued: CreatedIdentity; regenerated?: boolean }) {
   const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
@@ -81,7 +80,7 @@ export function TokenOnce({ issued, regenerated = false }: { issued: CreatedIden
       <b>■ {t(regenerated ? "identities.regenerated" : "identities.created", { name: issued.id })}</b>
       <p>{t(regenerated ? "identities.regeneratedNote" : "identities.tokenNote")}</p>
       <div className="id-token">
-        <code>WHAAT_TOKEN={issued.token}</code>
+        <code>OWNPAST_TOKEN={issued.token}</code>
         <button type="button" onClick={copy}>
           ⧉ {copied ? t("identities.copied") : t("identities.copy")}
         </button>

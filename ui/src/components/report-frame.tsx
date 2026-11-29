@@ -15,7 +15,12 @@ export function ReportFrame({
   children: ReactNode;
 }) {
   usePageHeading(title, crumbs, source);
-  return <div className="rp">{children}</div>;
+  return (
+    <div className="rp">
+      <h1 className="rp-title">{title}</h1>
+      {children}
+    </div>
+  );
 }
 
 export function Pins({

@@ -1,0 +1,227 @@
+import json
+import os
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from ownpast.platform.paths import LEGACY_APP_NAME, state_dir
+
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = 1111
+LIVE_INSTANCE = "live"
+OTHER_INSTANCE_PORT = 1112
+HOSTNAME_SUFFIX = "ownpast.localhost"
+LEGACY_HOSTNAME_SUFFIX = "whaat.localhost"
+# each setting is OWNPAST_<name>; WHAAT_<name>, its name before 0.6, is still read until 1.0
+SETTING_PREFIXES = ("OWNPAST_", "WHAAT_")
+DEFAULT_IDENTITY = "wHaat"
+SHARED_ROOT_KEY = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
+# a report's id starts with its root's key, and an identity's own root is private-<identity>
+PRIVATE_ROOT_PREFIX = "private-"
+IDENTITIES_SHAPE = "OWNPAST_IDENTITIES must be a JSON object of identity id → private folder"
+SHARED_REPORTS_SHAPE = (
+    'OWNPAST_SHARED_REPORTS must be a JSON object of root key → {"path": folder, "dirs": [report dirs below it]}'
+)
+# an identity's id may hold capitals (wHaat); two ids that differ only in case are refused, since the id is a folder
+# and file name on a case-insensitive file system
+IDENTITY_NAME = r"[A-Za-z][A-Za-z0-9-]{0,31}"
+IDENTITY_ID = re.compile(f"^{IDENTITY_NAME}$")
+INSTANCE_ID = re.compile(r"^[a-z][a-z0-9-]{0,31}$")
+REPO_ROOT = Path(__file__).resolve().parents[3]
+IN_CHECKOUT = (REPO_ROOT / "server" / "pyproject.toml").is_file()
+
+
+def checkout_or_package(in_checkout: str, in_package: str) -> Path:
+    """A folder of the git checkout this code runs from; an installed package has none, so it gets the copy the build
+    put into the package."""
+    if IN_CHECKOUT:
+        return REPO_ROOT / in_checkout
+    return Path(__file__).resolve().parent / in_package
+
+
+DEFAULT_UI_DIR = checkout_or_package("ui/dist", "ui_dist")
+CONNECTOR = checkout_or_package("connectors/claude_code", "connector")
+
+
+class IdentityConfigError(ValueError):
+    pass
+
+
+class SharedReportsConfigError(ValueError):
+    pass
+
+
+@dataclass(frozen=True)
+class Settings:
+    shared_roots: dict[str, Path]
+    identities: dict[str, Path]
+    state_dir: Path
+    shared_report_dirs: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    default_identity: str = DEFAULT_IDENTITY
+    host: str = DEFAULT_HOST
+    port: int = DEFAULT_PORT
+    instance: str = LIVE_INSTANCE
+    hostname: str = HOSTNAME_SUFFIX
+    ui_dir: Path | None = None
+    browser: str | None = None
+    agent_token: str | None = None
+    memory_repo_roots: tuple[Path, ...] = ()
+
+    def __post_init__(self) -> None:
+        validate_identities(self.identities)
+        if not INSTANCE_ID.match(self.instance):
+            raise ValueError(f"instance name {self.instance!r} must match {INSTANCE_ID.pattern}")
+
+    @property
+    def local_url(self) -> str:
+        """The address on this machine, `host` and `port`; a browser uses `public_url`."""
+        return f"http://{self.host}:{self.port}"
+
+    @property
+    def public_url(self) -> str:
+        """The address a browser uses; the CLI itself always connects to `host`."""
+        return f"http://{self.hostname}:{self.port}"
+
+
+def same_identity(identity: str, other: str) -> bool:
+    return identity.casefold() == other.casefold()
+
+
+def validate_identities(identities: dict[str, Path]) -> None:
+    for identity in identities:
+        if not IDENTITY_ID.match(identity):
+            raise IdentityConfigError(f"identity id {identity!r} must match {IDENTITY_ID.pattern}")
+    for identity in identities:
+        for other in identities:
+            if identity < other and same_identity(identity, other):
+                raise IdentityConfigError(f"the identities {identity!r} and {other!r} differ only in case")
+    resolved = {identity: root.expanduser().resolve() for identity, root in identities.items()}
+    for identity, root in resolved.items():
+        for other, other_root in resolved.items():
+            if identity < other and (root.is_relative_to(other_root) or other_root.is_relative_to(root)):
+                raise IdentityConfigError(
+                    f"the private folders of {identity!r} and {other!r} overlap: {root}, {other_root}"
+                )
+
+
+def _settings_env(path: Path) -> dict[str, str]:
+    try:
+        env = json.loads(path.read_text(encoding="utf-8")).get("env", {})
+    except (OSError, ValueError):
+        return {}
+    return {key: str(value) for key, value in env.items()} if isinstance(env, dict) else {}
+
+
+def _identities(raw: str | None) -> dict[str, Path]:
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except ValueError as err:
+        raise IdentityConfigError(IDENTITIES_SHAPE) from err
+    if not isinstance(parsed, dict) or not all(isinstance(value, str) for value in parsed.values()):
+        raise IdentityConfigError(IDENTITIES_SHAPE)
+    return {str(identity): Path(folder).expanduser() for identity, folder in parsed.items()}
+
+
+def _live_identities(raw: str | None) -> dict[str, Path]:
+    if not raw:
+        return {}
+    try:
+        return _identities(raw)
+    except IdentityConfigError as err:
+        raise IdentityConfigError(str(err).replace("OWNPAST_IDENTITIES", "OWNPAST_LIVE_IDENTITIES")) from err
+
+
+def _shared_reports(raw: str | None) -> dict[str, tuple[Path, tuple[str, ...]]]:
+    if not raw:
+        return {}
+    try:
+        parsed = json.loads(raw)
+    except ValueError as err:
+        raise SharedReportsConfigError(SHARED_REPORTS_SHAPE) from err
+    if not isinstance(parsed, dict):
+        raise SharedReportsConfigError(SHARED_REPORTS_SHAPE)
+    roots = {}
+    for key, root in parsed.items():
+        if not SHARED_ROOT_KEY.match(key) or key.startswith(PRIVATE_ROOT_PREFIX):
+            raise SharedReportsConfigError(
+                f"shared root key {key!r} must match {SHARED_ROOT_KEY.pattern} and not start with {PRIVATE_ROOT_PREFIX}"
+            )
+        dirs = root.get("dirs") if isinstance(root, dict) else None
+        if (
+            not isinstance(root, dict)
+            or not isinstance(root.get("path"), str)
+            or not isinstance(dirs, list)
+            or not all(isinstance(name, str) for name in dirs)
+        ):
+            raise SharedReportsConfigError(SHARED_REPORTS_SHAPE)
+        roots[key] = (Path(root["path"]).expanduser(), tuple(dirs))
+    return roots
+
+
+def claude_settings_file() -> Path:
+    """The settings.json of the Claude Code config that runs us, so a separate CLAUDE_CONFIG_DIR stays separate."""
+    config_dir = os.environ.get("CLAUDE_CONFIG_DIR")
+    return (Path(config_dir).expanduser() if config_dir else Path.home() / ".claude") / "settings.json"
+
+
+def instance_identity_folder(instance_state_dir: Path, identity: str) -> Path:
+    """Where an instance other than live keeps an identity's data, so it never writes into the live archive."""
+    return instance_state_dir / "identities" / identity
+
+
+def load_settings(settings_file: Path | None = None) -> Settings:
+    settings_env = _settings_env(settings_file or claude_settings_file())
+
+    def lookup(name: str) -> str | None:
+        return os.environ.get(name) or settings_env.get(name)
+
+    def prefixed_setting(name: str) -> tuple[str, str] | None:
+        """The prefix and value of a setting: the process env before settings.json, within each the current name
+        first."""
+        for source in (os.environ, settings_env):
+            for prefix in SETTING_PREFIXES:
+                if value := source.get(prefix + name):
+                    return prefix, value
+        return None
+
+    def setting(name: str) -> str | None:
+        hit = prefixed_setting(name)
+        return hit[1] if hit else None
+
+    default_identity = setting("DEFAULT_IDENTITY") or DEFAULT_IDENTITY
+    identities = _identities(setting("IDENTITIES"))
+    instance = setting("INSTANCE") or LIVE_INSTANCE
+    live = instance == LIVE_INSTANCE
+    custom_state_dir = prefixed_setting("STATE_DIR")
+    suffix = "" if live else f"-{instance}"
+    instance_state_dir = Path(custom_state_dir[1]).expanduser() if custom_state_dir else state_dir(suffix)
+    # browser storage is per origin, so an install from before 0.6 keeps its hostname
+    from_before_0_6 = (
+        custom_state_dir[0] == "WHAAT_" if custom_state_dir else instance_state_dir.name == LEGACY_APP_NAME + suffix
+    )
+    hostname_suffix = LEGACY_HOSTNAME_SUFFIX if from_before_0_6 else HOSTNAME_SUFFIX
+    if live:
+        identities = {**_live_identities(setting("LIVE_IDENTITIES")), **identities}
+    shared = _shared_reports(setting("SHARED_REPORTS"))
+    if not any(same_identity(default_identity, identity) for identity in identities):
+        identities[default_identity] = instance_identity_folder(instance_state_dir, default_identity)
+    custom_ui_dir = setting("UI_DIR")
+    return Settings(
+        shared_roots={key: path for key, (path, _) in shared.items()},
+        shared_report_dirs={key: dirs for key, (_, dirs) in shared.items()},
+        identities=identities,
+        state_dir=instance_state_dir,
+        default_identity=default_identity,
+        host=setting("HOST") or DEFAULT_HOST,
+        port=int(setting("PORT") or (DEFAULT_PORT if live else OTHER_INSTANCE_PORT)),
+        instance=instance,
+        hostname=setting("HOSTNAME") or (hostname_suffix if live else f"{instance}.{hostname_suffix}"),
+        ui_dir=Path(custom_ui_dir).expanduser() if custom_ui_dir else DEFAULT_UI_DIR,
+        browser=setting("BROWSER"),
+        agent_token=setting("TOKEN"),
+        memory_repo_roots=tuple(
+            Path(root).expanduser() for root in (lookup("MEMORY_REPO_ROOTS") or "").split(os.pathsep) if root
+        ),
+    )

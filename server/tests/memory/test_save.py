@@ -5,8 +5,8 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.config import Settings
 from tests.conftest import TOKEN, write
-from whaat.config import Settings
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 CONTENT = "---\nname: feedback_x\ndescription: When x\ntype: feedback\n---\nDo x.\n**Why:** y.\n**How to apply:** z.\n"
@@ -276,7 +276,7 @@ def test_a_lint_that_fails_after_the_commit_is_a_warning_not_a_failed_save(
     def broken(*args: object, **kwargs: object) -> None:
         raise OSError("disk went away")
 
-    monkeypatch.setattr("whaat.memory.lint.scan", broken)
+    monkeypatch.setattr("ownpast.memory.lint.scan", broken)
 
     response = save(client, trial)
 

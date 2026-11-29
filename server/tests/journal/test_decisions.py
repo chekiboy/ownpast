@@ -10,10 +10,10 @@ import pytest
 from fastapi.testclient import TestClient
 from typer.testing import CliRunner
 
+from ownpast.cli import main as cli
+from ownpast.config import Settings
+from ownpast.reports.types.decisions import DecisionsBodyIn
 from tests.conftest import CLAUDE_TOKEN, TOKEN, write
-from whaat.cli import main as cli
-from whaat.config import Settings
-from whaat.reports.types.decisions import DecisionsBodyIn
 
 AUTH = {"Authorization": f"Bearer {CLAUDE_TOKEN}"}
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
@@ -137,6 +137,13 @@ def test_a_page_whose_options_repeat_or_recommend_twice_is_refused(client: TestC
     assert save(client, {**PAGE, "rows": [repeated]}).status_code == 422
 
 
+def test_a_page_whose_row_numbers_repeat_is_refused(client: TestClient) -> None:
+    saved = save(client, {**PAGE, "rows": [ROWS[0], {**ROWS[1], "n": 1}]})
+
+    assert saved.status_code == 422
+    assert "row numbers must be unique" in saved.text
+
+
 def test_the_list_shows_a_page_as_waiting_until_it_is_answered(client: TestClient) -> None:
     report_id = save(client).json()["report_id"]
     before = client.get("/api/v1/reports", params={"kind": "decisions"}, headers=AUTH).json()[0]["state"]
@@ -194,7 +201,7 @@ def test_saving_the_same_slug_again_replaces_the_questions_and_keeps_the_creatio
 
 def test_wait_keeps_asking_until_the_answer_is_sent_then_prints_it(monkeypatch: pytest.MonkeyPatch) -> None:
     answers = iter([{"sent": False}, {"sent": True, "text": "decisions x (session 0a1b2c3d): sent now\n1. accept"}])
-    monkeypatch.setenv("WHAAT_TOKEN", CLAUDE_TOKEN)
+    monkeypatch.setenv("OWNPAST_TOKEN", CLAUDE_TOKEN)
     monkeypatch.setattr(cli, "_post_json", lambda *_: next(answers))
     monkeypatch.setattr(cli.time, "sleep", lambda _: None)
 
@@ -235,7 +242,7 @@ def test_wait_keeps_waiting_through_a_server_that_is_down(monkeypatch: pytest.Mo
             raise answer
         return answer
 
-    monkeypatch.setenv("WHAAT_TOKEN", CLAUDE_TOKEN)
+    monkeypatch.setenv("OWNPAST_TOKEN", CLAUDE_TOKEN)
     monkeypatch.setattr(cli, "_post_json", post)
     monkeypatch.setattr(cli.time, "sleep", lambda _: None)
 

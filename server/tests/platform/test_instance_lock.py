@@ -1,6 +1,6 @@
 import pytest
 
-from whaat.platform.instance_lock import InstanceRunningError, bind_listener
+from ownpast.platform.instance_lock import InstanceRunningError, bind_listener
 
 
 def test_a_second_listener_on_the_same_port_is_refused() -> None:

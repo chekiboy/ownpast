@@ -17,7 +17,7 @@ const report: ReportSummary = {
     session: "4c2f638a",
     repo: "acme/tools",
     ticket: "ABC-102",
-    writer: "self-model-journal",
+    writer: "ownpast:journal",
     identity: "claude",
   },
   envelope_source: "derived",

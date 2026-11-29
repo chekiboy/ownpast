@@ -1,21 +1,22 @@
 import datetime
 import json
+import re
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.config import Settings
+from ownpast.memory import brain, rings, validity
 from tests.conftest import TOKEN, write
-from whaat.config import Settings
-from whaat.memory import brain, rings
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
 
 
 @pytest.fixture(autouse=True)
 def fresh_pages() -> None:
-    brain._cache.clear()
-    rings._cache.clear()
+    brain.pages.clear()
+    rings.pages.clear()
 
 
 @pytest.fixture
@@ -146,6 +147,15 @@ def test_the_rings_page_puts_the_memory_dirs_as_themes_in_layer_order_and_levels
     assert {card["id"]: card["level"] for card in hu["cards"]}["feedback-b"] == "certain"
 
 
+def test_the_rings_page_names_the_decay_the_scores_use(client: TestClient, trial: dict[str, str]) -> None:
+    page = client.get("/api/v1/memory/rings", headers=trial).text
+    data = json.loads(page.split("const D = ", 1)[1].split(";\n", 1)[0])
+
+    assert data.get("decayDays") == validity.DECAY_DAYS
+    assert re.findall(r"0,2 / (.+?) nap", page) == ['<span id="decay"></span>', "${D.decayDays}"]
+    assert "getElementById('decay').textContent = D.decayDays;" in page
+
+
 def test_the_brain_draws_a_kept_distillate_linked_to_the_live_memory(
     client: TestClient, settings: Settings, trial: dict[str, str]
 ) -> None:
@@ -169,12 +179,13 @@ def test_the_analysis_serves_the_kept_distillate_sets_and_my_reading_and_needs_a
     sets = {
         "batches": ["09-02→09-22", "09-23→10-01"],
         "heat": [{"id": "f1", "label": "Kihagyott kapu", "ep": [1], "mention": [2], "verdict": "MARAD", "note": "n"}],
-        "phases": [{"span": "09-02 → 09-23", "title": "Határok", "me": "m", "robi": "r"}],
+        "phases": [{"span": "09-02 → 09-23", "title": "Határok", "me": "m", "user": "r"}],
         "ladder": [{"date": "09-17", "text": "Push csak kérésre."}],
         "changed": [{"date": "09-17", "old": "Soha ne pusholj", "new": "Push csak kifejezett kérésre"}],
         "hubs": [{"id": "9be49ccb", "date": "10-15", "n": "21", "text": "Identitás."}],
     }
     graph = {
+        "first": "2026-09-02",
         "types": {"failure": {"label": "Visszatérő hiba", "color": "#e0442b"}},
         "kinds": {},
         "nodes": [
@@ -193,6 +204,28 @@ def test_the_analysis_serves_the_kept_distillate_sets_and_my_reading_and_needs_a
 
     assert missing.status_code == 404
     assert unread["reading"] is None
-    phases = [{"span": "09-02 → 09-23", "title": "Határok", "me": "m", "user": "r"}]
-    assert {key: analysis[key] for key in sets} == sets | {"phases": phases}
+    assert {key: analysis[key] for key in sets} == sets
     assert (analysis["first"], analysis["last"], analysis["reading"]) == ("2026-09-02", "2026-10-16", reading)
+    write(folder / "graph.json", json.dumps({key: value for key, value in graph.items() if key != "first"}))
+    assert client.get("/api/v1/memory/analysis", headers=trial).json()["first"] == "2026-10-01"
+
+
+def test_a_distillate_written_before_its_phases_named_a_user_and_its_first_day_still_loads(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    graph = {
+        "types": {},
+        "kinds": {},
+        "nodes": [{"id": "f1", "type": "failure", "label": "l", "date": "2026-10-01"}],
+        "edges": [],
+        "phases": [{"span": "09-02 → 09-23", "title": "t", "me": "m", "alias": "r"}],
+    }
+    write(settings.state_dir / "identities/trial/distilled/graph/graph.json", json.dumps(graph))
+
+    answering = TestClient(client.app, raise_server_exceptions=False)
+    analysis = answering.get("/api/v1/memory/analysis", headers=trial)
+    brain_page = answering.get("/api/v1/memory/brain", headers=trial)
+
+    assert (analysis.status_code, brain_page.status_code) == (200, 200)
+    assert analysis.json()["phases"] == [{"span": "09-02 → 09-23", "title": "t", "me": "m", "user": None}]
+    assert analysis.json()["first"] == "2026-10-01"

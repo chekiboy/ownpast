@@ -201,29 +201,26 @@ function cells(line: string): string[] {
     .map((cell) => cell.trim());
 }
 
+/* The scan reaches a code span's opening backtick before any ** inside it, and bold takes a backtick that has a partner
+   only with its whole code span, so ** inside code stays literal; bold holds no other ** and no space just inside its
+   markers. */
+const INLINE = /(`[^`]+`|\*\*(?!\s)(?:`[^`]+`|`(?![^`]*`)|[^`*]|\*(?!\*))+?(?<!\s)\*\*|\[[^\]]+\]\(https?:\/\/[^)]+\))/;
+
 export function inline(text: string): ReactNode {
-  return text.split(/(`[^`]+`)/).map((part, index) => {
-    if (part.length > 1 && part.startsWith("`") && part.endsWith("`"))
+  return text.split(INLINE).map((part, index) => {
+    if (index % 2 === 0) return part;
+    if (part.startsWith("`"))
       // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed string
       return <code key={index}>{part.slice(1, -1)}</code>;
+    if (part.startsWith("**"))
+      // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed string
+      return <strong key={index}>{inline(part.slice(2, -2))}</strong>;
+    const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
     return (
       // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed string
-      <span key={index}>
-        {part.split(/(\*\*.+?\*\*|\[[^\]]+\]\(https?:\/\/[^)]+\))/).map((bit, j) => {
-          if (bit.length > 4 && bit.startsWith("**") && bit.endsWith("**"))
-            // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed string
-            return <strong key={j}>{bit.slice(2, -2)}</strong>;
-          const link = bit.match(/^\[([^\]]+)\]\((https?:\/\/[^)]+)\)$/);
-          if (link)
-            return (
-              // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed string
-              <a key={j} href={link[2]} target="_blank" rel="noreferrer">
-                {link[1]}
-              </a>
-            );
-          return bit;
-        })}
-      </span>
+      <a key={index} href={link?.[2]} target="_blank" rel="noreferrer">
+        {link?.[1]}
+      </a>
     );
   });
 }

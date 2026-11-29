@@ -1,17 +1,9 @@
 #!/usr/bin/env python3
-"""PreToolUse (Read, Bash) hook: a memory read outside whaat's recall is answered, not stopped.
+"""PreToolUse (Read, Bash) hook: a memory read outside ownpast's recall is declined with the `ownpast memory` command
+to run instead.
 
-The call is declined with a reason the agent can act on: what is wrong (the read leaves no trace of why the
-memory was opened) and the exact `whaat memory` command to run instead; the session goes on. Which paths are this
-identity's memories, and which ones this session already opened or dumped, whaat answers. Only a reader command acting
-on an existing memory is declined: grep, git, writes (`>`, `sed -i`) and heredoc bodies pass, and so does a Read of a
-file this session already opened or dumped through recall (the Edit tool needs that Read). A call that names no `.md`
-file costs no request.
-
-A path is resolved the way the shell would see it: `$NAME` and `${NAME}` from the line's own assignments or the
-environment, `~`, globs, and the directory of an earlier `cd`; a reader inside `$(…)`, backticks or a `( … )` group
-counts too. The parse is not airtight: an interpreter (`python -c`), `xargs`, a loop variable or a copy read later
-still passes.
+The shell parse is not airtight: an interpreter (`python -c`), `xargs`, a loop variable or a copy read later still
+passes.
 """
 
 from __future__ import annotations
@@ -23,7 +15,7 @@ import re
 import shlex
 import sys
 
-import whaat_hook
+import ownpast_hook
 
 READERS = {"cat", "sed", "head", "tail", "less", "more", "bat", "awk", "nl"}
 PREFIXES = {"!", "{", "do", "then", "else", "time", "exec", "command", "builtin", "nohup"}
@@ -96,12 +88,12 @@ def nested(words):
 
 
 def runs_recall(words):
-    """True when the words themselves run whaat (directly or through python)."""
+    """True when the words themselves run ownpast (directly or through python)."""
     while words and ASSIGNMENT.fullmatch(words[0]):
         words = words[1:]
     if words and re.fullmatch(r"python3?(\.\d+)?", os.path.basename(words[0])):
         words = [w for w in words[1:] if not w.startswith("-")]
-    return bool(words) and os.path.basename(words[0]) == "whaat"
+    return bool(words) and os.path.basename(words[0]) in ("ownpast", "whaat")
 
 
 def expand(word, env):
@@ -132,7 +124,7 @@ def read_targets(words):
 
 
 def block(rel):
-    run = f'"{whaat_hook.CLI}" memory'
+    run = f'"{ownpast_hook.CLI}" memory'
     if os.path.basename(rel) == "MEMORY.md":
         how = (f'{run} index task="<what you are doing>" [path=<repo>]   (to list the triggers), or\n'
                f'  {run} open file={rel} because="<what you change>" purpose=save   (to edit the index)')
@@ -149,11 +141,11 @@ def block(rel):
 
 
 def check(event, paths, must_exist):
-    """Ask whaat about the .md paths among these (absolute, resolved); decline the first unopened memory."""
+    """Ask ownpast about the .md paths among these (absolute, resolved); decline the first unopened memory."""
     paths = [p for p in paths if p.endswith(".md")]
     if not paths:
         return
-    found = whaat_hook.call("/api/v1/memory/recall/guard",
+    found = ownpast_hook.call("/api/v1/memory/recall/guard",
                             {"session": str(event.get("session_id", "")), "paths": paths, "must_exist": must_exist})
     if found and found.get("file"):
         block(found["file"])
