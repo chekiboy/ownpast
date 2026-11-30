@@ -2,6 +2,14 @@
 
 What changed in each version of Ownpast (called Whaat before 0.6). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, a new minor version (0.2, 0.3) may change the API, the CLI or the file formats.
 
+## Unreleased
+
+### Changed
+
+- **The README and the command-line page name `npm install -g ownpast`** as a way to install: the `ownpast` command npm puts on the path installs Ownpast with uv on its first run, as `npx ownpast` does.
+- **The README says where the MCP configuration goes**: how to find the `ownpast` command's path, and which file Claude Code and Gemini CLI read the server from.
+- **The README says what of Self Journey works today**, where it called it a concept: an identity's private distillate of its transcripts, drawn by the memory page's Analysis view and faintly in the brain. The distillate is made outside Ownpast for now.
+
 ## 0.6.0 (2026-11-29)
 
 ### Added
