@@ -14,6 +14,47 @@ The agent decides what to remember and writes it; Ownpast saves it, puts the rig
 
 ![The memory drawn as a brain](https://raw.githubusercontent.com/chekiboy/ownpast/main/docs/screenshots/memory-brain.png)
 
+## Getting started
+
+### Requirements
+
+- macOS, or Linux (tested in a container, not yet on a desktop).
+- [uv](https://docs.astral.sh/uv/), which installs the Python (3.11 or newer) the server needs.
+- Node.js and [pnpm](https://pnpm.io/), only to run Ownpast from a clone of this repository: the package from PyPI carries the built UI. Node.js 18 or newer alone is enough for `npx ownpast`.
+- git.
+- [Claude Code](https://docs.claude.com/en/docs/claude-code) 2.1.139 or newer for the plugin, whose hooks need it, or any client that runs MCP servers over stdio for the MCP layer.
+
+### Install
+
+1. Install Ownpast with uv:
+   ```
+   uv tool install ownpast
+   ```
+   uv puts the `ownpast` command into its tool folder, `~/.local/bin` by default. If your shell does not find the command, run `uv tool update-shell` and open a new terminal.
+
+   With Node.js you can skip this step and run each command below as `npx ownpast …`, such as `npx ownpast app`. The first one installs Ownpast with uv, which puts the `ownpast` command into the same tool folder; uv is needed either way.
+2. Start the server and open the app:
+   ```
+   ownpast app
+   ```
+   The server listens on `127.0.0.1:1111`, and `http://ownpast.localhost:1111/ui/` opens in an app window of Chrome, Chromium, Edge or Brave (the default browser when none is installed). `ownpast ensure` starts the server in the background without a window.
+3. Connect Claude Code from your project folder. Pick a name for the identity your agent works as: an identity is one agent's own memory, journal and reports, and one is enough to start.
+   ```
+   cd /path/to/your/project
+   ownpast connect <name>
+   ```
+   The command starts the server if it is not running, creates the identity if it is new, and prints a line that starts with `connected:`.
+4. Start `claude` in that folder. The plugin starts the server when it first needs it.
+5. Bring existing memory in, if you have some: open the identity's page from the home page or from Settings › Identities, and start the migration.
+
+To update, run `uv tool upgrade ownpast`, also after an install through `npx`, then restart the server with the ↻ button in the UI, and start the open Claude Code sessions again.
+
+### From a clone of this repository
+
+To run the code you have checked out, build the UI first with `cd ui && pnpm install && pnpm build`. Then run each `ownpast` command through uv: `uv run ownpast …` in the `server` folder, or `uv run --project /path/to/ownpast/server ownpast …` from anywhere else. `connect` then registers the clone's own plugin folder, so the plugin always matches the code you run.
+
+The plugin's skills run as `/ownpast:<name>`: `memory` (save), `memory-recall`, `memory-curation`, `memory-migrate`, `journal`, `decisions`, `session-end` and `skill-proposals`. The agent calls most of them by itself when the work fits.
+
 ## Quick facts
 
 | | |
@@ -145,45 +186,6 @@ Version 0.6.0: early software. Until 1.0, the API, the CLI and the file formats 
 - **Works today:** layered memory with recall and scoring, saving through the agent, curation, migration, the journal and session reports, several identities, the Claude Code plugin, the MCP layer and the app.
 - **Concept only:** Self Journey.
 - **Platform:** macOS, in daily use. Linux tested in a Debian container: the server, the app window and real Claude Code sessions through the plugin; not yet on a Linux desktop. WSL2 and native Windows not tried yet.
-
-## Requirements
-
-- macOS, or Linux (tested in a container, not yet on a desktop).
-- [uv](https://docs.astral.sh/uv/), which installs the Python (3.11 or newer) the server needs.
-- Node.js and [pnpm](https://pnpm.io/), only to run Ownpast from a clone of this repository: the package from PyPI carries the built UI. Node.js 18 or newer alone is enough for `npx ownpast`.
-- git.
-- [Claude Code](https://docs.claude.com/en/docs/claude-code) 2.1.139 or newer for the plugin, whose hooks need it, or any client that runs MCP servers over stdio for the MCP layer.
-
-## Getting started
-
-1. Install Ownpast with uv:
-   ```
-   uv tool install ownpast
-   ```
-   uv puts the `ownpast` command into its tool folder, `~/.local/bin` by default. If your shell does not find the command, run `uv tool update-shell` and open a new terminal.
-
-   With Node.js you can skip this step and run each command below as `npx ownpast …`, such as `npx ownpast app`. The first one installs Ownpast with uv, which puts the `ownpast` command into the same tool folder; uv is needed either way.
-2. Start the server and open the app:
-   ```
-   ownpast app
-   ```
-   The server listens on `127.0.0.1:1111`, and `http://ownpast.localhost:1111/ui/` opens in an app window of Chrome, Chromium, Edge or Brave (the default browser when none is installed). `ownpast ensure` starts the server in the background without a window.
-3. Connect Claude Code from your project folder. Pick a name for the identity your agent works as: an identity is one agent's own memory, journal and reports, and one is enough to start.
-   ```
-   cd /path/to/your/project
-   ownpast connect <name>
-   ```
-   The command starts the server if it is not running, creates the identity if it is new, and prints a line that starts with `connected:`.
-4. Start `claude` in that folder. The plugin starts the server when it first needs it.
-5. Bring existing memory in, if you have some: open the identity's page from the home page or from Settings › Identities, and start the migration.
-
-To update, run `uv tool upgrade ownpast`, also after an install through `npx`, then restart the server with the ↻ button in the UI, and start the open Claude Code sessions again.
-
-### From a clone of this repository
-
-To run the code you have checked out, build the UI first with `cd ui && pnpm install && pnpm build`. Then run each `ownpast` command through uv: `uv run ownpast …` in the `server` folder, or `uv run --project /path/to/ownpast/server ownpast …` from anywhere else. `connect` then registers the clone's own plugin folder, so the plugin always matches the code you run.
-
-The plugin's skills run as `/ownpast:<name>`: `memory` (save), `memory-recall`, `memory-curation`, `memory-migrate`, `journal`, `decisions`, `session-end` and `skill-proposals`. The agent calls most of them by itself when the work fits.
 
 ## What `connect` writes
 
