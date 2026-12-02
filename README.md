@@ -295,7 +295,7 @@ MCP client ──> ownpast mcp ───┘
 - `ui/`: the web UI (React, Vite, TanStack), a client of the API. Development: [`ui/README.md`](https://github.com/chekiboy/ownpast/blob/main/ui/README.md).
 - `connectors/claude_code/`: the Claude Code plugin, its skills, hooks and the `ownpast` wrapper script.
 - `docs/`: one page per module, in plain words: [`docs/README.md`](https://github.com/chekiboy/ownpast/blob/main/docs/README.md).
-- `scripts/`: `whaat-app` opens the app; `macos/build-app` builds a double-clickable `Ownpast.app`.
+- `scripts/`: `ownpast-app` opens the app; `macos/build-app` builds a double-clickable `Ownpast.app`.
 - `openapi.json`: the API contract.
 
 ## Working on Ownpast
