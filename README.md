@@ -55,6 +55,14 @@ To run the code you have checked out, build the UI first with `cd ui && pnpm ins
 
 The plugin's skills run as `/ownpast:<name>`: `memory` (save), `memory-recall`, `memory-curation`, `memory-migrate`, `journal`, `decisions`, `session-end` and `skill-proposals`. The agent calls most of them by itself when the work fits.
 
+### What `connect` writes
+
+- **The identity's token** goes into the project's `.claude/settings.local.json` and is never printed. If git does not ignore that file, the command tells you to add it to `.gitignore`.
+- **Ownpast's plugin** goes into your Claude Code `settings.json`, because Claude Code does not load plugin folders from a project's settings. It takes the place of another checkout's Ownpast plugin there; other plugins and keys stay. An Ownpast installed with uv registers a copy of its plugin in its state folder; `connect` and every server start keep that copy at the installed version, so an upgrade does not move it.
+- **With `--global`** the token goes into your Claude Code `settings.json` instead, so the agent works as this identity in every project.
+- **Ownpast's recall rule** goes at the top of the same config's `CLAUDE.md`, between `<memory_handling>` tags, because a plugin cannot bring a `CLAUDE.md` and an agent only recalls on its own when one asks it to. Every project of that config reads it; connecting again replaces only Ownpast's block.
+- **A settings file that is not a JSON object**, or a `CLAUDE.md` that cannot be read or written, is left as it is, and nothing is written.
+
 ## Quick facts
 
 | | |
@@ -186,14 +194,6 @@ Version 0.6.0: early software. Until 1.0, the API, the CLI and the file formats 
 - **Works today:** layered memory with recall and scoring, saving through the agent, curation, migration, the journal and session reports, several identities, the Claude Code plugin, the MCP layer and the app.
 - **Concept only:** Self Journey.
 - **Platform:** macOS, in daily use. Linux tested in a Debian container: the server, the app window and real Claude Code sessions through the plugin; not yet on a Linux desktop. WSL2 and native Windows not tried yet.
-
-## What `connect` writes
-
-- **The identity's token** goes into the project's `.claude/settings.local.json` and is never printed. If git does not ignore that file, the command tells you to add it to `.gitignore`.
-- **Ownpast's plugin** goes into your Claude Code `settings.json`, because Claude Code does not load plugin folders from a project's settings. It takes the place of another checkout's Ownpast plugin there; other plugins and keys stay. An Ownpast installed with uv registers a copy of its plugin in its state folder; `connect` and every server start keep that copy at the installed version, so an upgrade does not move it.
-- **With `--global`** the token goes into your Claude Code `settings.json` instead, so the agent works as this identity in every project.
-- **Ownpast's recall rule** goes at the top of the same config's `CLAUDE.md`, between `<memory_handling>` tags, because a plugin cannot bring a `CLAUDE.md` and an agent only recalls on its own when one asks it to. Every project of that config reads it; connecting again replaces only Ownpast's block.
-- **A settings file that is not a JSON object**, or a `CLAUDE.md` that cannot be read or written, is left as it is, and nothing is written.
 
 ## Upgrading from Whaat
 
