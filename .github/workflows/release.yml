@@ -103,7 +103,6 @@ jobs:
           node-version: 24
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-      - run: cp README.md LICENSE npm/
       # a trusted publisher can only be added to a package that exists, so the first version is published by hand
       - working-directory: npm
         run: |
