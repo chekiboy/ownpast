@@ -373,13 +373,9 @@ def test_level_scores_a_memory_saved_after_the_days_scores(
     client: TestClient, trial: dict[str, str], folder: Path
 ) -> None:
     post(client, trial, "validity/level", paths=["acme/shop/feedback_new.md"])
-    post(
-        client,
-        trial,
-        "memories",
-        path="acme/shop/feedback_later.md",
-        content=memory_file("feedback_later", source="measured"),
-        trigger="When later",
+    write(
+        folder / "memory/acme/shop/feedback_later.md",
+        memory_file("feedback_later", source="measured", confirmed=TODAY.isoformat()),
     )
 
     text = post(client, trial, "validity/level", paths=["acme/shop/feedback_later.md"]).json()["text"]
@@ -481,3 +477,21 @@ def test_a_misled_before_the_last_change_does_not_keep_a_held_codebase_fact_from
     )
 
     assert recorded.json()["text"].splitlines()[-1] == "source measured, confirmed today: acme/shop/project_fixed.md"
+
+
+def test_a_memory_rewritten_after_todays_scores_is_scored_again(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    def saved(source: str) -> None:
+        content = memory_file("reference_late", source=source)
+        body = {"path": "acme/shop/reference_late.md", "content": content, "trigger": "When late"}
+        assert client.post("/api/v1/memory/memories", json=body, headers=trial).status_code == 201
+
+    saved("inference")
+    before = post(client, trial, "validity/level", paths=["acme/shop/reference_late.md"]).json()["text"]
+    saved("measured")
+
+    after = post(client, trial, "validity/level", paths=["acme/shop/reference_late.md"]).json()["text"]
+
+    assert before.endswith("(0 days, source inference)")
+    assert after == "acme/shop/reference_late.md: certain 1.00 (0 days, source measured)"
