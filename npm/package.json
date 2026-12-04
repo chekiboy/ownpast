@@ -3,6 +3,7 @@
   "version": "0.6.0",
   "description": "Ownpast: not just an agent, an agent with a past. Installs the ownpast CLI with uv and runs it.",
   "license": "BUSL-1.1",
+  "homepage": "https://ownpast.com",
   "author": "robert.kovacs <robert.kovacs.ut@gmail.com>",
   "repository": {
     "type": "git",

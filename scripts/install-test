@@ -8,7 +8,7 @@
 set -euo pipefail
 
 WHEEL="$(cd "$(dirname "$1")" && pwd -P)/$(basename "$1")"
-README="$(cd "$(dirname "$0")/.." && pwd -P)/README.md"
+ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 PORT="${2:-11931}"
 SCRATCH="$(mktemp -d)"
 SCRATCH="$(cd "$SCRATCH" && pwd -P)"
@@ -82,7 +82,7 @@ run ownpast --help > /dev/null || fail "ownpast --help"
 ok "installed $(basename "$WHEEL")"
 
 run "$PY" -c '
-import importlib.metadata, re, sys
+import importlib.metadata, re, sys, tomllib
 package = importlib.metadata.distribution("ownpast")
 licenses = [package.locate_file(f).read_text() for f in package.files if str(f).endswith(".dist-info/licenses/LICENSE")]
 description = package.metadata.get_payload()
@@ -93,13 +93,19 @@ relative = [
     *re.findall(r"^\[[^\]]+\]:\s*" + not_absolute + r"\S+", description, re.M),
 ]
 readme = open(sys.argv[1], encoding="utf-8").read().strip()
+urls = tomllib.load(open(sys.argv[2], "rb"))["project"].get("urls", {})
+expected = sorted(f"{name}, {url}" for name, url in urls.items())
+project_urls = sorted(package.metadata.get_all("Project-URL") or [])
 problems = [
     *([] if licenses and "Licensed Work" in licenses[0] else ["no LICENSE text"]),
     *([] if description.strip() == readme else ["the description is not the root README"]),
     *([f"relative links {relative}"] if relative else []),
+    *([] if project_urls else ["no Project-URL line"]),
+    *([] if project_urls == expected else [f"the Project-URL lines {project_urls}, not {expected}"]),
 ]
-sys.exit("; ".join(problems) or None)' "$README" || fail "the PyPI page of this wheel"
-ok "the wheel carries the LICENSE and the root README, with no relative link"
+sys.exit("; ".join(problems) or None)' "$ROOT/README.md" "$ROOT/server/pyproject.toml" ||
+  fail "the PyPI page of this wheel"
+ok "the wheel carries the LICENSE, the root README with no relative link, and the project's links"
 
 if run sh -c 'command -v node || command -v pnpm' > /dev/null; then fail "node or pnpm is on the test's PATH"; fi
 run ownpast ensure > /dev/null || fail "ownpast ensure"
