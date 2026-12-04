@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.memory import recall
 from ownpast.memory.recall import Roots
 from ownpast.memory.validity import OUTCOMES_LOG, anchor_day, recall_outcomes, session_memories, source_weight
 from tests.conftest import TOKEN, write
@@ -406,23 +407,25 @@ def test_a_returning_memory_carries_its_truthness_and_validity(
         body = {"session": "s1", "opened": [{"file": rel, "path": str(path.resolve())}]}
         return client.post("/api/v1/memory/recall/frame", json=body, headers=trial).json()["context"]
 
-    stale = framed("acme/shop/feedback_stale.md", memory / "acme/shop/feedback_stale.md")
+    stale_file = memory / "acme/shop/feedback_stale.md"
+    stale = framed("acme/shop/feedback_stale.md", stale_file)
     gone = framed("acme/shop/feedback_gone.md", memory / "acme/shop/feedback_gone.md")
     personal = framed("personal:user_x.md", memory / "personal/user_x.md")
 
     age = (TODAY - datetime.date(2025, 3, 1)).days
     assert stale.splitlines()[:4] == [
         "Memory: acme/shop/feedback_stale.md · Truthness: user-decision; held 0, misled 1, irrelevant 1"
-        f" · Validity: stale 0.00, {age} d",
+        f" · Validity: stale 0.00, {age} d · version {recall.version_of(stale_file.read_bytes())}",
         f"⚠ Stale: scored as {age} days old; a confirmation, or a use within 30 days of the previous evidence, resets"
         " the age; a use after a longer silence takes 7 days off only.",
         "⚠ Weak truthness: it misled 1 time(s) since its last change.",
         "",
     ]
-    assert gone.splitlines()[0].endswith(" · Validity: history, superseded by acme/shop/feedback_now.md")
+    assert " · Validity: history, superseded by acme/shop/feedback_now.md · version " in gone.splitlines()[0]
     assert gone.splitlines()[1] == "⚠ History: acme/shop/feedback_now.md replaced it."
     assert personal.splitlines()[:2] == [
-        "Memory: personal:user_x.md · Truthness: unset · Validity: not scored (personal)",
+        "Memory: personal:user_x.md · Truthness: unset · Validity: not scored (personal) · version"
+        f" {recall.version_of((memory / 'personal/user_x.md').read_bytes())}",
         "",
     ]
 

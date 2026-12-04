@@ -507,3 +507,21 @@ def test_an_empty_reason_over_mcp_is_refused_as_the_api_refuses_it(
 
 def test_the_start_body_still_carries_cli_for_a_server_before_0_6() -> None:
     assert start_body("abcd1234", 1, 1).get("cli") == ""
+
+
+def test_a_save_based_on_an_older_version_is_refused_through_mcp_too(
+    client: TestClient, settings: Settings, token: str
+) -> None:
+    save = {"path": "acme/shop/feedback_x.md", "content": CONTENT, "trigger": "When x"}
+    first, second, stale = calls(
+        client,
+        settings,
+        token,
+        ("memory_save", save),
+        ("memory_save", {**save, "content": CONTENT + "More.\n"}),
+        ("memory_save", {**save, "content": CONTENT + "Other.\n", "base": "0" * 12}),
+    )
+
+    assert not first.is_error and not second.is_error
+    assert stale.is_error
+    assert stale.content[0].text.startswith("Error executing tool memory_save: ownpast refused it (409): ")

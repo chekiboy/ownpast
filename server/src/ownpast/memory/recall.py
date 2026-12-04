@@ -347,6 +347,16 @@ def parts_given(
     return got, since
 
 
+def version_of(content: bytes) -> str:
+    """A memory file's version: a save based on it is refused once the file no longer has it."""
+    return hashlib.sha256(content).hexdigest()[:12]
+
+
+def text_of(content: bytes) -> str:
+    """A memory file's text with \\n newlines, as a text-mode read gives it on any system."""
+    return content.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+
+
 def open_memory(roots: Roots, session: str, file: str, because: str, purpose: str | None) -> dict[str, object]:
     store, rel, prefix = roots.root_of(file)
     path = os.path.realpath(os.path.join(store, rel))
@@ -355,13 +365,21 @@ def open_memory(roots: Roots, session: str, file: str, because: str, purpose: st
     because, purpose = reason(because, "open"), purpose_of(purpose, PURPOSES)
     rel = os.path.relpath(path, store)
     trigger = index_line(store, rel)
-    text = None if purpose in ("recall", "load") else Path(path).read_text(encoding="utf-8")
+    content = Path(path).read_bytes()
+    text = None if purpose in ("recall", "load") else text_of(content)
     log(
         roots,
         session,
         {"op": "open", "file": prefix + rel, "trigger": trigger, "because": because, "purpose": purpose},
     )
-    return {"file": prefix + rel, "path": path, "trigger": trigger, "purpose": purpose, "text": text}
+    return {
+        "file": prefix + rel,
+        "path": path,
+        "trigger": trigger,
+        "purpose": purpose,
+        "text": text,
+        "version": version_of(content),
+    }
 
 
 def dump(roots: Roots, session: str, dir: str, because: str, purpose: str | None) -> dict[str, object]:
@@ -373,7 +391,11 @@ def dump(roots: Roots, session: str, dir: str, because: str, purpose: str | None
         raise RecallError("memory-recall dump: purpose=curate|review|save is required: a whole dir is never a recall")
     purpose, because = purpose_of(purpose, DUMP_PURPOSES), reason(because, "dump")
     names = sorted(
-        n for n in os.listdir(directory) if n.endswith(".md") and not (n == MEMORY_MAP and directory == store)
+        n
+        for n in os.listdir(directory)
+        if n.endswith(".md")
+        and os.path.isfile(os.path.join(directory, n))
+        and not (n == MEMORY_MAP and directory == store)
     )
     rels = [prefix + os.path.relpath(os.path.join(directory, n), store) for n in names]
     files = [
@@ -483,13 +505,14 @@ def frame(
             )
             continue
         try:
-            text = Path(path).read_text(encoding="utf-8").strip()
-        except OSError:
+            content = Path(path).read_bytes()
+            text = text_of(content).strip()
+        except (OSError, UnicodeDecodeError):
             left_out.append(rel)
             continue
         kind, body = without_frontmatter(text)
         trust = describe(rel).splitlines()
-        header = f"Memory: {rel}{kind}" + (f" · {trust[0]}" if trust else "")
+        header = f"Memory: {rel}{kind}" + (f" · {trust[0]}" if trust else "") + f" · version {version_of(content)}"
         block = "\n".join([header, *trust[1:], "", body]) + "\n"
         # Room is kept for the not-put-in line naming every memory still to come, which goes first.
         reserve = len(not_put_in([*left_out, *(later for later, _ in hits[n:])]))

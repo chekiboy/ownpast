@@ -6,6 +6,7 @@ from ownpast.reports.types.base import Strict
 
 MemoryPath = Annotated[str, StringConstraints(pattern=r"^[^\n]+\.md$")]
 Line = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\r\n]+$")]
+Version = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{12}$")]
 
 
 class MemorySave(Strict):
@@ -22,6 +23,13 @@ class MemorySave(Strict):
     )
     reason: Line | None = Field(
         default=None, description="Why it is saved, changed or removed, in one line; the commit message carries it."
+    )
+    base: Version | None = Field(
+        default=None,
+        description="The version of the memory this change was made to, as its note, an open or the last save named"
+        " it. When the file has changed since, the save is refused with 409 and the current version and text; when"
+        " it is gone (deleted or moved), with 409 and neither. Nothing saved in between is overwritten. Left out for"
+        " a new memory.",
     )
 
 
@@ -50,6 +58,7 @@ class SavedMemory(BaseModel):
     created: bool
     commit: str | None
     warnings: list[str]
+    version: str | None = Field(default=None, description="The saved file's version: the base of its next change.")
 
 
 class MemoryRoots(BaseModel):
@@ -126,6 +135,7 @@ class RecallOpened(BaseModel):
     trigger: str | None
     purpose: str
     text: str | None = Field(description="None for recall and load: the hook puts the memory in, not the output.")
+    version: str = Field(description="The file's version: the base of a save that changes it.")
 
 
 class DumpedFile(BaseModel):

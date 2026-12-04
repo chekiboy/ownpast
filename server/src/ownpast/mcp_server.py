@@ -227,7 +227,7 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
             "POST", "/memory/recall/open", {"session": this, "file": file, "because": because, "purpose": purpose}
         )
         if opened["text"] is not None:
-            return str(opened["text"])
+            return f"version: {opened['version']} (the base of a save that changes it)\n\n{opened['text']}"
         framed = api.call(
             "POST",
             "/memory/recall/frame",
@@ -275,6 +275,14 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
         trigger: Annotated[str, Field(description="The index line's text after the name: when to open it.")],
         unindex: Annotated[list[str], Field(description="Memories this one supersedes.")] = [],  # noqa: B006
         reason: Reason = None,
+        base: Annotated[
+            str | None,
+            Field(
+                description="When changing a memory: the version its note, memory_open or the last memory_save named."
+                " A file changed since is not overwritten: the save is refused with its current version and text, or"
+                " with neither when it was deleted or moved. Leave it out for a new memory."
+            ),
+        ] = None,
     ) -> Any:
         """Write a memory and its index line exactly as given, and commit it; the warnings name what memory-lint finds
         in it. <name> is <type>_<slug>, type feedback (how to work), project (a fact about a codebase or domain) or
@@ -286,7 +294,8 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
         the client's own memory naming. A personal memory is saved as personal/<file> and listed as personal:<file>.
         Give a reason every time: why it is saved or changed, which the commit message keeps."""
         body = {"path": path, "content": content, "trigger": trigger, "unindex": unindex}
-        return api.call("POST", "/memory/memories", {**body, **({"reason": reason} if reason is not None else {})})
+        optional = {"reason": reason, "base": base}
+        return api.call("POST", "/memory/memories", {**body, **{k: v for k, v in optional.items() if v is not None}})
 
     @mcp.tool(annotations=DESTRUCTIVE)
     def memory_delete(

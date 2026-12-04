@@ -23,7 +23,7 @@ from ownpast.memory import (
     session_start,
     validity,
 )
-from ownpast.memory.exceptions import InvalidMemoryPathError, MemoryMoveError, MemoryNotFoundError
+from ownpast.memory.exceptions import InvalidMemoryPathError, MemoryChangedError, MemoryMoveError, MemoryNotFoundError
 from ownpast.memory.labels import Language
 from ownpast.memory.layout import MEMORY_DIR
 from ownpast.memory.schemas import (
@@ -91,11 +91,15 @@ IdentityDep = Annotated[str, Depends(require_identity)]
 @router.post("/memories", response_model=SavedMemory, status_code=status.HTTP_201_CREATED)
 def save_memory(request: Request, memory: MemorySave, service: MemoryServiceDep, identity: IdentityDep) -> SavedMemory:
     """Write the memory and its index line exactly as given, drop the index lines it supersedes, commit those paths;
-    the warnings add what memory-lint finds in the saved file."""
+    the warnings add what memory-lint finds in the saved file. 409 when `base` is no longer the file's version: the
+    detail names the current version and text (both null when the file is gone), and nothing was written."""
     try:
         saved = service.save(identity, memory)
     except InvalidMemoryPathError as err:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(err)) from err
+    except MemoryChangedError as err:
+        detail = {"message": str(err), "version": err.version, "content": err.content}
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail) from err
     try:
         scan = lint.scan(service.roots(identity), list(request.app.state.settings.memory_repo_roots))
     except Exception as err:  # the memory is saved and committed by now: a lint failure must not read as a failed save

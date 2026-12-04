@@ -4,12 +4,13 @@ work, the curation report or the migration plan the click was made on, and only 
 One file per identity in the state dir: per kind and work, the calls not taken yet and when a wait last asked."""
 
 import json
-import os
 import threading
 import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Literal
+
+from ownpast.platform.files import write_atomic
 
 Kind = Literal["curation", "migration"]
 # a wait asks every few seconds (`ownpast wait --every`, 3 s by default); one that asked within this long waits
@@ -51,9 +52,7 @@ class HandoffStore:
 
     def _save(self, identity: str, data: dict[str, Any]) -> None:
         self._dir.mkdir(parents=True, exist_ok=True)
-        part = self._file(identity).with_suffix(".part")
-        part.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        os.replace(part, self._file(identity))
+        write_atomic(self._file(identity), json.dumps(data, indent=2))
 
     def waiting(self, identity: str, kind: Kind, work: str | None = None) -> bool:
         """Whether a session of this identity waits for this work right now; without `work`, for any of this kind."""
