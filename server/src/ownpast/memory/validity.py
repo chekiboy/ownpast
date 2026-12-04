@@ -311,6 +311,7 @@ def refresh(roots: Roots) -> dict[str, object]:
     data: dict[str, object] = {
         "generated": today.isoformat(),
         "store": store,
+        "head": head_of(store),
         "rule": "source weight ("
         + ", ".join(f"{k or 'unset'} {v}" for k, v in SOURCE_BASE.items())
         + f"; unset in a repo dir's {' or '.join(CODE_TYPES)} {UNSET_CODE_BASE}) minus 0.2 per {DECAY_DAYS} days since"
@@ -328,14 +329,26 @@ def refresh(roots: Roots) -> dict[str, object]:
     return data
 
 
+def head_of(store: str) -> str | None:
+    """The HEAD of the repository the store sits in: every memory save, delete, move and revert moves it."""
+    head = git(store, "rev-parse", "HEAD")
+    return head.strip() if head else None
+
+
 def load(roots: Roots) -> dict[str, object]:
-    """The stored scores; rescored first when the file is missing, from an earlier day, or of another store."""
+    """The stored scores; rescored first when the file is missing, from an earlier day, of another store, or older
+    than the store's last commit."""
     path = roots.state / SCORES_FILE
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         data = None
-    stale = not data or data.get("generated") != datetime.date.today().isoformat() or data.get("store") != roots.store
+    stale = (
+        not data
+        or data.get("generated") != datetime.date.today().isoformat()
+        or data.get("store") != roots.store
+        or data.get("head") != head_of(roots.store)
+    )
     if stale:
         data = refresh(roots)
     return data or {}
@@ -360,7 +373,7 @@ def refresh_summary(roots: Roots) -> str:
 
 
 def levels(roots: Roots, paths: list[str]) -> str:
-    """The day's scores leave out a memory saved after they were made, so a path missing from them rescores once."""
+    """The scores leave out a memory written without a commit, so a path missing from them rescores once."""
     data = load(roots)
     found = [entry_of(path, data) for path in paths]
     if any(entry is None for _, entry in found):
