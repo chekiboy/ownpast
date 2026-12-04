@@ -11,6 +11,7 @@ from typer.testing import CliRunner
 
 import ownpast.cli.main as cli
 from ownpast.config import Settings
+from ownpast.memory import recall
 from tests.conftest import TOKEN, write
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
@@ -175,6 +176,7 @@ def test_a_recall_open_returns_no_text_and_logs_the_trigger_and_why(
         "trigger": "- core/claude_self.md — Who I am",
         "purpose": "recall",
         "text": None,
+        "version": recall.version_of((memory / "personal/core/claude_self.md").read_bytes()),
     }
     [line] = logged(settings)
     assert {k: v for k, v in line.items() if k != "at"} == {
@@ -241,8 +243,10 @@ def test_frame_puts_a_memory_in_once_per_agent_unless_forced(
     forced = frame(client, trial, memory, "feedback_g.md", force=True).json()["context"]
     subagent = frame(client, trial, memory, "feedback_g.md", agent="a1").json()["context"]
 
+    version = recall.version_of((memory / "feedback_g.md").read_bytes())
     assert first == (
-        "Memory: feedback_g.md · Truthness: unset; held 0, misled 0, irrelevant 0 · Validity: undated\n\nG.\n"
+        "Memory: feedback_g.md · Truthness: unset; held 0, misled 0, irrelevant 0 · Validity: undated"
+        f" · version {version}\n\nG.\n"
     )
     assert again.startswith("[memory] feedback_g.md is already in your context (put in at ")
     assert forced == subagent == first
@@ -266,8 +270,10 @@ def test_the_core_load_counts_for_the_main_agent_until_a_compaction(
     after_compaction = frame(client, trial, memory, "personal:core/claude_self.md").json()["context"]
 
     assert "already in your context (put in at 09:00)" in loaded
+    version = recall.version_of((memory / "personal/core/claude_self.md").read_bytes())
     assert after_compaction == (
-        "Memory: personal:core/claude_self.md · Truthness: unset · Validity: not scored (personal)\n\nSelf.\n"
+        "Memory: personal:core/claude_self.md · Truthness: unset · Validity: not scored (personal)"
+        f" · version {version}\n\nSelf.\n"
     )
 
 
@@ -477,3 +483,21 @@ def test_the_frame_hook_reads_the_digest_and_parts_from_every_index_answer_heade
     assert parts > 1
     assert hook.PART.findall(first["text"] + first["footer"]) == [(digest, "1", str(parts))]
     assert hook.UNCHANGED.findall(known["text"] + known["footer"]) == [(digest, str(parts))]
+
+
+def test_a_memory_with_windows_newlines_is_framed_and_opened_with_plain_newlines(
+    client: TestClient, trial: dict[str, str], memory: Path
+) -> None:
+    (memory / "feedback_c.md").write_bytes(b"---\r\nname: feedback_c\r\ntype: feedback\r\n---\r\nC.\r\n")
+
+    note = frame(client, trial, memory, "feedback_c.md").json()["context"]
+    opened = call(client, trial, "open", file="feedback_c.md", because="updating c", purpose="save").json()
+
+    assert note.startswith("Memory: feedback_c.md (feedback) · ")
+    assert f" · version {recall.version_of((memory / 'feedback_c.md').read_bytes())}\n" in note
+    assert note.endswith("\n\nC.\n")
+    assert opened["text"] == "---\nname: feedback_c\ntype: feedback\n---\nC.\n"
+    (memory / "feedback_c.md").write_bytes(b"---\rname: feedback_c\rtype: feedback\r---\rC.\r")
+    reopened = call(client, trial, "open", file="feedback_c.md", because="updating c", purpose="save").json()
+    assert reopened["text"] == opened["text"]
+    assert reopened["version"] == recall.version_of((memory / "feedback_c.md").read_bytes())

@@ -1776,6 +1776,12 @@ export type MemoryRoots = {
  */
 export type MemorySave = {
     /**
+     * Base
+     *
+     * The version of the memory this change was made to, as its note, an open or the last save named it. When the file has changed since, the save is refused with 409 and the current version and text; when it is gone (deleted or moved), with 409 and neither. Nothing saved in between is overwritten. Left out for a new memory.
+     */
+    base?: string | null;
+    /**
      * Content
      *
      * The whole file, frontmatter included, written exactly as given.
@@ -2706,6 +2712,12 @@ export type RecallOpened = {
      * Trigger
      */
     trigger: string | null;
+    /**
+     * Version
+     *
+     * The file's version: the base of a save that changes it.
+     */
+    version: string;
 };
 
 /**
@@ -3071,6 +3083,12 @@ export type SavedMemory = {
      * Path
      */
     path: string;
+    /**
+     * Version
+     *
+     * The saved file's version: the base of its next change.
+     */
+    version?: string | null;
     /**
      * Warnings
      */

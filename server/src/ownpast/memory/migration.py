@@ -34,6 +34,7 @@ from ownpast.memory.layout import (
     ALL_TYPES,
     CORE_DIR,
     DIR_MODE,
+    FILE_MODE,
     INDEX_NAME,
     MEMORY_DIR,
     MEMORY_MAP,
@@ -60,6 +61,7 @@ from ownpast.memory.service import (
     set_index_line,
     write_file,
 )
+from ownpast.platform.files import write_atomic
 
 PRIVATE_MARK = ".private"
 SKIPPED_FILES = {INDEX_NAME, MEMORY_MAP}
@@ -254,7 +256,9 @@ def unlinked(root: Path, brought: list[str]) -> list[str]:
     files = [
         path
         for path in root.rglob("*.md")
-        if path.name not in SKIPPED_FILES and not any(part.startswith(".") for part in path.relative_to(root).parts)
+        if path.is_file()
+        and path.name not in SKIPPED_FILES
+        and not any(part.startswith(".") for part in path.relative_to(root).parts)
     ]
     targets: set[str] = set()
     for path in files:
@@ -574,9 +578,7 @@ def _merge_origins(state: Path, origins: dict[str, dict[str, str]]) -> None:
     except (OSError, ValueError):
         known = {}
     known = {**(known if isinstance(known, dict) else {}), **origins}
-    partial = path.with_name(f".{path.name}.partial")
-    partial.write_text(json.dumps(known, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
-    partial.replace(path)
+    write_atomic(path, json.dumps(known, indent=1, ensure_ascii=False, sort_keys=True) + "\n", FILE_MODE)
 
 
 def _carry_outcomes(source_state: Path, state: Path, stems: set[str]) -> int:

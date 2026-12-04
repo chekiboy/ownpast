@@ -44,7 +44,7 @@ it is not running.
    `Memory: <file> (<type>) · Truthness: <what backs it>; held, misled, irrelevant <recalls since its last change> ·
    Validity: <level> <score>, <age> d` (the age the score counts, in days since it was last confirmed, held or added, a held after more than 30 days
    of silence taking 7 days off only; `supersedes <name>`
-   follows the type when it replaced another). A `⚠` line under it names the state of that knowledge, not what to do. What to do follows from the level, and from whether the code, the docs or another memory says
+   follows the type when it replaced another), then `· version <v>`, the base of a save that changes it. A `⚠` line under it names the state of that knowledge, not what to do. What to do follows from the level, and from whether the code, the docs or another memory says
    otherwise:
    - `certain`: follow it.
    - `likely`: follow it. Where the code, the docs or another memory says otherwise, still follow it, and name the

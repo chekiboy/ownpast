@@ -454,8 +454,9 @@ def memory_where(
 
 @memory_app.command("save")
 def save_memory() -> None:
-    """Write the memory read from stdin as JSON (path, content, trigger, unindex, reason) exactly as given, and commit
-    it; the reason, why it is saved or changed, goes into the commit message."""
+    """Write the memory read from stdin as JSON (path, content, trigger, unindex, reason, base) exactly as given, and
+    commit it; the reason, why it is saved or changed, goes into the commit message, and a base that is no longer the
+    file's version refuses the save."""
     settings = load_settings()
     token = _identity_token(settings)
     _post_to_ownpast(settings, "/api/v1/memory/memories", _object_from_stdin(), token)
@@ -597,7 +598,8 @@ def recall_open(args: NameValues = None) -> None:
             " memory-frame hook is not installed: install the ownpast plugin with its hooks)"
         )
         return
-    typer.echo(f"# {opened['file']}\nindex: {opened['trigger'] or '(no index line: history or unindexed)'}\n")
+    typer.echo(f"# {opened['file']}\nindex: {opened['trigger'] or '(no index line: history or unindexed)'}")
+    typer.echo(f"version: {opened['version']} (the base of a save that changes it)\n")
     typer.echo(opened["text"])
 
 

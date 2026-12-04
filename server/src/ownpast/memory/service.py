@@ -1,6 +1,5 @@
 import contextlib
 import datetime
-import os
 import re
 import threading
 from pathlib import Path
@@ -11,6 +10,7 @@ from ownpast.memory import recall, validity
 from ownpast.memory.exceptions import (
     InvalidMemoryLayerError,
     InvalidMemoryPathError,
+    MemoryChangedError,
     MemoryMoveError,
     MemoryNotFoundError,
 )
@@ -29,6 +29,7 @@ from ownpast.memory.schemas import (
     MovedMemories,
     SavedMemory,
 )
+from ownpast.platform.files import write_atomic
 
 NOT_A_REPOSITORY = "the identity's folder is not a git repository; it is not committed"
 
@@ -132,7 +133,7 @@ class MemoryService:
             scored = memories if isinstance(memories, dict) else {}
             layers: dict[tuple[str, str], list[MemoryCard]] = {}
             for path in sorted(root.rglob("*.md")) if root.is_dir() else []:
-                if path.name == INDEX_NAME or path.name.startswith("."):
+                if path.name == INDEX_NAME or path.name.startswith(".") or not path.is_file():
                     continue
                 rel = path.relative_to(root)
                 card = card_of(root, path)
@@ -191,10 +192,17 @@ class MemoryService:
         folder = self._registry.folder_of(identity)
         root = folder / MEMORY_DIR
         path = self._inside(root, memory.path)
+        if any(part.lower().endswith(".md") for part in path.relative_to(root).parent.parts):
+            raise InvalidMemoryPathError(memory.path, "a memory path: a folder in it ends in .md")
         superseded = [self._inside(root, rel) for rel in memory.unindex]
         warnings: list[str] = []
         with self._lock:
             created = not path.exists()
+            if memory.base is not None:
+                current = None if created else path.read_bytes()
+                version = None if current is None else recall.version_of(current)
+                if version != memory.base:
+                    raise MemoryChangedError(memory.path, version, None if current is None else recall.text_of(current))
             write_file(folder, path, memory.content)
             index, name = index_of(root, path)
             changed = {path, set_index_line(folder, index, name, f"- {name} — {memory.trigger}")}
@@ -204,7 +212,8 @@ class MemoryService:
             rel = path.relative_to(root).as_posix()
             message = f"memory: {'add' if created else 'update'} {rel}{reason_suffix(memory.reason)}"
             commit = commit_or_warn(self._committer, folder, sorted(changed), message, warnings, "saved")
-        return SavedMemory(path=rel, created=created, commit=commit, warnings=warnings)
+            version = recall.version_of(path.read_bytes())
+        return SavedMemory(path=rel, created=created, commit=commit, warnings=warnings, version=version)
 
     def mark_measured(self, identity: str, rel_paths: list[str]) -> list[str]:
         """Give each codebase fact or recipe among these memories that has no `source` the source `measured`,
@@ -335,6 +344,8 @@ class MemoryService:
         path = (root / rel_path).resolve()  # an absolute path inside the root is taken as it is
         if not path.is_relative_to(root.resolve()) or path.suffix != ".md" or path.name == INDEX_NAME:
             raise InvalidMemoryPathError(rel_path)
+        if path.exists() and not path.is_file():
+            raise InvalidMemoryPathError(rel_path, "a memory file: a folder has that name")
         return root / path.relative_to(root.resolve())
 
     @staticmethod
@@ -391,18 +402,9 @@ def make_dirs(folder: Path, directory: Path) -> None:
 
 
 def write_file(folder: Path, path: Path, content: str | bytes) -> None:
-    """Through a partial file renamed over the path, so a reader never sees half of it; text in text mode, so its
-    newlines are the platform's."""
+    """Atomically and private, its missing folders below `folder` created private."""
     make_dirs(folder, path.parent)
-    partial = path.with_name(f".{path.name}.partial")
-    descriptor = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, FILE_MODE)
-    if isinstance(content, bytes):
-        with os.fdopen(descriptor, "wb") as binary:
-            binary.write(content)
-    else:
-        with os.fdopen(descriptor, "w", encoding="utf-8") as text:
-            text.write(content)
-    partial.replace(path)
+    write_atomic(path, content, FILE_MODE)
 
 
 def commit_or_warn(

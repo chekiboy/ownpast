@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from ownpast.config import CONNECTOR, IN_CHECKOUT, SETTING_PREFIXES, Settings
-from ownpast.platform.files import write_private
+from ownpast.platform.files import write_atomic
 
 RULE_BEGIN = "<memory_handling>"
 RULE_END = "</memory_handling>"
@@ -217,11 +217,7 @@ def add_recall_rule(claude_md: Path) -> None:
     if text == old:
         return
     target.parent.mkdir(parents=True, exist_ok=True)
-    part = target.with_name(target.name + ".part")
-    part.write_text(text, encoding="utf-8")
-    if target.exists():
-        os.chmod(part, target.stat().st_mode & 0o7777)
-    os.replace(part, target)
+    write_atomic(target, text, target.stat().st_mode & 0o7777 if target.exists() else None)
 
 
 def write_agent_env(settings_file: Path, values: dict[str, str]) -> None:
@@ -229,9 +225,7 @@ def write_agent_env(settings_file: Path, values: dict[str, str]) -> None:
     data = _read_settings(settings_file)
     data["env"] = {**_env_of(data), **values}
     settings_file.parent.mkdir(parents=True, exist_ok=True)
-    part = settings_file.with_name(settings_file.name + ".part")
-    write_private(part, json.dumps(data, indent=2, ensure_ascii=False) + "\n")
-    os.replace(part, settings_file)
+    write_atomic(settings_file, json.dumps(data, indent=2, ensure_ascii=False) + "\n", 0o600)
 
 
 def launch_for(

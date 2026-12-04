@@ -1,10 +1,11 @@
 """The preferences file: one JSON per instance, in its state folder, written whole and atomically."""
 
 import json
-import os
 import threading
 from pathlib import Path
 from typing import Any
+
+from ownpast.platform.files import write_atomic
 
 FILE_NAME = "preferences.json"
 # keys an older file may still hold; never written back
@@ -25,10 +26,8 @@ class PreferencesStore:
 
     def _write(self, data: dict[str, Any]) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        part = self.path.with_suffix(".json.part")
         kept = {key: value for key, value in data.items() if key not in LEGACY_KEYS}
-        part.write_text(json.dumps(kept, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        os.replace(part, self.path)
+        write_atomic(self.path, json.dumps(kept, indent=2, ensure_ascii=False) + "\n")
 
     def load(self) -> dict[str, Any]:
         """The saved preferences with the defaults filled in."""

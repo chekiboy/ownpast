@@ -2862,6 +2862,19 @@
       "MemorySave": {
         "additionalProperties": false,
         "properties": {
+          "base": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The version of the memory this change was made to, as its note, an open or the last save named it. When the file has changed since, the save is refused with 409 and the current version and text; when it is gone (deleted or moved), with 409 and neither. Nothing saved in between is overwritten. Left out for a new memory.",
+            "title": "Base"
+          },
           "content": {
             "description": "The whole file, frontmatter included, written exactly as given.",
             "minLength": 1,
@@ -4318,6 +4331,11 @@
               }
             ],
             "title": "Trigger"
+          },
+          "version": {
+            "description": "The file's version: the base of a save that changes it.",
+            "title": "Version",
+            "type": "string"
           }
         },
         "required": [
@@ -4325,7 +4343,8 @@
           "path",
           "trigger",
           "purpose",
-          "text"
+          "text",
+          "version"
         ],
         "title": "RecallOpened",
         "type": "object"
@@ -4926,6 +4945,18 @@
           "path": {
             "title": "Path",
             "type": "string"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The saved file's version: the base of its next change.",
+            "title": "Version"
           },
           "warnings": {
             "items": {
@@ -6873,7 +6904,7 @@
     },
     "/api/v1/memory/memories": {
       "post": {
-        "description": "Write the memory and its index line exactly as given, drop the index lines it supersedes, commit those paths;\nthe warnings add what memory-lint finds in the saved file.",
+        "description": "Write the memory and its index line exactly as given, drop the index lines it supersedes, commit those paths;\nthe warnings add what memory-lint finds in the saved file. 409 when `base` is no longer the file's version: the\ndetail names the current version and text (both null when the file is gone), and nothing was written.",
         "operationId": "save_memory",
         "requestBody": {
           "content": {

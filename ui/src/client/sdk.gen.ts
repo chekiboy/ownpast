@@ -391,7 +391,8 @@ export const memoryLint = <ThrowOnError extends boolean = false>(options: Option
  * Save Memory
  *
  * Write the memory and its index line exactly as given, drop the index lines it supersedes, commit those paths;
- * the warnings add what memory-lint finds in the saved file.
+ * the warnings add what memory-lint finds in the saved file. 409 when `base` is no longer the file's version: the
+ * detail names the current version and text (both null when the file is gone), and nothing was written.
  */
 export const saveMemory = <ThrowOnError extends boolean = false>(options: Options<SaveMemoryData, ThrowOnError>): RequestResult<SaveMemoryResponses, SaveMemoryErrors, ThrowOnError> => (options.client ?? client).post<SaveMemoryResponses, SaveMemoryErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
