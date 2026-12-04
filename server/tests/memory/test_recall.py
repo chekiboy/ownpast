@@ -110,8 +110,14 @@ def test_a_long_index_comes_in_parts_and_counts_as_known_only_once_every_part_wa
     assert early["sections"] is not None
     assert first["text"].startswith(f"store {memory.resolve()}\nindex {digest} part 1/{parts} ")
     assert "Open a memory only through: ownpast memory open" in first["text"]
-    assert first["footer"] == f"Part 1 of {parts}: run index again with part=2 for the next part.\n"
+    assert first["footer"] == (
+        f"Part 1 of {parts}: run index again with part=2 for the next part, in a call of its own: several parts in one"
+        " call outgrow what the client shows whole.\n"
+    )
     assert skipped["footer"].startswith("Not complete yet: this session has not read part 2,")
+    assert skipped["footer"].endswith("each in a call of its own.\n")
+    assert "## project and repo: left out\n" in first["text"]
+    assert all("left out" not in page["text"] for page in rest)
     assert rest[-1]["footer"] == f"That was the last part ({parts} of {parts}).\n"
     assert f"index {digest} unchanged since " in known["text"] and f"({parts} parts)" in known["text"]
     assert skipped["missing"] == list(range(2, parts))
@@ -436,6 +442,7 @@ def test_an_index_answer_is_corrected_for_an_agent_that_did_not_read_the_parts_i
     assert told_unchanged["sections"] is None and told_complete["missing"] == []
     assert unchanged is not None and "has not read every part" in unchanged
     assert jumped is not None and f"has not read part {', '.join(str(n) for n in range(2, parts))} of index" in jumped
+    assert jumped.endswith("each in a call of its own.")
     assert main is None
     assert alone["missing"] == list(range(2, parts)) and named is None
     assert beyond.status_code == 422
@@ -501,3 +508,45 @@ def test_a_memory_with_windows_newlines_is_framed_and_opened_with_plain_newlines
     reopened = call(client, trial, "open", file="feedback_c.md", because="updating c", purpose="save").json()
     assert reopened["text"] == opened["text"]
     assert reopened["version"] == recall.version_of((memory / "feedback_c.md").read_bytes())
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "- feedback_d.md - When d",
+        "- feedback_d.md \u2013 When d",
+        "- feedback_d.md: When d",
+        "- [feedback_d.md](feedback_d.md) — When d",
+    ],
+)
+def test_an_index_line_gives_its_trigger_after_any_dash_or_colon(
+    client: TestClient, trial: dict[str, str], memory: Path, line: str
+) -> None:
+    write(memory / "MEMORY.md", f"- feedback_g.md — When g\n{line}\n")
+
+    text = call(client, trial, "index", task="review the shop", cwd="/x").json()["text"]
+
+    assert "- feedback_d.md — When d\n" in text
+
+
+def test_an_index_outside_a_repo_says_the_project_and_repo_layers_are_left_out(
+    client: TestClient, trial: dict[str, str], memory: Path
+) -> None:
+    outside = call(client, trial, "index", task="review the shop", cwd="/x").json()["text"]
+    inside = call(client, trial, "index", task="review the shop", cwd="/x", repo="acme/shop").json()["text"]
+    project = call(client, trial, "index", task="review the shop", cwd="/x", repo="acme").json()["text"]
+
+    assert "## project and repo: left out\n" in outside
+    assert "left out" not in inside and "left out" not in project
+
+
+def test_an_opened_memory_names_the_trigger_of_a_linked_memory_whatever_its_separator(
+    client: TestClient, trial: dict[str, str], memory: Path
+) -> None:
+    write(memory / "MEMORY.md", "- feedback_g.md — When g\n- feedback_d.md: When d\n")
+    write(memory / "feedback_g.md", "G. See [[feedback_d]].\n")
+    write(memory / "feedback_d.md", "D.\n")
+
+    note = frame(client, trial, memory, "feedback_g.md").json()["context"]
+
+    assert "- feedback_d.md — When d" in note

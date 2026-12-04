@@ -9,7 +9,14 @@ from fastapi.testclient import TestClient
 
 from ownpast.memory import recall
 from ownpast.memory.recall import Roots
-from ownpast.memory.validity import OUTCOMES_LOG, anchor_day, recall_outcomes, session_memories, source_weight
+from ownpast.memory.validity import (
+    OUTCOMES_LOG,
+    anchor_day,
+    index_entries,
+    recall_outcomes,
+    session_memories,
+    source_weight,
+)
 from tests.conftest import TOKEN, write
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
@@ -495,3 +502,12 @@ def test_a_memory_rewritten_after_todays_scores_is_scored_again(
 
     assert before.endswith("(0 days, source inference)")
     assert after == "acme/shop/reference_late.md: certain 1.00 (0 days, source measured)"
+
+
+@pytest.mark.parametrize("separator", ["\u2014", "-", "--", "\u2013", ":"])
+def test_lint_and_the_scores_read_an_index_line_as_recall_does(tmp_path: Path, separator: str) -> None:
+    index = write(
+        tmp_path / "MEMORY.md", f"- feedback_x.md {separator} When x\n- [feedback_y.md](feedback_y.md) — When y\n"
+    )
+
+    assert index_entries(str(index)) == {"feedback_x.md": "When x", "feedback_y.md": "When y"}

@@ -19,8 +19,9 @@ it is not running.
    global, project and repo indexes for the current directory (`path=<dir>` for another repo), then the personal
    one (memories about the user and working together; their paths start with `personal:`). Each line is a
    memory and its trigger: the situation in which it must be read. It comes in parts of a few thousand characters,
-   so no client cuts it: while the output says "run index again with part=<n>", run it with that part; at "That was
-   the last part" you have all of it, and at "Not complete yet" run each part it names. Its header names the
+   so no client cuts it: while the output says "run index again with part=<n>", run it with that part, each part in
+   its own call (several parts in one call outgrow what the client shows whole); at "That was
+   the last part" you have all of it, and at "Not complete yet" run each part it names, each in its own call. Its header names the
    index's digest: pass it back as `known=<digest>` only when you yourself read every part of that index and it is
    still in your context (a subagent shares its session but not your context; the hook says so when an answer
    counted parts you did not read), and ownpast answers with one line when it is unchanged; open from the copy you
@@ -30,6 +31,8 @@ it is not running.
    `ownpast memory open file=<path> because="<the trigger words that match, and the part of the task they match>"`.
    Open each memory in its own Bash call, and send all of them in the same response: the hook puts the memories of
    one call into one note of about 9,500 characters, so a second or third memory in the same call can be left out.
+   Keep the `index` and `open` output as it is, never sent to `/dev/null` or filtered: the hook counts the parts you
+   read from the index header and puts the memory in on the `opened:` line.
    Open only what matches; never a dir wholesale. No match is a valid result: say so.
    A note ends with the memory's linked memories under `Related:`, each with its trigger; some of them are not in
    the index you read (another repo's). A linked memory whose trigger fits the task: open it the same way, in its

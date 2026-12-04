@@ -13,6 +13,7 @@ import datetime
 import json
 import os
 import re
+from pathlib import Path
 
 from ownpast.memory.layout import DIR_MODE, HOOK_CAP, INDEX_NAME, PERSONAL
 from ownpast.memory.recall import CORE_LOAD_BECAUSE, LOG_NAME, Roots
@@ -93,6 +94,11 @@ def memory_map(roots: Roots) -> str:
     )
 
 
+def core_files(core: str) -> list[str]:
+    """The core's memory files by name; a folder, even one named like a memory, is none."""
+    return sorted(path.name for path in Path(core).glob("*.md") if path.is_file())
+
+
 def reaches_every_agent(path: str) -> bool:
     """A core file whose frontmatter says `reach: every-agent` goes to subagents too, not only to the main session."""
     with open(path, encoding="utf-8") as handle:
@@ -120,7 +126,7 @@ def subagent_core(roots: Roots) -> str:
     the hooks and push the core out, and the recall skill gives all of it."""
     parts = []
     core = os.path.join(roots.personal, "core")
-    names = sorted(n for n in os.listdir(core) if n.endswith(".md")) if os.path.isdir(core) else []
+    names = core_files(core)
     marked = [n for n in names if reaches_every_agent(os.path.join(core, n))]
     if marked:
         parts.append(every_agent_text(core, marked))
@@ -133,7 +139,7 @@ def personal_start(roots: Roots, source: str, part: int, parts: int, session: st
     a recall open (purpose=load)."""
     personal, session = roots.personal, session[:8]
     core = os.path.join(personal, "core")
-    names = sorted(n for n in os.listdir(core) if n.endswith(".md")) if os.path.isdir(core) else []
+    names = core_files(core)
     if not names:
         return None
     when = "The context was just compacted; your" if source == "compact" else "Your"
@@ -191,7 +197,7 @@ def personal_outline(roots: Roots) -> str | None:
     """One line per personal core file: its description and the first sentence of its body; nothing is logged, since
     the core itself is not put in. For a client whose instructions cannot hold the whole core."""
     core = os.path.join(roots.personal, "core")
-    names = sorted(n for n in os.listdir(core) if n.endswith(".md")) if os.path.isdir(core) else []
+    names = core_files(core)
     lines = []
     for name in names:
         with open(os.path.join(core, name), encoding="utf-8") as handle:

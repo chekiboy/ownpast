@@ -19,7 +19,7 @@ import tempfile
 
 from ownpast.identities.registry import STATE_DIR_NAME
 from ownpast.memory.layout import DIR_MODE, INDEX_NAME, MEMORY_MAP, PERSONAL, PERSONAL_DIR
-from ownpast.memory.recall import Roots, log_events
+from ownpast.memory.recall import Roots, index_entry, log_events
 
 SOURCE_BASE: dict[str | None, float] = {"measured": 1.0, "user-decision": 1.0, "inference": 0.75, None: 0.9}
 UNSET_CODE_BASE = 0.8
@@ -73,9 +73,9 @@ def index_entries(idx: str) -> dict[str, str]:
     if os.path.exists(idx):
         with open(idx, encoding="utf-8") as handle:
             for line in handle:
-                m = re.match(r"\s*-\s*\[?([\w.-]+\.md)\]?(?:\([^)]*\))?\s*[—-]+\s*(.*)", line)
-                if m:
-                    entries[m.group(1)] = m.group(2).strip()
+                entry = index_entry(line)
+                if entry and "/" not in entry[0]:
+                    entries[entry[0]] = entry[1]
     return entries
 
 

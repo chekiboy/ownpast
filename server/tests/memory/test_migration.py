@@ -12,7 +12,8 @@ from fastapi.testclient import TestClient
 
 from ownpast.agent import Launch
 from ownpast.config import Settings
-from ownpast.memory.migration import unlinked
+from ownpast.git import GitCommitter
+from ownpast.memory.migration import link_core, unlinked
 from tests.conftest import CLAUDE_TOKEN, TOKEN, write
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
@@ -560,3 +561,10 @@ def test_the_unlinked_memories_are_found_around_a_folder_named_md(tmp_path: Path
     write(tmp_path / "feedback_a.md", "A.\n")
 
     assert unlinked(tmp_path, ["feedback_a.md"]) == ["feedback_a.md"]
+
+
+def test_the_core_links_leave_a_folder_named_like_a_core_file_alone(tmp_path: Path) -> None:
+    write(tmp_path / "memory/personal/core/x.md/inside.md", "Inside.\n")
+    warnings: list[str] = []
+
+    assert link_core(tmp_path, GitCommitter(), warnings) == []
