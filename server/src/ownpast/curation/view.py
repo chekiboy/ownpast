@@ -9,6 +9,7 @@ from collections.abc import Callable
 from pydantic import BaseModel, Field
 
 from ownpast.memory.layout import PERSONAL_DIR
+from ownpast.memory.recall import index_entry
 from ownpast.memory.validity import is_memory_file
 from ownpast.reports.types.memory_curation import CurationRow
 
@@ -106,9 +107,10 @@ def scan_index(store: str) -> dict[File, str]:
             continue
         with open(os.path.join(d, "MEMORY.md"), encoding="utf-8") as handle:
             for line in handle:
-                m = re.match(r"^- ([\w.-]+)\.md\s+—\s+(.*\S)", line)
-                if m:
-                    index[(rel, m.group(1))] = m.group(2)
+                if entry := index_entry(line):
+                    name, trigger = entry
+                    if trigger and "/" not in name:
+                        index[(rel, name[:-3])] = trigger
     return index
 
 

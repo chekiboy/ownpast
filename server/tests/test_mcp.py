@@ -161,10 +161,13 @@ def test_each_index_footer_names_the_memory_index_call_for_the_part_to_read_next
         ("memory_index", {"task": "doing x in the shop"}),
     )
 
-    assert first.content[0].text.endswith("Part 1 of 6: call memory_index again with part=2 for the next part.\n")
+    assert first.content[0].text.endswith(
+        "Part 1 of 6: call memory_index again with part=2 for the next part, in a call of its own: several parts in"
+        " one call outgrow what the client shows whole.\n"
+    )
     assert last.content[0].text.endswith(
         "Not complete yet: this session has not read part 1, 2, 3, 4, 5. Call memory_index again with part=1,"
-        " then each other part named here.\n"
+        " then each other part named here, each in a call of its own.\n"
     )
     assert "index again" not in last.content[0].text.replace("memory_index again", "")
 

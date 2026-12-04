@@ -69,6 +69,19 @@ def index_match(line: str, name: str) -> re.Match[str] | None:
     return re.match(rf"(\s*-\s*\[?){re.escape(name)}\b", line)
 
 
+INDEX_ENTRY = re.compile(r"\s*-\s*\[?([\w.-]+(?:/[\w.-]+)*\.md)")
+
+
+def index_entry(line: str) -> tuple[str, str] | None:
+    """An index line's file, as the line names it, and its trigger: what follows the name and its link target, past
+    dashes, en dashes or a colon. Recall, lint, the scores and the curation view read a memory's line through this, so
+    they agree on what is indexed."""
+    m = INDEX_ENTRY.match(line)
+    if not m:
+        return None
+    return m.group(1), re.sub(r"^\]?(?:\([^)]*\))?\s*[\u2014\u2013:-]*\s*", "", line[m.end() :]).strip()
+
+
 def reason(because: str, what: str) -> str:
     because = because.strip()
     hint = "which words of its trigger match the task" if what == "open" else "why"
@@ -133,10 +146,8 @@ def index(
         if os.path.exists(idx):
             entries = []
             for line in Path(idx).read_text(encoding="utf-8").splitlines(keepends=True):
-                m = re.match(r"\s*-\s*\[?([\w.-]+(?:/[\w.-]+)*\.md)", line)
-                if m:
-                    trigger = line.split("—", 1)[-1].strip() if "—" in line else line.strip()
-                    entries.append({"file": prefix + m.group(1), "trigger": trigger})
+                if entry := index_entry(line):
+                    entries.append({"file": prefix + entry[0], "trigger": entry[1]})
         sections.append({"label": label, "prefix": prefix, "entries": entries})
     digest = hashlib.sha256(json.dumps(sections, sort_keys=True).encode("utf-8")).hexdigest()[:12]
     pages = in_parts(sections)
@@ -155,7 +166,8 @@ def index(
         )
         return {**answer, "sections": None, "unchanged_since": since, "missing": [], "text": text, "footer": ""}
     missing = sorted(every - got - {part}) if part == len(pages) else []
-    text = part_text(store, digest, part, len(pages), pages[part - 1])
+    no_repo = part == 1 and not found and not project_only
+    text = part_text(store, digest, part, len(pages), pages[part - 1], no_repo)
     footer = index_footer(part, len(pages), missing)
     return {
         **answer,
@@ -170,13 +182,20 @@ def index(
 OPEN_LINE = 'Open a memory only through: ownpast memory open file=<path below> because="<trigger words that match>"'
 
 
-def part_text(store: str, digest: str, part: int, parts: int, sections: list[dict[str, Any]]) -> str:
+def part_text(store: str, digest: str, part: int, parts: int, sections: list[dict[str, Any]], no_repo: bool) -> str:
     lines = [
         f"store {store}",
         f"index {digest} part {part}/{parts} (once you have read every part, pass known={digest} next time)",
         OPEN_LINE,
         "",
     ]
+    if no_repo:
+        lines += [
+            "## project and repo: left out",
+            "(no git repo here: for work in a repo of the memory map, run index again with repo=<group>/<repo>; for"
+            " other work nothing is missing)",
+            "",
+        ]
     for section in sections:
         lines.append(f"## {section['label']}: {section['prefix'] or '(store root)'}")
         if section["entries"] is None:
@@ -189,12 +208,15 @@ def part_text(store: str, digest: str, part: int, parts: int, sections: list[dic
 
 def index_footer(part: int, parts: int, missing: list[int]) -> str:
     if part < parts:
-        return f"Part {part} of {parts}: run index again with part={part + 1} for the next part.\n"
+        return (
+            f"Part {part} of {parts}: run index again with part={part + 1} for the next part, in a call of its own:"
+            " several parts in one call outgrow what the client shows whole.\n"
+        )
     if missing:
         gaps = ", ".join(str(n) for n in missing)
         return (
             f"Not complete yet: this session has not read part {gaps}. Run index again with part={missing[0]},"
-            " then each other part named here.\n"
+            " then each other part named here, each in a call of its own.\n"
         )
     return f"That was the last part ({parts} of {parts}).\n"
 
@@ -250,7 +272,7 @@ def record_seen(
             gaps = ", ".join(str(n) for n in missing)
             return (
                 f"[memory] this agent has not read part {gaps} of index {digest} itself: run index again with"
-                f" part={missing[0]}, then each other part named here."
+                f" part={missing[0]}, then each other part named here, each in a call of its own."
             )
     return None
 
@@ -307,8 +329,8 @@ def related(
             lines.append(f"- [[{name}]]: no memory of that name")
             continue
         root, inner, _ = roots.root_of(found)
-        line = index_line(root, inner)
-        trigger = line.split("—", 1)[-1].strip() if line and "—" in line else "(no index line)"
+        entry = index_entry(line) if (line := index_line(root, inner)) else None
+        trigger = entry[1] if entry else "(no index line)"
         trust = describe(found).splitlines()
         weak = [part for part in trust if part.startswith("⚠")]
         lines.append(f"- {found} — {trigger}" + (f"\n  {trust[0]} {' '.join(weak)}" if weak else ""))

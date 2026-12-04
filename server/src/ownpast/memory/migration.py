@@ -235,7 +235,7 @@ def link_core(folder: Path, committer: GitCommitter, warnings: list[str]) -> lis
     that got one, below the memory root."""
     root = folder / MEMORY_DIR
     core = root / PERSONAL_DIR / CORE_DIR
-    files = sorted(core.glob("*.md"))
+    files = sorted(path for path in core.glob("*.md") if path.is_file())
     names = {path: name_of(card_of(root, path)) for path in files}
     changed = []
     for path in files:
