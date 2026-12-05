@@ -13,12 +13,15 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from ownpast.memory.layout import DIR_MODE, HOOK_CAP, INDEX_NAME, MEMORY_MAP, PERSONAL
+from ownpast.memory.layout import DIR_MODE, FILE_MODE, HOOK_CAP, INDEX_NAME, MEMORY_MAP, PERSONAL
+from ownpast.platform.files import write_atomic
 
 PURPOSES = ("recall", "save", "curate", "review", "load")
 DUMP_PURPOSES = ("save", "curate", "review")
 LOG_NAME = "memory-recall.log"
 PART_BUDGET = 8000
+SNAPSHOTS_DIR = "index-snapshots"
+SNAPSHOTS_KEPT = 20
 
 
 class RecallError(ValueError):
@@ -153,12 +156,34 @@ def index(
     pages = in_parts(sections)
     if not 1 <= part <= len(pages):
         raise RecallError(f"memory-recall index: part={part} is out of range; this index has {len(pages)} part(s)")
+    old = snapshot(roots, known) if known and known != digest else None
+    keep_snapshot(roots, digest, len(pages), sections)
     every = set(range(1, len(pages) + 1))
     got, first = parts_given(roots, session, digest, len(pages))
     since = first if known == digest and got >= every else None
     event = {"op": "index", "task": task, "cwd": cwd, "repo": repo, "digest": digest}
-    log(roots, session, {**event, "part": part, "parts": len(pages), "unchanged": bool(since)})
     answer = {"store": store, "digest": digest, "part": part, "parts": len(pages)}
+    diff = None
+    if old and parts_given(roots, session, str(known), old["parts"])[0] >= set(range(1, old["parts"] + 1)):
+        diff = changes(old["sections"], sections) if layers(old["sections"]) == layers(sections) else None
+    if old and diff is not None and len(diff) <= PART_BUDGET:
+        log(roots, session, {**event, "unchanged": False, "changed_from": known})
+        text = (
+            f"index {digest} ({len(pages)} parts) changed since index {known} ({old['parts']} parts): + is new, ~ has"
+            " a new trigger, - is gone; open from your copy with these lines and pass known="
+            f"{digest} next time. If your copy is no longer in your context, run index again without known=.\n"
+            f"{OPEN_LINE}\n{diff}"
+        )
+        return {
+            **answer,
+            "part": len(pages),
+            "sections": None,
+            "unchanged_since": None,
+            "missing": [],
+            "text": text,
+            "footer": "",
+        }
+    log(roots, session, {**event, "part": part, "parts": len(pages), "unchanged": bool(since)})
     if since:
         text = (
             f"index {digest} unchanged since {since[11:16]} ({len(pages)} parts): it is above in your context, open"
@@ -177,6 +202,50 @@ def index(
         "text": text,
         "footer": footer,
     }
+
+
+def keep_snapshot(roots: Roots, digest: str, parts: int, sections: list[dict[str, Any]]) -> None:
+    """The index as it was, kept under its digest so a later `known=` of it can be answered with what changed; only
+    the newest ones are kept."""
+    folder = roots.state / SNAPSHOTS_DIR
+    path = folder / f"{digest}.json"
+    try:  # a lost snapshot only means a later answer is the whole index
+        if path.exists():
+            return
+        folder.mkdir(mode=DIR_MODE, parents=True, exist_ok=True)
+        write_atomic(path, json.dumps({"parts": parts, "sections": sections}), FILE_MODE)
+        for stale in sorted(folder.glob("*.json"), key=lambda p: p.stat().st_mtime)[:-SNAPSHOTS_KEPT]:
+            stale.unlink(missing_ok=True)
+    except OSError:
+        return
+
+
+def snapshot(roots: Roots, digest: str) -> dict[str, Any] | None:
+    if not re.fullmatch(r"[0-9a-f]{12}", digest):
+        return None
+    try:
+        found = json.loads((roots.state / SNAPSHOTS_DIR / f"{digest}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    shaped = isinstance(found, dict) and isinstance(found.get("parts"), int) and isinstance(found.get("sections"), list)
+    return found if shaped else None
+
+
+def layers(sections: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    return [(str(s["label"]), str(s["prefix"])) for s in sections]
+
+
+def changes(old: list[dict[str, Any]], new: list[dict[str, Any]]) -> str:
+    """The index lines that differ: + added, ~ trigger changed, - gone."""
+
+    def lines(sections: list[dict[str, Any]]) -> dict[str, str]:
+        return {e["file"]: e["trigger"] for s in sections for e in s.get("entries") or []}
+
+    before, after = lines(old), lines(new)
+    out = [f"+ {f} — {t}" for f, t in after.items() if f not in before]
+    out += [f"~ {f} — {t}" for f, t in after.items() if f in before and before[f] != t]
+    out += [f"- {f} (no longer in the index)" for f in before if f not in after]
+    return "\n".join(out or ["(no index line differs)"]) + "\n"
 
 
 OPEN_LINE = 'Open a memory only through: ownpast memory open file=<path below> because="<trigger words that match>"'
@@ -250,12 +319,29 @@ def in_parts(sections: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
 
 
 def record_seen(
-    roots: Roots, session: str, agent: str, digest: str, part: int | None, parts: int, unchanged: bool
+    roots: Roots,
+    session: str,
+    agent: str,
+    digest: str,
+    part: int | None,
+    parts: int,
+    unchanged: bool,
+    since: str | None = None,
+    since_parts: int | None = None,
 ) -> str | None:
     """memory-frame's check of an index answer against what this agent itself read, since the CLI counts parts per
     session and a subagent runs under its main agent's session: the part logged for this agent, and a correcting
     line where the answer counted parts it did not read."""
     session = session[:8]
+    if since and since_parts:
+        if parts_seen(log_events(roots), session, agent, since) >= set(range(1, since_parts + 1)):
+            for n in range(1, parts + 1):
+                log(roots, session, {"op": "seen", "agent": agent, "digest": digest, "part": n, "parts": parts})
+            return None
+        return (
+            f"[memory] this agent has not read every part of index {since} itself (it shares its session with"
+            " other agents), so the changed lines alone do not give it the index: run index again without known=."
+        )
     if not unchanged and part is not None:
         log(roots, session, {"op": "seen", "agent": agent, "digest": digest, "part": part, "parts": parts})
     events = log_events(roots)

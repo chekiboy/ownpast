@@ -256,3 +256,38 @@ def test_the_subagent_hook_splits_its_core_at_the_cap_the_server_splits_the_pers
     module = load_hook(monkeypatch, "subagent-start")
 
     assert module.CAP == HOOK_CAP
+
+
+def test_memory_frame_hands_a_changed_index_answer_to_the_per_agent_check(monkeypatch: pytest.MonkeyPatch) -> None:
+    frame = load_hook(monkeypatch, "memory-frame")
+    sent: list[dict[str, object]] = []
+    monkeypatch.setattr(frame.ownpast_hook, "call", lambda path, body: sent.append(body) or {"note": None})
+    stdout = (
+        "index bbbbbbbbbbbb (2 parts) changed since index aaaaaaaaaaaa (3 parts), which you read whole: only these"
+        " lines differ\n~ feedback_x.md — When x\n"
+    )
+
+    frame.index_notes({"session_id": "s1", "agent_id": "a1"}, stdout)
+
+    assert sent == [
+        {
+            "session": "s1",
+            "agent": "a1",
+            "digest": "bbbbbbbbbbbb",
+            "part": None,
+            "parts": 2,
+            "unchanged": False,
+            "since": "aaaaaaaaaaaa",
+            "since_parts": 3,
+        }
+    ]
+
+
+def test_memory_frame_sends_no_changed_fields_for_a_part(monkeypatch: pytest.MonkeyPatch) -> None:
+    frame = load_hook(monkeypatch, "memory-frame")
+    sent: list[dict[str, object]] = []
+    monkeypatch.setattr(frame.ownpast_hook, "call", lambda path, body: sent.append(body) or {"note": None})
+
+    frame.index_notes({"session_id": "s1", "agent_id": ""}, "store /s\nindex cccccccccccc part 1/2 (once you have)\n")
+
+    assert sent == [{"session": "s1", "agent": "", "digest": "cccccccccccc", "part": 1, "parts": 2, "unchanged": False}]

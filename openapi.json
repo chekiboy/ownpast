@@ -4200,7 +4200,7 @@
             "type": "array"
           },
           "part": {
-            "description": "The part this answer carries.",
+            "description": "The part this answer carries; the last one for a changed answer.",
             "title": "Part",
             "type": "integer"
           },
@@ -4221,7 +4221,7 @@
                 "type": "null"
               }
             ],
-            "description": "None when `known` matched an index this session got since its last compaction.",
+            "description": "None when `known` matched an index this session got since its last compaction, or when the answer holds only the lines that changed since that index.",
             "title": "Sections"
           },
           "store": {
@@ -4229,7 +4229,7 @@
             "type": "string"
           },
           "text": {
-            "description": "The part, or the unchanged line, as memory-recall prints it.",
+            "description": "The part, the unchanged line or the changed lines, as memory-recall prints it.",
             "title": "Text",
             "type": "string"
           },
@@ -5076,6 +5076,32 @@
           "session": {
             "title": "Session",
             "type": "string"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For a changed answer: the index it changed from.",
+            "title": "Since"
+          },
+          "since_parts": {
+            "anyOf": [
+              {
+                "maximum": 1000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How many parts that index has.",
+            "title": "Since Parts"
           },
           "unchanged": {
             "default": false,

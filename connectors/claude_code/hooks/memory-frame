@@ -17,14 +17,19 @@ import ownpast_hook
 OPENED = re.compile(r"^opened: (\S+) -> (/.+\.md)$", re.M)
 PART = re.compile(r"^index ([0-9a-f]{12}) part (\d+)/(\d+)\b", re.M)
 UNCHANGED = re.compile(r"^index ([0-9a-f]{12}) unchanged since \S+ \((\d+) parts\)", re.M)
+CHANGED = re.compile(r"^index ([0-9a-f]{12}) \((\d+) parts\) changed since index ([0-9a-f]{12}) \((\d+) parts\)", re.M)
 
 
 def index_notes(event, stdout):
     """Each index answer in this output checked against what this agent itself read, as correcting lines."""
-    answers = [(m.group(1), int(m.group(2)), int(m.group(3)), False) for m in PART.finditer(stdout)]
-    answers += [(m.group(1), None, int(m.group(2)), True) for m in UNCHANGED.finditer(stdout)]
+    answers = [(m.group(1), int(m.group(2)), int(m.group(3)), False, None, None) for m in PART.finditer(stdout)]
+    answers += [(m.group(1), None, int(m.group(2)), True, None, None) for m in UNCHANGED.finditer(stdout)]
+    answers += [
+        (m.group(1), None, int(m.group(2)), False, m.group(3), int(m.group(4))) for m in CHANGED.finditer(stdout)
+    ]
     notes = []
-    for digest, part, parts, unchanged in answers:
+    for digest, part, parts, unchanged, since, since_parts in answers:
+        changed = {"since": since, "since_parts": since_parts} if since else {}
         checked = ownpast_hook.call(
             "/api/v1/memory/recall/seen",
             {
@@ -34,6 +39,7 @@ def index_notes(event, stdout):
                 "part": part,
                 "parts": parts,
                 "unchanged": unchanged,
+                **changed,
             },
         )
         if checked and checked.get("note"):

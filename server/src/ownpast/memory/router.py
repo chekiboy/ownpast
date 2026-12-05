@@ -198,7 +198,17 @@ def recall_dump(call: RecallDump, service: MemoryServiceDep, identity: IdentityD
 def recall_seen(call: SeenCall, service: MemoryServiceDep, identity: IdentityDep) -> Seen:
     """memory-frame: an index answer checked against the parts this agent itself read."""
     roots = service.roots(identity)
-    note = recall.record_seen(roots, call.session, call.agent, call.digest, call.part, call.parts, call.unchanged)
+    note = recall.record_seen(
+        roots,
+        call.session,
+        call.agent,
+        call.digest,
+        call.part,
+        call.parts,
+        call.unchanged,
+        call.since,
+        call.since_parts,
+    )
     return Seen(note=note)
 
 
