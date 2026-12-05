@@ -116,16 +116,17 @@ class RecallIndexed(BaseModel):
     digest: str = Field(
         description="Of the whole index; pass it back as `known` while every part stays in the context."
     )
-    part: int = Field(description="The part this answer carries.")
+    part: int = Field(description="The part this answer carries; the last one for a changed answer.")
     parts: int = Field(description="How many parts the index has.")
     sections: list[IndexSection] | None = Field(
-        description="None when `known` matched an index this session got since its last compaction."
+        description="None when `known` matched an index this session got since its last compaction, or when the"
+        " answer holds only the lines that changed since that index."
     )
     unchanged_since: str | None = Field(description="When this session got that same index; None with sections.")
     missing: list[int] = Field(
         default_factory=list, description="On the last part: the parts this session has not read since its compaction."
     )
-    text: str = Field(description="The part, or the unchanged line, as memory-recall prints it.")
+    text: str = Field(description="The part, the unchanged line or the changed lines, as memory-recall prints it.")
     footer: str = Field(description="memory-recall's last line: the next part, the parts still missing, or the end.")
 
 
@@ -208,6 +209,8 @@ class SeenCall(Strict):
     )
     parts: int = Field(ge=1, le=1000, description="How many parts the index has.")
     unchanged: bool = False
+    since: str | None = Field(default=None, description="For a changed answer: the index it changed from.")
+    since_parts: int | None = Field(default=None, ge=1, le=1000, description="How many parts that index has.")
 
 
 class Seen(BaseModel):

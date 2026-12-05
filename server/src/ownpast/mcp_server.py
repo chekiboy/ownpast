@@ -194,7 +194,7 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
         and its trigger, the situation in which to open it. Outside a git repo only global and personal come back: name
         the repo with repo= to see its layers. Personal memories are listed as personal:<file>. The index comes in
         parts; the last line of each answer says which part to ask for next, which parts are still missing, or that it
-        was the last; an unchanged answer is one line."""
+        was the last; an unchanged answer is one line, a changed one only the lines that differ."""
         path = path or (None if repo else project_dir)
         key = None if repo else _key_of(path)
         found = api.call(

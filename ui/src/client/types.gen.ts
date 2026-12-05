@@ -2629,7 +2629,7 @@ export type RecallIndexed = {
     /**
      * Part
      *
-     * The part this answer carries.
+     * The part this answer carries; the last one for a changed answer.
      */
     part: number;
     /**
@@ -2641,7 +2641,7 @@ export type RecallIndexed = {
     /**
      * Sections
      *
-     * None when `known` matched an index this session got since its last compaction.
+     * None when `known` matched an index this session got since its last compaction, or when the answer holds only the lines that changed since that index.
      */
     sections: Array<IndexSection> | null;
     /**
@@ -2651,7 +2651,7 @@ export type RecallIndexed = {
     /**
      * Text
      *
-     * The part, or the unchanged line, as memory-recall prints it.
+     * The part, the unchanged line or the changed lines, as memory-recall prints it.
      */
     text: string;
     /**
@@ -3162,6 +3162,18 @@ export type SeenCall = {
      * Session
      */
     session: string;
+    /**
+     * Since
+     *
+     * For a changed answer: the index it changed from.
+     */
+    since?: string | null;
+    /**
+     * Since Parts
+     *
+     * How many parts that index has.
+     */
+    since_parts?: number | null;
     /**
      * Unchanged
      */

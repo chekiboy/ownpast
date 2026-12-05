@@ -33,7 +33,7 @@ Each folder has an index, `MEMORY.md`, with one line per memory: the file name a
 ## Recall: reading the right memory at the right time
 
 Recall happens in two steps:
-1. **index:** the agent says what it is doing, and Ownpast lists the triggers of every layer that applies to the current repo. A long index comes in parts, each ending with which part to ask for next. An agent that still holds an index it read in full passes its digest back as `known=` and gets one line when nothing changed. Outside a repo, `repo=<group>/<repo>` names the repo.
+1. **index:** the agent says what it is doing, and Ownpast lists the triggers of every layer that applies to the current repo. A long index comes in parts, each ending with which part to ask for next. An agent that still holds an index it read in full passes its digest back as `known=` and gets one line when nothing changed, or only the changed lines when a few did. Outside a repo, `repo=<group>/<repo>` names the repo.
 2. **open:** for each trigger that fits, the agent opens that memory and says which words of the trigger matched which part of the task.
 
 Every open is logged with its reason, so you can later see which trigger fired for which task. A memory the agent recorded as irrelevant twice or more shows up in [curation](curation.md) as a trigger to rewrite.

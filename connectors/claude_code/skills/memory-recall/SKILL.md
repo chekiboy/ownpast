@@ -24,8 +24,8 @@ it is not running.
    the last part" you have all of it, and at "Not complete yet" run each part it names, each in its own call. Its header names the
    index's digest: pass it back as `known=<digest>` only when you yourself read every part of that index and it is
    still in your context (a subagent shares its session but not your context; the hook says so when an answer
-   counted parts you did not read), and ownpast answers with one line when it is unchanged; open from the copy you
-   hold. With no index in sight (a fresh subagent), leave
+   counted parts you did not read), and ownpast answers with one line when it is unchanged, with only the changed
+   lines when it changed (apply them to your copy), or with the whole index in parts: read every part. With no index in sight (a fresh subagent), leave
    `known` out and get the whole index.
 2. For each line whose trigger matches the task:
    `ownpast memory open file=<path> because="<the trigger words that match, and the part of the task they match>"`.
