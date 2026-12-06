@@ -19,6 +19,7 @@
     "node": ">=18"
   },
   "scripts": {
+    "prepack": "node -e \"for (const f of ['README.md', 'LICENSE']) require('node:fs').copyFileSync('../' + f, f)\"",
     "test": "node --test"
   }
 }

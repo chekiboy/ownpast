@@ -1,6 +1,3 @@
 #!/usr/bin/env bash
-# Starts ownpast unless it runs and opens it in an app window (no tabs, no address bar).
-# OWNPAST_INSTANCE=dev scripts/whaat-app opens the dev instance.
-set -euo pipefail
-cd "$(dirname "$0")/../server"
-exec uv run ownpast app "$@"
+# The app script under its name before 0.6, kept until 1.0: runs ownpast-app.
+exec "$(dirname "$0")/ownpast-app" "$@"
