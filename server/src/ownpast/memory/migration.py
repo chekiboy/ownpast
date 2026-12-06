@@ -34,10 +34,12 @@ from ownpast.memory.layout import (
     ALL_TYPES,
     CORE_DIR,
     DIR_MODE,
+    FILE_MODE,
     INDEX_NAME,
     MEMORY_DIR,
     MEMORY_MAP,
     PERSONAL_DIR,
+    memory_files,
 )
 from ownpast.memory.schemas import (
     ConvertedFile,
@@ -60,6 +62,7 @@ from ownpast.memory.service import (
     set_index_line,
     write_file,
 )
+from ownpast.platform.files import write_atomic
 
 PRIVATE_MARK = ".private"
 SKIPPED_FILES = {INDEX_NAME, MEMORY_MAP}
@@ -233,7 +236,7 @@ def link_core(folder: Path, committer: GitCommitter, warnings: list[str]) -> lis
     that got one, below the memory root."""
     root = folder / MEMORY_DIR
     core = root / PERSONAL_DIR / CORE_DIR
-    files = sorted(core.glob("*.md"))
+    files = sorted(path for path in core.glob("*.md") if path.is_file())
     names = {path: name_of(card_of(root, path)) for path in files}
     changed = []
     for path in files:
@@ -251,11 +254,7 @@ def link_core(folder: Path, committer: GitCommitter, warnings: list[str]) -> lis
 
 def unlinked(root: Path, brought: list[str]) -> list[str]:
     """The brought memories with no [[link]] to another memory and none from one, so the agent can propose some."""
-    files = [
-        path
-        for path in root.rglob("*.md")
-        if path.name not in SKIPPED_FILES and not any(part.startswith(".") for part in path.relative_to(root).parts)
-    ]
+    files = [path for path in memory_files(root) if path.name not in SKIPPED_FILES]
     targets: set[str] = set()
     for path in files:
         targets.update(LINK.findall(card_of(root, path).body))
@@ -365,10 +364,9 @@ def _store_dirs(base: Path) -> list[str]:
 
 def _group(gid: str, kind: Kind, base: Path, directory: Path, target: str, *, recursive: bool) -> Group:
     group = Group(id=gid, kind=kind, base=base, source=directory, target=target)
-    found = directory.rglob("*.md") if recursive else directory.glob("*.md")
-    for path in sorted(found):
+    for path in memory_files(directory, recursive):
         inside = path.relative_to(directory)
-        if not path.is_file() or path.name in SKIPPED_FILES or any(p.startswith(".") for p in inside.parts):
+        if path.name in SKIPPED_FILES:
             continue
         target_rel = inside.as_posix() if target == "." else f"{target}/{inside.as_posix()}"
         group.files[target_rel] = (path, path.relative_to(base).as_posix())
@@ -574,9 +572,7 @@ def _merge_origins(state: Path, origins: dict[str, dict[str, str]]) -> None:
     except (OSError, ValueError):
         known = {}
     known = {**(known if isinstance(known, dict) else {}), **origins}
-    partial = path.with_name(f".{path.name}.partial")
-    partial.write_text(json.dumps(known, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
-    partial.replace(path)
+    write_atomic(path, json.dumps(known, indent=1, ensure_ascii=False, sort_keys=True) + "\n", FILE_MODE)
 
 
 def _carry_outcomes(source_state: Path, state: Path, stems: set[str]) -> int:

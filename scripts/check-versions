@@ -1,19 +1,32 @@
 #!/usr/bin/env bash
-# Checks that a release tag, server/pyproject.toml, the plugin's plugin.json, npm/package.json and the LICENSE's
-# Licensed Work name the same version.
+# Checks that a release tag and every place that names the release version agree: server/pyproject.toml, its
+# uv.lock, the plugin's plugin.json, npm/package.json, the LICENSE's Licensed Work, the README's three version lines
+# and the CHANGELOG's latest heading.
 #
-#   scripts/check-versions v0.6.0
+#   scripts/check-versions v0.7.0
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 TAG="${1#v}"
-PYPROJECT="$(sed -n 's/^version = "\(.*\)"$/\1/p' "$ROOT/server/pyproject.toml")"
-PLUGIN="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$ROOT/connectors/claude_code/.claude-plugin/plugin.json")"
-NPM="$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$ROOT/npm/package.json")"
-LICENSE="$(sed -n 's/^Licensed Work: .* v\(.*\)$/\1/p' "$ROOT/LICENSE")"
+DIFFERENT=()
 
-if [ "$TAG" != "$PYPROJECT" ] || [ "$TAG" != "$PLUGIN" ] || [ "$TAG" != "$NPM" ] || [ "$TAG" != "$LICENSE" ]; then
-  echo "the versions differ: tag $TAG, server/pyproject.toml $PYPROJECT, plugin.json $PLUGIN," \
-    "npm/package.json $NPM, LICENSE $LICENSE" >&2
+check() {
+  if [ "$2" != "$TAG" ]; then DIFFERENT+=("$1: ${2:-none found}"); fi
+}
+
+check server/pyproject.toml "$(sed -n 's/^version = "\(.*\)"$/\1/p' "$ROOT/server/pyproject.toml")"
+check server/uv.lock "$(awk -F'"' '/^name = "ownpast"$/ { getline; print $2; exit }' "$ROOT/server/uv.lock")"
+PLUGIN_JSON="$ROOT/connectors/claude_code/.claude-plugin/plugin.json"
+check plugin.json "$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$PLUGIN_JSON")"
+check npm/package.json "$(sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$ROOT/npm/package.json")"
+check LICENSE "$(sed -n 's/^Licensed Work: .* v\(.*\)$/\1/p' "$ROOT/LICENSE")"
+check "README, Version row" "$(sed -n 's/^| Version | \([^,]*\),.*/\1/p' "$ROOT/README.md")"
+check "README, Status" "$(sed -n 's/^Version \([^:]*\): .*/\1/p' "$ROOT/README.md")"
+check "README, License" "$(sed -n 's/.* and later, including \([^,]*\), are licensed .*/\1/p' "$ROOT/README.md")"
+check "CHANGELOG, latest heading" "$(awk '/^## [0-9]/ { print $2; exit }' "$ROOT/CHANGELOG.md")"
+
+if [ ${#DIFFERENT[@]} -gt 0 ]; then
+  echo "tag $TAG, but the versions differ:" >&2
+  printf '  %s\n' "${DIFFERENT[@]}" >&2
   exit 1
 fi
 echo "version $TAG"

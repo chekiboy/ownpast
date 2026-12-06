@@ -1,6 +1,6 @@
 [project]
 name = "ownpast"
-version = "0.6.0"
+version = "0.7.0"
 description = "Ownpast: not just an agent, an agent with a past."
 readme = "README.pypi.md"
 license = "BUSL-1.1"

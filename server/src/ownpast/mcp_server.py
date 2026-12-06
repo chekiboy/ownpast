@@ -1,5 +1,6 @@
-"""ownpast over MCP: the calls the connector's skills make, each one API call with this identity's token. Decisions
-pages are not here: a session gets their answer by running `ownpast decisions wait`, whose exit wakes it.
+"""ownpast over MCP: the calls the connector's skills make, each one API call with this identity's token. A wait for
+the user (a decisions page's answer, a migration page's send) asks in short calls for a bounded time and is called
+again, since how long a client lets one tool call run is the client's.
 
 Only what a skill uses is here; a tool takes what its API route takes. The session is the client's when it names one
 (Claude Code passes CLAUDE_CODE_SESSION_ID to its MCP servers), else this process's own; recall, outcome, journal and
@@ -8,6 +9,7 @@ migration-plan calls are logged under it.
 
 import json
 import os
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -24,10 +26,12 @@ from pydantic import Field
 
 from ownpast import __version__
 from ownpast.config import Settings
-from ownpast.journal.schemas import CurationApplied
-from ownpast.memory.recall import OPEN_LINE
+from ownpast.handoff.store import WAIT_SECONDS
+from ownpast.journal.schemas import SLUG_PATTERN, CurationApplied
+from ownpast.memory.recall import OPEN_LINE, UNKNOWN_AGENT
 from ownpast.memory.schemas import MigrationSource
 from ownpast.platform.repo_key import repo_key
+from ownpast.reports.types.decisions import DecisionsBodyIn
 from ownpast.reports.types.journal import JournalBlockIn
 from ownpast.reports.types.memory_curation import CurationReportBodyIn
 from ownpast.reports.types.session_report import SessionReportBodyIn
@@ -45,7 +49,7 @@ or save; memory_where only names the dirs.
 Save: when the work taught something that should outlive the session, above all a user's correction or decision, use
 memory_save (format in its description) and fix what its warnings name.
 Before reporting a task done: memory_reads lists what this session opened; memory_record whether each recall held,
-misled or was irrelevant (leave personal: ones out).
+misled or was irrelevant, or unjudged when you cannot tell (leave personal: ones out).
 Journal and session report: journal_save and journal_save_report when the user ends the session or asks; report_open
 then shows the report.
 memory_delete, memory_move, memory_revert, memory_import and memory_move_personal change the memory in commits:
@@ -56,7 +60,9 @@ unless changed since; journal_save_curation saves the rows, report_open shows th
 them: memory_save, memory_delete or memory_move, memory_fidelity before committing a merge, split or trim,
 journal_save_applied, and memory_lint again.
 Bringing memory in, only when the user asks: memory_migration_plan keeps the sources as a plan the user chooses from on
-its page, then memory_import with that plan."""
+its page, memory_migration_wait until the user sends it, then memory_import with that plan.
+Decisions the user should make on a page: decisions_save, report_open, then decisions_wait until they answer. A user
+may take many minutes to answer or send: keep calling the wait, and do not end your turn while it waits."""
 INSTRUCTIONS_BUDGET = 3900
 
 MCP_OPEN_LINE = (
@@ -77,10 +83,18 @@ Session = Annotated[
 Tags = Annotated[list[str], Field(description="Topics of the session.")]
 EntryDate = Annotated[date | None, Field(description="The file's day; today when left out.")]
 Purpose = Literal["recall", "save", "curate", "review"]
+WAIT_LOOK_SECONDS = WAIT_SECONDS / 5  # well inside the window in which the handoff store counts a session as waiting
+WaitSeconds = Annotated[
+    int, Field(ge=1, le=120, description="How long to wait in this call; call again while the user has not acted.")
+]
 DumpPurpose = Literal["curate", "review", "save"]
 
 
 Send = Callable[[str, str, bytes | None, dict[str, str]], tuple[int, bytes]]
+
+
+class UnreachableError(ToolError):
+    """The ownpast server did not answer, as during a restart."""
 
 
 def http_send(method: str, url: str, data: bytes | None, headers: dict[str, str]) -> tuple[int, bytes]:
@@ -91,7 +105,9 @@ def http_send(method: str, url: str, data: bytes | None, headers: dict[str, str]
     except urllib.error.HTTPError as err:
         return err.code, err.read()
     except urllib.error.URLError as err:
-        raise ToolError(f"ownpast does not answer on {url}: {err.reason}") from err
+        raise UnreachableError(f"ownpast does not answer on {url}: {err.reason}") from err
+    except (ConnectionError, TimeoutError) as err:
+        raise UnreachableError(f"ownpast does not answer on {url}: {err}") from err
 
 
 class Api:
@@ -168,6 +184,21 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
     def text(answer: dict[str, Any]) -> str:
         return answer.get("text") or ""
 
+    def wait_for(look: Callable[[], Any], seconds: int) -> Any:
+        """Look every few seconds, for at most `seconds`, until `look` finds what the user did; None when it finds
+        nothing. A server that restarts only delays the wait; one still down at the last look raises."""
+        deadline = time.monotonic() + seconds
+        while True:
+            try:
+                found = look()
+            except UnreachableError:
+                if time.monotonic() >= deadline:
+                    raise
+            else:
+                if found or time.monotonic() >= deadline:
+                    return found or None
+            time.sleep(max(0.0, min(WAIT_LOOK_SECONDS, deadline - time.monotonic())))
+
     @mcp.tool(annotations=READ_ONLY)
     def identity_load() -> str:
         """This identity's personal core in full: who it is and how it works with the user. Call it before your first
@@ -194,7 +225,7 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
         and its trigger, the situation in which to open it. Outside a git repo only global and personal come back: name
         the repo with repo= to see its layers. Personal memories are listed as personal:<file>. The index comes in
         parts; the last line of each answer says which part to ask for next, which parts are still missing, or that it
-        was the last; an unchanged answer is one line."""
+        was the last; an unchanged answer is one line, a changed one only the lines that differ."""
         path = path or (None if repo else project_dir)
         key = None if repo else _key_of(path)
         found = api.call(
@@ -227,12 +258,13 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
             "POST", "/memory/recall/open", {"session": this, "file": file, "because": because, "purpose": purpose}
         )
         if opened["text"] is not None:
-            return str(opened["text"])
+            return f"version: {opened['version']} (the base of a save that changes it)\n\n{opened['text']}"
         framed = api.call(
             "POST",
             "/memory/recall/frame",
             {
                 "session": this,
+                "agent": UNKNOWN_AGENT,
                 "opened": [{"file": opened["file"], "path": opened["path"]}],
                 "force": True,
                 "uncapped": True,
@@ -275,6 +307,14 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
         trigger: Annotated[str, Field(description="The index line's text after the name: when to open it.")],
         unindex: Annotated[list[str], Field(description="Memories this one supersedes.")] = [],  # noqa: B006
         reason: Reason = None,
+        base: Annotated[
+            str | None,
+            Field(
+                description="When changing a memory: the version its note, memory_open or the last memory_save named."
+                " A file changed since is not overwritten: the save is refused with its current version and text, or"
+                " with neither when it was deleted or moved. Leave it out for a new memory."
+            ),
+        ] = None,
     ) -> Any:
         """Write a memory and its index line exactly as given, and commit it; the warnings name what memory-lint finds
         in it. <name> is <type>_<slug>, type feedback (how to work), project (a fact about a codebase or domain) or
@@ -286,7 +326,8 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
         the client's own memory naming. A personal memory is saved as personal/<file> and listed as personal:<file>.
         Give a reason every time: why it is saved or changed, which the commit message keeps."""
         body = {"path": path, "content": content, "trigger": trigger, "unindex": unindex}
-        return api.call("POST", "/memory/memories", {**body, **({"reason": reason} if reason is not None else {})})
+        optional = {"reason": reason, "base": base}
+        return api.call("POST", "/memory/memories", {**body, **{k: v for k, v in optional.items() if v is not None}})
 
     @mcp.tool(annotations=DESTRUCTIVE)
     def memory_delete(
@@ -319,12 +360,13 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
 
     @mcp.tool(annotations=WRITES)
     def memory_record(
-        outcome: Literal["held", "misled", "irrelevant"],
+        outcome: Literal["held", "misled", "irrelevant", "unjudged"],
         paths: Annotated[list[str], Field(description="Memory paths, as memory_reads printed them.")],
     ) -> str:
         """Before reporting a task done, record whether the memories it read or recalled held up: held (relied on and
-        right), misled (wrong or stale: fix or supersede it now with memory_save) or irrelevant (its trigger fired for a
-        task it does not fit); each rescores at once. Personal memories are not scored: leave them out."""
+        right), misled (wrong or stale: fix or supersede it now with memory_save), irrelevant (its trigger fired for a
+        task it does not fit) or unjudged (you cannot tell; it changes no score), so that every recall has an outcome;
+        each rescores at once. Personal memories are not scored: leave them out."""
         return text(api.call("POST", "/memory/outcome/record", {"session": this, "outcome": outcome, "paths": paths}))
 
     @mcp.tool(annotations=DESTRUCTIVE)
@@ -357,6 +399,29 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
         """Keep the sources as a plan for the user to choose from on this identity's page; imports nothing."""
         body = {"sources": [s.model_dump() for s in sources], "state": state, "session": this}
         return api.call("POST", "/memory/migration/plans", body)
+
+    @mcp.tool(annotations=WRITES)
+    def memory_migration_wait(
+        plan: Annotated[str, Field(min_length=1, description="The plan's id, as memory_migration_plan returned it.")],
+        seconds: WaitSeconds = 50,
+    ) -> str:
+        """Wait while the user chooses on the plan's page: the call composed from their send, or a line saying they have
+        not sent yet. Choosing may take the user many minutes: call it again at once each time, without ending your
+        turn, so the page hands the send to this session."""
+
+        def sent() -> bool:
+            # The ask marks this session as waiting, so the page hands it the send; the plan itself says whether the
+            # user sent it, also when no wait was asking then or a handed call went to a client that gave up.
+            api.call("POST", "/handoff/next", {"kind": "migration", "work": plan})
+            stored = api.call("GET", f"/memory/migration/plans/{urllib.parse.quote(plan)}")["plan"]
+            return stored.get("groups") is not None and not stored.get("imported_at")
+
+        if wait_for(sent, seconds) is None:
+            return (
+                f"the user has not sent plan {plan} yet: call memory_migration_wait again"
+                " without ending your turn; it may take many minutes"
+            )
+        return f"the user sent plan {plan}: import it with memory_import, plan={plan}"
 
     @mcp.tool(annotations=DESTRUCTIVE)
     def memory_move_personal() -> Any:
@@ -415,7 +480,7 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
 
     @mcp.tool(annotations=WRITES)
     def journal_save_report(
-        slug: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]{0,63}$", description="A few words of the topic.")],
+        slug: Annotated[str, Field(pattern=SLUG_PATTERN, description="A few words of the topic.")],
         report: SessionReportBodyIn,
         session: Session = None,
         tags: Tags = [],  # noqa: B006
@@ -452,6 +517,48 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
     def journal_discarded() -> Any:
         """The proposals the user discarded in this identity's curation reports, and whether each file changed since."""
         return api.call("GET", "/curation/discarded")
+
+    @mcp.tool(annotations=WRITES)
+    def decisions_save(
+        slug: Annotated[str, Field(pattern=SLUG_PATTERN, description="A few words naming the page.")],
+        report: DecisionsBodyIn,
+        ticket: Annotated[str | None, Field(description="The ticket the decisions are about.")] = None,
+        session: Session = None,
+        tags: Tags = [],  # noqa: B006
+        entry_date: EntryDate = None,
+    ) -> Any:
+        """Save a page of decisions for the user; saving the same slug again replaces it until they answered. Open it
+        with report_open and wait for the answer with decisions_wait."""
+        body = {
+            "session": session or this,
+            "slug": slug,
+            "ticket": ticket,
+            "entry_date": entry_date,
+            "tags": tags,
+            "report": report.model_dump(mode="json"),
+        }
+        return api.call("POST", "/journal/decisions", body)
+
+    @mcp.tool(annotations=READ_ONLY)
+    def decisions_wait(
+        report_id: Annotated[str, Field(min_length=1, description="The page's id, as decisions_save returned it.")],
+        seconds: WaitSeconds = 50,
+    ) -> str:
+        """Wait while the user answers a decisions page: their answer, one line per row, or a line saying they have
+        not answered yet. Answering may take the user many minutes: call it again each time, without ending your
+        turn."""
+
+        def answered() -> Any:
+            collected = api.call("POST", "/journal/decisions/collect", {"report_id": report_id})
+            return collected if collected["sent"] else None
+
+        collected = wait_for(answered, seconds)
+        if collected is None:
+            return (
+                f"the user has not answered {report_id} yet: call decisions_wait again"
+                " without ending your turn; it may take many minutes"
+            )
+        return str(collected["text"])
 
     @mcp.tool(annotations=WRITES)
     def report_open(

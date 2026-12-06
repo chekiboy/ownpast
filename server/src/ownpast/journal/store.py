@@ -1,9 +1,10 @@
-import os
 from datetime import date
 from pathlib import Path
 from typing import TypeVar
 
 from pydantic import BaseModel
+
+from ownpast.platform.files import write_atomic
 
 JOURNAL_DIR = "journal"
 SESSION_REPORTS_DIR = "session-reports"
@@ -46,11 +47,7 @@ class FileJournalStore:
         """Replace the whole document atomically; the directories below the private folder are created private."""
         existed = path.exists()
         _make_private_dirs(folder, path.parent)
-        partial = path.with_name(f".{path.name}.partial")
-        descriptor = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, FILE_MODE)
-        with os.fdopen(descriptor, "w", encoding="utf-8") as file:
-            file.write(document.model_dump_json(indent=2) + "\n")
-        partial.replace(path)
+        write_atomic(path, document.model_dump_json(indent=2) + "\n", FILE_MODE)
         return existed
 
 

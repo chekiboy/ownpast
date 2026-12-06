@@ -33,7 +33,7 @@ Each folder has an index, `MEMORY.md`, with one line per memory: the file name a
 ## Recall: reading the right memory at the right time
 
 Recall happens in two steps:
-1. **index:** the agent says what it is doing, and Ownpast lists the triggers of every layer that applies to the current repo. A long index comes in parts, each ending with which part to ask for next. An agent that still holds an index it read in full passes its digest back as `known=` and gets one line when nothing changed. Outside a repo, `repo=<group>/<repo>` names the repo.
+1. **index:** the agent says what it is doing, and Ownpast lists the triggers of every layer that applies to the current repo. A long index comes in parts, each ending with which part to ask for next. An agent that still holds an index it read in full passes its digest back as `known=` and gets one line when nothing changed, or only the changed lines when a few did. Outside a repo, `repo=<group>/<repo>` names the repo.
 2. **open:** for each trigger that fits, the agent opens that memory and says which words of the trigger matched which part of the task.
 
 Every open is logged with its reason, so you can later see which trigger fired for which task. A memory the agent recorded as irrelevant twice or more shows up in [curation](curation.md) as a trigger to rewrite.
@@ -61,13 +61,15 @@ A memory backed only by an inference is treated as a hypothesis and checked firs
 
 A memory that was replaced by a newer one becomes **history**: it stays in the folder so the change can be traced, but the agent never acts on it. Personal memories are not scored.
 
-At the end of a task the agent records, for each memory it recalled, whether it held, misled or was irrelevant. Only "held" refreshes a memory's score; reading it alone does not. An outcome counts only for a memory the session read or recalled, and each session counts once.
+At the end of a task the agent records, for each memory it recalled, whether it held, misled or was irrelevant. When it cannot tell, it records "unjudged", so a memory it weighed is told apart from one it skipped. Only "held" refreshes a memory's score; reading it alone does not, and "unjudged" changes nothing. An outcome counts only for a memory the session read or recalled, and each session counts once. A memory moved to another layer after it was opened is recorded under its new path.
 
 ## Saving
 
 The agent saves a memory when the work taught something that should outlast the session, above all a correction or a decision from the user. Before saving, it looks for an existing memory on the same subject and updates that instead of adding a near-copy.
 
 Ownpast writes the file and its index line together, as one commit. A memory that was simply wrong is fixed or deleted; one that held until the user changed course is replaced by a new one that names it, so the old one becomes history. A memory in the wrong layer is moved, not saved again: the move keeps its age and what its recalls showed, so its trust score goes on where it was.
+
+Two agents cannot overwrite each other's change. Each recalled memory comes with its version, and the agent saves its change based on that version; when the memory changed in between, the save is refused with the current text, and the agent puts its change into that text and saves again.
 
 Direct writes elsewhere are redirected. If the agent tries to write into Claude Code's own memory folders, a hook tells it where the memory belongs in Ownpast.
 
@@ -85,7 +87,7 @@ Through the plugin, the agent uses the `/ownpast:memory` and `/ownpast:memory-re
 | `ownpast memory delete <path> [--reason <why>]` | Removes a wrong memory and its index line |
 | `ownpast memory move <paths> --to <layer> [--reason <why>]` | Moves memories into another layer with their index lines, in one commit; each keeps its name, age and recall history |
 | `ownpast memory reads` | Lists what this session opened |
-| `ownpast memory record <held\|misled\|irrelevant> <paths>` | Records how the recalled memories went |
+| `ownpast memory record <held\|misled\|irrelevant\|unjudged> <paths>` | Records how the recalled memories went |
 | `ownpast memory validity refresh` | Scores every memory |
 | `ownpast memory validity level <paths>` | The score and level of the named memories |
 | `ownpast memory revert <commits>` | Undoes memory commits; a conflict cancels the whole run |

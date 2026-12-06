@@ -107,6 +107,24 @@
         ]
       },
       {
+        "matcher": "mcp__.*ownpast.*__memory_open",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv",
+            "args": [
+              "run",
+              "--no-project",
+              "--no-config",
+              "--quiet",
+              "python",
+              "-B",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/memory-frame"
+            ]
+          }
+        ]
+      },
+      {
         "matcher": "Read",
         "hooks": [
           {

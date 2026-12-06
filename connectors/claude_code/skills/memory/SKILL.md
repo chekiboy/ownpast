@@ -90,9 +90,12 @@ A file with no index line that another file `supersedes` is history: never act o
 5. Write the file and the trigger through ownpast, which writes the file as given, sets that index line, and
    commits only those paths: put `{"path": "<the file's path>", "content": "<the whole file>", "trigger":
    "<same trigger>", "unindex": ["<path of a memory this one supersedes>"], "reason": "<why it is saved or changed,
-   one line>"}` into a JSON file in the scratchpad with the Write tool, then `ownpast memory save < <that file>`. The
+   one line>", "base": "<the version its note, open or last save named>"}` into a JSON file in the scratchpad with
+   the Write tool, then `ownpast memory save < <that file>`; leave `base` out for a new memory. The
    reason becomes part of the commit message, so the history says why each memory changed: give it every time. Say
-   the `commit` and any `warnings`.
+   the `commit` and any `warnings`. A refusal with 409 means the memory changed since you read it: put your change
+   into the current text the refusal gives and save again with its version as the base; when it gives no version,
+   the memory was deleted or moved, so find where it went before saving it again.
 
 ## task-end: Task end
 
@@ -108,4 +111,7 @@ Before reporting a task done:
    - `held`: the work relied on it and it proved right. Only this refreshes its validity; a read alone doesn't.
    - `misled`: it turned out wrong or stale. Fix or supersede it now, through Save.
    - `irrelevant`: its trigger opened it for a task it doesn't fit. Curation retriggers repeat offenders.
-   Only a memory this session read or recalled is recorded. Leave out a memory you can't judge. Personal memories (`personal:…`) are not recorded yet: leave them out.
+   - `unjudged`: you can't tell which of the three it was. It changes no score, but it tells a memory you weighed
+     apart from one nobody looked at, so give every recall an outcome.
+   Only a memory this session read or recalled is recorded. One moved since it was opened is listed and recorded under
+   its new path. Personal memories (`personal:…`) are not recorded yet: leave them out.

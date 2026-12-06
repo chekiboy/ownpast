@@ -52,7 +52,7 @@ def test_the_view_counts_the_map_as_the_live_page_and_draws_each_row(app: TestCl
     home = settings.identities["claude"]
     memory(home, "feedback_old.md", "x" * 1300)
     memory(home, "feedback_kept.md", "y")
-    write(home / "memory/MEMORY.md", "- feedback_old.md — when old\n- feedback_kept.md — when kept\n")
+    write(home / "memory/MEMORY.md", "- feedback_old.md — when old\n- feedback_kept.md \u2013 when kept\n")
     memory(home, "acme/feedback_far.md", "z")
     memory(home, "personal/feedback_mine.md", "p")
     report_id = report(

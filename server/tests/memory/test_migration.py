@@ -2,6 +2,7 @@ import datetime
 import json
 import os
 import re
+import stat
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -11,6 +12,9 @@ from fastapi.testclient import TestClient
 
 from ownpast.agent import Launch
 from ownpast.config import Settings
+from ownpast.git import GitCommitter
+from ownpast.memory.migration import link_core, unlinked
+from ownpast.memory.migration_plans import layers_now
 from tests.conftest import CLAUDE_TOKEN, TOKEN, write
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
@@ -178,6 +182,7 @@ def test_claude_codes_own_memory_comes_in_ownpasts_form_and_recall_finds_it(
     origins_file = trial_root(settings) / "state/memory-origins.json"
     origins = json.loads(origins_file.read_text()) if origins_file.exists() else {}
     assert origins.get("personal/user_taste.md", {}).get("last") == "2025-06-01"
+    assert stat.S_IMODE(origins_file.stat().st_mode) == 0o600
     root = trial_root(settings) / "memory/personal"
     assert imported["copied"] == [
         "personal/feedback_ok.md",
@@ -550,3 +555,25 @@ def test_each_shipped_core_template_is_named_by_its_file_stem() -> None:
 
     assert len(templates) == 4
     assert named == {stem: stem for stem in named}
+
+
+def test_the_unlinked_memories_are_found_around_a_folder_named_md(tmp_path: Path) -> None:
+    write(tmp_path / "acme/x.md/feedback_y.md", "Y.\n")
+    write(tmp_path / "feedback_a.md", "A.\n")
+
+    assert unlinked(tmp_path, ["feedback_a.md"]) == ["feedback_a.md"]
+
+
+def test_the_core_links_leave_a_folder_named_like_a_core_file_alone(tmp_path: Path) -> None:
+    write(tmp_path / "memory/personal/core/x.md/inside.md", "Inside.\n")
+    warnings: list[str] = []
+
+    assert link_core(tmp_path, GitCommitter(), warnings) == []
+
+
+def test_the_layer_counts_leave_out_a_folder_named_like_a_memory_file(tmp_path: Path) -> None:
+    memory = tmp_path / "memory"
+    write(memory / "acme/shop/feedback_a.md", "---\nname: feedback_a\n---\nA.\n")
+    (memory / "acme/shop/notes.md").mkdir()
+
+    assert layers_now(tmp_path)["repo"] == 1

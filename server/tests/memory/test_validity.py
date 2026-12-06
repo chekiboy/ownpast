@@ -1,14 +1,26 @@
 import datetime
 import json
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
+from ownpast.memory import recall
 from ownpast.memory.recall import Roots
-from ownpast.memory.validity import OUTCOMES_LOG, anchor_day, recall_outcomes, session_memories, source_weight
+from ownpast.memory.validity import (
+    OUTCOMES_LOG,
+    anchor_day,
+    index_entries,
+    load,
+    quality,
+    recall_outcomes,
+    refresh,
+    session_memories,
+    source_weight,
+)
 from tests.conftest import TOKEN, write
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
@@ -149,13 +161,13 @@ def test_a_full_session_id_finds_what_its_first_8_characters_logged(
     client.post("/api/v1/memory/recall/open", json=body, headers=trial)
 
     reads = post(client, trial, "outcome/reads", session="abcd1234ef").json()["text"]
-    recalled = session_memories(Roots(memory, memory / "personal", folder / "state"), "abcd1234ef")
+    recalled = session_memories(Roots(memory, memory / "personal", folder / "state"), "abcd1234ef", [])
 
     assert reads.splitlines() == [
         "acme/shop/feedback_new.md",
         "acme/shop/feedback_old.md — recall, because: the task matches",
     ]
-    assert recalled == {"acme/shop/feedback_new.md", "acme/shop/feedback_old.md"}
+    assert {r.now for r in recalled} == {"acme/shop/feedback_new.md", "acme/shop/feedback_old.md"}
 
 
 def test_record_keeps_memories_the_session_read_or_recalled_and_a_held_one_is_rescored_at_once(
@@ -330,12 +342,52 @@ def test_an_unset_source_weighs_less_only_for_a_codebases_fact_or_recipe(
     assert source_weight(rel, fields) == weight
 
 
+def test_unjudged_is_recorded_but_neither_moves_the_anchor_nor_shows_in_the_tally(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    memory = folder / "memory"
+    confirmed = TODAY - datetime.timedelta(days=60)
+    write(memory / "acme/shop/feedback_aged.md", memory_file("feedback_aged", confirmed=str(confirmed)))
+    post(client, trial, "outcome/read", session="abcd1234", path=str(memory / "acme/shop/feedback_aged.md"))
+
+    response = post(
+        client, trial, "outcome/record", session="abcd1234", outcome="unjudged", paths=["acme/shop/feedback_aged.md"]
+    )
+    assert response.status_code == 200, response.text
+    recorded = response.json()["text"]
+    aged = json.loads((folder / "state/memory-validity.json").read_text())["memories"]["acme/shop/feedback_aged.md"]
+
+    assert recorded == "recorded unjudged for 1 memories"
+    assert (folder / "state" / OUTCOMES_LOG).read_text().split("\t")[1] == "unjudged"
+    assert "held" not in aged["anchors"]
+    assert aged["score"] == expected(0.9, confirmed)
+    roots = Roots(memory, memory / "personal", folder / "state")
+    assert quality(roots, "acme/shop/feedback_aged.md", load(roots)).startswith(
+        "Truthness: unset; held 0, misled 0, irrelevant 0 ·"
+    )
+
+
+def test_unjudged_leaves_a_codebase_fact_without_a_source_unmarked(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    memory = folder / "memory"
+    write(memory / "acme/shop/reference_tool.md", memory_file("reference_tool", type="reference"))
+    post(client, trial, "outcome/read", session="abcd1234", path=str(memory / "acme/shop/reference_tool.md"))
+
+    recorded = post(
+        client, trial, "outcome/record", session="abcd1234", outcome="unjudged", paths=["acme/shop/reference_tool.md"]
+    ).json()["text"]
+
+    assert recorded == "recorded unjudged for 1 memories"
+    assert "source:" not in (memory / "acme/shop/reference_tool.md").read_text()
+
+
 @pytest.mark.parametrize(
     ("body", "message"),
     [
         (
             {"session": "abcd1234", "outcome": "fine", "paths": ["x.md"]},
-            "outcome must be one of held, misled, irrelevant",
+            "outcome must be one of held, misled, irrelevant, unjudged",
         ),
         (
             {"session": "", "outcome": "held", "paths": ["x.md"]},
@@ -372,13 +424,9 @@ def test_level_scores_a_memory_saved_after_the_days_scores(
     client: TestClient, trial: dict[str, str], folder: Path
 ) -> None:
     post(client, trial, "validity/level", paths=["acme/shop/feedback_new.md"])
-    post(
-        client,
-        trial,
-        "memories",
-        path="acme/shop/feedback_later.md",
-        content=memory_file("feedback_later", source="measured"),
-        trigger="When later",
+    write(
+        folder / "memory/acme/shop/feedback_later.md",
+        memory_file("feedback_later", source="measured", confirmed=TODAY.isoformat()),
     )
 
     text = post(client, trial, "validity/level", paths=["acme/shop/feedback_later.md"]).json()["text"]
@@ -406,23 +454,25 @@ def test_a_returning_memory_carries_its_truthness_and_validity(
         body = {"session": "s1", "opened": [{"file": rel, "path": str(path.resolve())}]}
         return client.post("/api/v1/memory/recall/frame", json=body, headers=trial).json()["context"]
 
-    stale = framed("acme/shop/feedback_stale.md", memory / "acme/shop/feedback_stale.md")
+    stale_file = memory / "acme/shop/feedback_stale.md"
+    stale = framed("acme/shop/feedback_stale.md", stale_file)
     gone = framed("acme/shop/feedback_gone.md", memory / "acme/shop/feedback_gone.md")
     personal = framed("personal:user_x.md", memory / "personal/user_x.md")
 
     age = (TODAY - datetime.date(2025, 3, 1)).days
     assert stale.splitlines()[:4] == [
         "Memory: acme/shop/feedback_stale.md · Truthness: user-decision; held 0, misled 1, irrelevant 1"
-        f" · Validity: stale 0.00, {age} d",
+        f" · Validity: stale 0.00, {age} d · version {recall.version_of(stale_file.read_bytes())}",
         f"⚠ Stale: scored as {age} days old; a confirmation, or a use within 30 days of the previous evidence, resets"
         " the age; a use after a longer silence takes 7 days off only.",
         "⚠ Weak truthness: it misled 1 time(s) since its last change.",
         "",
     ]
-    assert gone.splitlines()[0].endswith(" · Validity: history, superseded by acme/shop/feedback_now.md")
+    assert " · Validity: history, superseded by acme/shop/feedback_now.md · version " in gone.splitlines()[0]
     assert gone.splitlines()[1] == "⚠ History: acme/shop/feedback_now.md replaced it."
     assert personal.splitlines()[:2] == [
-        "Memory: personal:user_x.md · Truthness: unset · Validity: not scored (personal)",
+        "Memory: personal:user_x.md · Truthness: unset · Validity: not scored (personal) · version"
+        f" {recall.version_of((memory / 'personal/user_x.md').read_bytes())}",
         "",
     ]
 
@@ -478,3 +528,71 @@ def test_a_misled_before_the_last_change_does_not_keep_a_held_codebase_fact_from
     )
 
     assert recorded.json()["text"].splitlines()[-1] == "source measured, confirmed today: acme/shop/project_fixed.md"
+
+
+def test_a_memory_rewritten_after_todays_scores_is_scored_again(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    def saved(source: str) -> None:
+        content = memory_file("reference_late", source=source)
+        body = {"path": "acme/shop/reference_late.md", "content": content, "trigger": "When late"}
+        assert client.post("/api/v1/memory/memories", json=body, headers=trial).status_code == 201
+
+    saved("inference")
+    before = post(client, trial, "validity/level", paths=["acme/shop/reference_late.md"]).json()["text"]
+    saved("measured")
+
+    after = post(client, trial, "validity/level", paths=["acme/shop/reference_late.md"]).json()["text"]
+
+    assert before.endswith("(0 days, source inference)")
+    assert after == "acme/shop/reference_late.md: certain 1.00 (0 days, source measured)"
+
+
+@pytest.mark.parametrize("separator", ["\u2014", "-", "--", "\u2013", ":"])
+def test_lint_and_the_scores_read_an_index_line_as_recall_does(tmp_path: Path, separator: str) -> None:
+    index = write(
+        tmp_path / "MEMORY.md", f"- feedback_x.md {separator} When x\n- [feedback_y.md](feedback_y.md) — When y\n"
+    )
+
+    assert index_entries(str(index)) == {"feedback_x.md": "When x", "feedback_y.md": "When y"}
+
+
+def test_the_scores_stay_after_a_commit_beside_the_store_and_are_redone_after_one_of_a_memory(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    roots = Roots(folder / "memory", folder / "memory/personal", folder / "state")
+    scores = folder / "state" / "memory-validity.json"
+    load(roots)
+    kept = scores.read_text()
+    write(folder / "journal/2026/12/entry.json", "{}\n")
+    subprocess.run(["git", "add", "journal"], cwd=folder, check=True)
+    subprocess.run(["git", "commit", "-qm", "journal"], cwd=folder, check=True)
+
+    load(roots)
+    after_journal = scores.read_text()
+    post(
+        client,
+        trial,
+        "memories",
+        path="acme/shop/feedback_b.md",
+        content=memory_file("feedback_b"),
+        trigger="When b",
+    )
+    after_memory = load(roots)
+
+    assert after_journal == kept
+    assert "acme/shop/feedback_b.md" in after_memory["memories"]  # type: ignore[operator]
+
+
+def test_rescores_running_at_once_each_write_the_scores_whole(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    roots = Roots(folder / "memory", folder / "memory/personal", folder / "state")
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        done = [pool.submit(refresh, roots) for _ in range(24)]
+    errors = [future.exception() for future in done if future.exception()]
+
+    assert errors == []
+    assert json.loads((folder / "state/memory-validity.json").read_text())["memories"]
+    assert oct((folder / "state/memory-validity.json").stat().st_mode & 0o777) == "0o600"

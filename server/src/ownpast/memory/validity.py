@@ -16,10 +16,11 @@ import os
 import re
 import subprocess
 import tempfile
+from typing import NamedTuple
 
 from ownpast.identities.registry import STATE_DIR_NAME
 from ownpast.memory.layout import DIR_MODE, INDEX_NAME, MEMORY_MAP, PERSONAL, PERSONAL_DIR
-from ownpast.memory.recall import Roots, log_events
+from ownpast.memory.recall import Roots, index_entry, log_events
 
 SOURCE_BASE: dict[str | None, float] = {"measured": 1.0, "user-decision": 1.0, "inference": 0.75, None: 0.9}
 UNSET_CODE_BASE = 0.8
@@ -33,6 +34,8 @@ SCORES_FILE = "memory-validity.json"
 READS_LOG = "memory-reads.log"
 OUTCOMES_LOG = "memory-outcomes.log"
 OUTCOMES = ("held", "misled", "irrelevant")
+UNJUDGED = "unjudged"
+RECORDABLE = (*OUTCOMES, UNJUDGED)
 ORIGINS_FILE = "memory-origins.json"
 WEAK_TRUTH = "⚠ Weak truthness: {why}."
 
@@ -73,9 +76,9 @@ def index_entries(idx: str) -> dict[str, str]:
     if os.path.exists(idx):
         with open(idx, encoding="utf-8") as handle:
             for line in handle:
-                m = re.match(r"\s*-\s*\[?([\w.-]+\.md)\]?(?:\([^)]*\))?\s*[—-]+\s*(.*)", line)
-                if m:
-                    entries[m.group(1)] = m.group(2).strip()
+                entry = index_entry(line)
+                if entry and "/" not in entry.file:
+                    entries[entry.file] = entry.trigger
     return entries
 
 
@@ -100,27 +103,43 @@ def days_of(times: dict[str, str]) -> dict[str, str]:
     return {path: time[:10] for path, time in times.items()}
 
 
+class Change(NamedTuple):
+    when: str  # the commit's ISO time
+    status: str  # A, M, D, or R<similarity> for a rename or move
+    paths: tuple[str, ...]  # the path, or the old and the new one of a rename
+
+
+def store_log(store: str) -> list[Change]:
+    """Every change of a file in the store's history, oldest first, a moved file followed as a rename. `--relative`
+    limits the log to the memory dir and names paths from it, as in a store that is its own repo; `-z` keeps a path
+    with quotes or non-ASCII letters as it is."""
+    out = git(store, "log", "--relative", "-M", "--reverse", "--format=@%cI", "-z", "--name-status") or ""
+    changes: list[Change] = []
+    when = None
+    tokens = iter(out.split("\0"))
+    for token in tokens:
+        token = token.strip("\n")
+        if token.startswith("@"):
+            when = token[1:]
+        elif when and token:
+            count = 2 if token[0] in "RC" else 1
+            changes.append(Change(when, token, tuple(next(tokens, "").strip("\n") for _ in range(count))))
+    return changes
+
+
 def commit_times(store: str) -> tuple[dict[str, str], dict[str, str]]:
     """Per current path: when it was first added (followed across renames and moves) and when it last changed, as ISO
-    commit times. `--relative` limits the log to the memory dir and names paths from it, as in a store that is its own
-    repo. A file a migration brought in keeps its source's days: the import commit counts as neither its first nor its
-    last change. A move that leaves the content as it was (R100) is not a change either, so a misled stays counted."""
+    commit times. A file a migration brought in keeps its source's days: the import commit counts as neither its first
+    nor its last change. A move that leaves the content as it was (R100) is not a change either, so a misled stays
+    counted."""
     origins = load_origins(store)
-    changes: list[tuple[str, list[str]]] = []
-    current = None
-    out = git(store, "log", "--relative", "-M", "--format=%x00%cI", "--name-status") or ""
-    for line in out.splitlines():
-        if line.startswith("\0"):
-            current = line[1:]
-        elif line and current:
-            changes.append((current, line.split("\t")))
     added: dict[str, str] = {}
     last: dict[str, str] = {}
-    for day, parts in reversed(changes):
-        status, path = parts[0], parts[-1]
-        if status.startswith("R") and len(parts) == 3:
-            added[path] = added.pop(parts[1], day)
-            before = last.pop(parts[1], None)
+    for day, status, paths in store_log(store):
+        path = paths[-1]
+        if status.startswith("R") and len(paths) == 2:
+            added[path] = added.pop(paths[0], day)
+            before = last.pop(paths[0], None)
             if status == "R100" and before is not None:
                 last[path] = before
                 continue
@@ -311,6 +330,7 @@ def refresh(roots: Roots) -> dict[str, object]:
     data: dict[str, object] = {
         "generated": today.isoformat(),
         "store": store,
+        "tree": tree_of(store),
         "rule": "source weight ("
         + ", ".join(f"{k or 'unset'} {v}" for k, v in SOURCE_BASE.items())
         + f"; unset in a repo dir's {' or '.join(CODE_TYPES)} {UNSET_CODE_BASE}) minus 0.2 per {DECAY_DAYS} days since"
@@ -320,22 +340,36 @@ def refresh(roots: Roots) -> dict[str, object]:
         "memories": score_store(store, state, today),
     }
     roots.state.mkdir(mode=DIR_MODE, parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=state, prefix=".memory-validity.")
+    # a partial of its own: two requests may rescore at once, where write_atomic's one partial name would collide
+    fd, partial = tempfile.mkstemp(dir=state, prefix=".memory-validity.")
     with os.fdopen(fd, "w", encoding="utf-8") as handle:
         json.dump(data, handle, indent=1, ensure_ascii=False)
         handle.write("\n")
-    os.replace(tmp, os.path.join(state, SCORES_FILE))
+    os.replace(partial, os.path.join(state, SCORES_FILE))
     return data
 
 
+def tree_of(store: str) -> str | None:
+    """The store's tree in the HEAD of its repository: a memory save, delete, move or revert changes it unless it brings
+    back files exactly as they were, while a journal or report committed beside the store leaves it as it was."""
+    tree = git(store, "rev-parse", "HEAD:./")
+    return tree.strip() if tree else None
+
+
 def load(roots: Roots) -> dict[str, object]:
-    """The stored scores; rescored first when the file is missing, from an earlier day, or of another store."""
+    """The stored scores; rescored first when the file is missing, from an earlier day, of another store, or older
+    than the store's memory as committed now."""
     path = roots.state / SCORES_FILE
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         data = None
-    stale = not data or data.get("generated") != datetime.date.today().isoformat() or data.get("store") != roots.store
+    stale = (
+        not data
+        or data.get("generated") != datetime.date.today().isoformat()
+        or data.get("store") != roots.store
+        or data.get("tree") != tree_of(roots.store)
+    )
     if stale:
         data = refresh(roots)
     return data or {}
@@ -360,7 +394,7 @@ def refresh_summary(roots: Roots) -> str:
 
 
 def levels(roots: Roots, paths: list[str]) -> str:
-    """The day's scores leave out a memory saved after they were made, so a path missing from them rescores once."""
+    """The scores leave out a memory written without a commit, so a path missing from them rescores once."""
     data = load(roots)
     found = [entry_of(path, data) for path in paths]
     if any(entry is None for _, entry in found):
@@ -408,72 +442,132 @@ def read_note(roots: Roots, session: str, path: str) -> str | None:
     return f"Memory {rel} is {note}."
 
 
-def reads(roots: Roots, session: str) -> str:
-    session = session[:8]
-    seen: list[str] = []
-    path = roots.state / READS_LOG
-    if path.exists():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            parts = line.split("\t")
-            if len(parts) == 4 and parts[3] == session and parts[2] not in seen:
-                seen.append(parts[2])
-    for event in log_events(roots):
-        if event.get("session") != session:
-            continue
-        if event.get("op") == "open":
-            files = [event.get("file")]
-        elif event.get("op") == "dump" and isinstance(dumped := event.get("files"), list):
-            files = dumped
-        else:
-            continue
-        for rel in files:
-            entry = f"{rel} — {event.get('purpose', 'recall')}, because: {event.get('because', '')}"
-            seen = [s for s in seen if s != rel]
-            if entry not in seen:
-                seen.append(entry)
-    return "\n".join(seen) if seen else f"no store reads logged for session {session}"
+class Move(NamedTuple):
+    when: datetime.datetime
+    old: str
+    new: str
 
 
-def session_memories(roots: Roots, session: str) -> set[str]:
-    """The store memories this session recalled (opened to recall) or read with the Read tool, leaving out a Read of a
-    file it opened only to save, curate or review, or dumped."""
+def store_moves(store: str) -> list[Move]:
+    """Every move or rename in the store's history, oldest first."""
+    return [
+        Move(datetime.datetime.fromisoformat(when), *paths)
+        for when, status, paths in store_log(store)
+        if status.startswith("R")
+    ]
+
+
+def at_time(value: object) -> datetime.datetime | None:
+    """A log line's time, aware: the recall log writes local time without its offset."""
+    try:
+        return datetime.datetime.fromisoformat(str(value)).astimezone()
+    except ValueError:
+        return None
+
+
+class Read(NamedTuple):
+    rel: str
+    at: datetime.datetime | None  # None for a log line written without a time
+
+
+class Recalled(NamedTuple):
+    now: str
+    was: str
+
+
+def path_now(rel: str, at: datetime.datetime | None, moves: list[Move]) -> str:
+    """Where the file read at `rel` at `at` is now: each move committed since (in the same second counts) takes it
+    along, and a later memory saved at its old path is another file."""
+    for when, old, new in moves:
+        if old == rel and (at is None or when >= at):
+            rel = new
+    return rel
+
+
+def session_reads(roots: Roots, session: str) -> tuple[list[Read], list[dict[str, object]]]:
+    """A session's Read-tool reads of store memories and its recall log events."""
     session = session[:8]
-    read: set[str] = set()
+    read: list[Read] = []
     path = roots.state / READS_LOG
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             parts = line.split("\t")
             if len(parts) == 4 and parts[3] == session:
-                read.add(parts[2])
-    recalled: set[str] = set()
+                read.append(Read(parts[2], at_time(parts[0])))
+    return read, [event for event in log_events(roots) if event.get("session") == session]
+
+
+def event_files(event: dict[str, object]) -> list[str]:
+    if event.get("op") == "open":
+        return [str(event.get("file"))]
+    if event.get("op") == "dump" and isinstance(files := event.get("files"), list):
+        return list(map(str, files))
+    return []
+
+
+def reads(roots: Roots, session: str) -> str:
+    """Each store memory the session read, opened or dumped, under the path it has now: one a move took away since is
+    named where it went, with where it was, so its outcome can be recorded."""
+    moves = store_moves(str(roots.store))
+
+    def named(rel: str, at: datetime.datetime | None) -> str:
+        now = path_now(rel, at, moves)
+        return f"{now} (moved from {rel})" if now != rel else rel
+
+    seen: list[str] = []
+    read, events = session_reads(roots, session)
+    for rel, at in read:
+        if (name := named(rel, at)) not in seen:
+            seen.append(name)
+    for event in events:
+        for rel in event_files(event):
+            name = named(rel, at_time(event.get("at")))
+            entry = f"{name} — {event.get('purpose', 'recall')}, because: {event.get('because', '')}"
+            seen = [s for s in seen if s != name]
+            if entry not in seen:
+                seen.append(entry)
+    return "\n".join(seen) if seen else f"no store reads logged for session {session[:8]}"
+
+
+def session_memories(roots: Roots, session: str, moves: list[Move]) -> list[Recalled]:
+    """The store memories this session recalled (opened to recall) or read with the Read tool, leaving out a Read of a
+    file it opened only to save, curate or review, or dumped, in the order they were read (a line logged without a
+    time first)."""
+    read, events = session_reads(roots, session)
+    recalled: list[Read] = []
     handled: set[str] = set()
-    for event in log_events(roots):
-        if event.get("session") != session:
-            continue
-        if event.get("op") == "open":
-            (recalled if event.get("purpose", "recall") == "recall" else handled).add(str(event.get("file")))
-        elif event.get("op") == "dump" and isinstance(files := event.get("files"), list):
-            handled.update(map(str, files))
-    return recalled | (read - handled)
+    for event in events:
+        if event.get("op") == "open" and event.get("purpose", "recall") == "recall":
+            recalled.append(Read(str(event.get("file")), at_time(event.get("at"))))
+        else:
+            handled.update(event_files(event))
+    kept = recalled + [r for r in read if r.rel not in handled]
+    kept.sort(key=lambda r: (r.at is not None, r.at or datetime.datetime.min))
+    return [Recalled(path_now(r.rel, r.at, moves), r.rel) for r in kept]
 
 
 def accept(roots: Roots, session: str, outcome: str, paths: list[str]) -> tuple[list[str], list[str]]:
     """The memories among `paths` that the session read or recalled, as store paths, and a line for each left out."""
-    if outcome not in OUTCOMES:
-        raise OutcomeError(f"outcome must be one of {', '.join(OUTCOMES)}")
+    if outcome not in RECORDABLE:
+        raise OutcomeError(f"outcome must be one of {', '.join(RECORDABLE)}")
     session = session[:8]
     if not session:
         raise OutcomeError("no session id: pass <session8>, or run inside Claude Code")
     lines: list[str] = []
     accepted: list[str] = []
-    seen = session_memories(roots, session)
     store = os.path.realpath(roots.store)
+    recalls = session_memories(roots, session, store_moves(store))
+    seen = {r.now for r in recalls}
+    # where an old path two moved memories share, the later read wins
+    moved_from = {r.was: r.now for r in recalls if r.was != r.now}
     for given in paths:
         rel = (
             given
             if given.startswith(PERSONAL)
             else os.path.relpath(os.path.realpath(os.path.join(store, given)), store)
         )
+        if rel not in seen:
+            rel = moved_from.get(rel, rel)
         path = os.path.join(store, rel)
         if rel.startswith(PERSONAL) or is_personal(rel):
             lines.append(f"skipped {given}: personal memories are not scored, so their outcomes are not recorded")
@@ -493,7 +587,7 @@ def record(roots: Roots, session: str, outcome: str, rels: list[str]) -> str:
     return f"recorded {outcome} for {len(rels)} memories"
 
 
-def quality(roots: Roots, file: str) -> str:
+def quality(roots: Roots, file: str, data: dict[str, object]) -> str:
     """Truthness and validity of a memory as `index` names it, for the note that brings it back, on one line: what backs
     it and how its recalls went since its last change, then its level, score and age in days (or history). When one of
     them is weak, a `⚠` line follows that names the state of that knowledge, not what to do: the recall skill says what
@@ -505,7 +599,7 @@ def quality(roots: Roots, file: str) -> str:
         if source == "inference":
             lines.append(WEAK_TRUTH.format(why="it was inferred, not measured or decided by the user"))
         return "\n".join(lines)
-    _, entry = entry_of(file, load(roots))
+    _, entry = entry_of(file, data)
     if entry is None and os.path.isfile(os.path.join(roots.store, file)):
         _, entry = entry_of(file, refresh(roots))  # added after today's scores were written
     if entry is None:

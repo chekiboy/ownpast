@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -12,6 +13,7 @@ from ownpast.memory import service as service_module
 from ownpast.memory.validity import commit_times
 from tests.conftest import write
 from tests.memory.test_save import ADMIN, CONTENT, PATH, git, root, save
+from tests.memory.test_validity import post
 
 OLD = "2026-01-05T10:00:00+00:00"
 OLD_DAY = OLD[:10]
@@ -351,3 +353,218 @@ def test_a_revert_of_a_move_puts_the_memories_and_their_lines_back_and_keeps_the
     assert git(settings, "status", "--porcelain") == ""
     assert days(settings, PATH) == (OLD_DAY, OLD_DAY)
     assert days(settings, "acme/shop/feedback_z.md") == (OLD_DAY, OLD_DAY)
+
+
+def recall_open(client: TestClient, auth: dict[str, str], file: str) -> None:
+    body = {"session": "abcd1234", "file": file, "because": "the task matches", "purpose": "recall"}
+    client.post("/api/v1/memory/recall/open", json=body, headers=auth)
+
+
+def outcome(client: TestClient, auth: dict[str, str], endpoint: str, **body: Any) -> str:
+    return str(post(client, auth, f"outcome/{endpoint}", session="abcd1234", **body).json()["text"])
+
+
+@pytest.mark.parametrize("given", [PATH, "acme/other/feedback_x.md"])
+def test_a_memory_recalled_before_a_move_is_listed_and_recorded_where_it_is_now(
+    client: TestClient, settings: Settings, trial: dict[str, str], given: str
+) -> None:
+    save(client, trial)
+    recall_open(client, trial, PATH)
+    move(client, trial)
+
+    listed = outcome(client, trial, "reads")
+    recorded = outcome(client, trial, "record", outcome="held", paths=[given])
+
+    assert recorded.splitlines()[0] == "recorded held for 1 memories"
+    assert listed.startswith(f"acme/other/feedback_x.md (moved from {PATH}) — recall, because: the task matches")
+    log = (root(settings).parent / "state/memory-outcomes.log").read_text().split("\t")
+    assert log[1:] == ["held", "acme/other/feedback_x.md", "abcd1234\n"]
+
+
+def test_a_memory_not_recalled_before_its_move_still_has_no_outcome_to_judge(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    save(client, trial, path="acme/shop/feedback_y.md", content=CONTENT.replace("feedback_x", "feedback_y"))
+    recall_open(client, trial, "acme/shop/feedback_y.md")
+    move(client, trial)
+
+    recorded = outcome(client, trial, "record", outcome="held", paths=["acme/other/feedback_x.md"])
+
+    assert recorded.splitlines()[0] == (
+        "skipped acme/other/feedback_x.md: session abcd1234 did not read or recall it, so it has no outcome to judge"
+    )
+
+
+def test_a_memory_moved_twice_after_its_recall_is_recorded_where_the_second_move_put_it(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    recall_open(client, trial, PATH)
+    move(client, trial)
+    move(client, trial, paths=["acme/other/feedback_x.md"], to="acme/third")
+
+    recorded = outcome(client, trial, "record", outcome="held", paths=[PATH])
+
+    assert recorded.splitlines()[0] == "recorded held for 1 memories"
+    assert outcome(client, trial, "reads").startswith(f"acme/third/feedback_x.md (moved from {PATH})")
+
+
+def logged(settings: Settings) -> list[str]:
+    """The paths the outcome log names, in order."""
+    lines = (root(settings).parent / "state/memory-outcomes.log").read_text().splitlines()
+    return [line.split("\t")[2] for line in lines]
+
+
+def test_a_new_memory_saved_where_a_moved_one_was_keeps_its_own_path_in_reads_and_record(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    move(client, trial)
+    backdate(settings)
+    save(client, trial, content=CONTENT.replace("Do x.", "Do x anew."))
+    recall_open(client, trial, PATH)
+
+    listed = outcome(client, trial, "reads")
+    recorded = outcome(client, trial, "record", outcome="held", paths=[PATH])
+
+    assert listed.startswith(f"{PATH} — recall, because: the task matches")
+    assert recorded.splitlines()[0] == "recorded held for 1 memories"
+    assert logged(settings) == [PATH]
+
+
+@pytest.mark.parametrize("given", [PATH, "acme/other/feedback_x.md"])
+def test_a_memory_recalled_before_its_move_follows_it_though_a_new_one_took_its_old_path(
+    client: TestClient, settings: Settings, trial: dict[str, str], given: str
+) -> None:
+    save(client, trial)
+    recall_open(client, trial, PATH)
+    move(client, trial)
+    save(client, trial, content=CONTENT.replace("Do x.", "Do x anew."))
+
+    listed = outcome(client, trial, "reads")
+    recorded = outcome(client, trial, "record", outcome="held", paths=[given])
+
+    assert listed.startswith(f"acme/other/feedback_x.md (moved from {PATH}) — recall")
+    assert recorded.splitlines()[0] == "recorded held for 1 memories"
+    assert logged(settings) == ["acme/other/feedback_x.md"]
+
+
+def test_a_move_into_a_dir_with_a_quote_and_a_non_ascii_letter_is_listed_by_its_plain_path(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    recall_open(client, trial, PATH)
+    move(client, trial, to='acme/sh"öp')
+
+    recorded = outcome(client, trial, "record", outcome="held", paths=[PATH])
+
+    assert outcome(client, trial, "reads").startswith(f'acme/sh"öp/feedback_x.md (moved from {PATH})')
+    assert recorded.splitlines()[0] == "recorded held for 1 memories"
+
+
+def test_a_memory_recalled_before_its_move_stays_where_it_went_when_a_new_one_at_its_old_path_moves_too(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    recall_open(client, trial, PATH)
+    move(client, trial)
+    save(client, trial, content=CONTENT.replace("Do x.", "Do x anew."))
+    move(client, trial, to="acme/third")
+
+    assert outcome(client, trial, "reads").startswith(f"acme/other/feedback_x.md (moved from {PATH}) — recall")
+
+
+def test_the_old_path_still_records_a_memory_recalled_at_both_its_paths(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    recall_open(client, trial, PATH)
+    move(client, trial)
+    recall_open(client, trial, "acme/other/feedback_x.md")
+
+    recorded = outcome(client, trial, "record", outcome="held", paths=[PATH])
+
+    assert recorded.splitlines()[0] == "recorded held for 1 memories"
+    assert logged(settings) == ["acme/other/feedback_x.md"]
+
+
+def test_the_old_path_records_the_new_memory_there_when_the_session_read_both(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    recall_open(client, trial, PATH)
+    move(client, trial)
+    backdate(settings)
+    log = root(settings).parent / "state/memory-recall.log"
+    log.write_text(re.sub(r'"at": "[^"]+"', '"at": "2026-01-04T10:00:00"', log.read_text()))
+    save(client, trial, content=CONTENT.replace("Do x.", "Do x anew."))
+    recall_open(client, trial, PATH)
+
+    recorded = outcome(client, trial, "record", outcome="held", paths=[PATH])
+
+    assert recorded.splitlines()[0] == "recorded held for 1 memories"
+    assert logged(settings) == [PATH]
+
+
+def test_a_read_with_the_read_tool_after_a_move_is_not_carried_along_by_it(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    move(client, trial)
+    backdate(settings)
+    save(client, trial, content=CONTENT.replace("Do x.", "Do x anew."))
+    body = {"session": "abcd1234", "path": str(root(settings) / PATH)}
+    client.post("/api/v1/memory/outcome/read", json=body, headers=trial)
+
+    assert outcome(client, trial, "reads") == PATH
+
+
+def test_an_old_path_two_moved_memories_share_records_the_one_read_later(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    recall_open(client, trial, PATH)
+    move(client, trial)
+    backdate(settings)
+    log = root(settings).parent / "state/memory-recall.log"
+    log.write_text(re.sub(r'"at": "[^"]+"', '"at": "2026-01-04T10:00:00"', log.read_text()))
+    save(client, trial, content=CONTENT.replace("Do x.", "Do x anew."))
+    recall_open(client, trial, PATH)
+    move(client, trial, to="acme/third")
+
+    recorded = outcome(client, trial, "record", outcome="held", paths=[PATH])
+
+    assert recorded.splitlines()[0] == "recorded held for 1 memories"
+    assert logged(settings) == ["acme/third/feedback_x.md"]
+
+
+def test_an_old_path_shared_after_a_read_tool_read_records_the_one_read_later(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    body = {"session": "abcd1234", "path": str(root(settings) / PATH)}
+    client.post("/api/v1/memory/outcome/read", json=body, headers=trial)
+    move(client, trial)
+    backdate(settings)
+    reads_log = root(settings).parent / "state/memory-reads.log"
+    reads_log.write_text(re.sub(r"^[^\t]+", "2026-01-04T10:00:00+00:00", reads_log.read_text(), flags=re.M))
+    save(client, trial, content=CONTENT.replace("Do x.", "Do x anew."))
+    recall_open(client, trial, PATH)
+    move(client, trial, to="acme/third")
+
+    recorded = outcome(client, trial, "record", outcome="held", paths=[PATH])
+
+    assert recorded.splitlines()[0] == "recorded held for 1 memories"
+    assert logged(settings) == ["acme/third/feedback_x.md"]
+
+
+def test_a_memory_in_a_folder_with_a_quote_and_a_non_ascii_letter_keeps_its_commit_days(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    backdate(settings)
+
+    move(client, trial, to='acme/sh"öp')
+
+    assert days(settings, 'acme/sh"öp/feedback_x.md') == (OLD_DAY, OLD_DAY)

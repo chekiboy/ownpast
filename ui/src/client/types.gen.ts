@@ -787,6 +787,42 @@ export type DecisionsSent = {
 };
 
 /**
+ * Delivered
+ */
+export type Delivered = {
+    /**
+     * Files
+     *
+     * The memories logged as put in; one that is no memory is left out.
+     */
+    files: Array<string>;
+};
+
+/**
+ * DeliveredCall
+ *
+ * A PostToolUse hook's call after an MCP memory_open: the memories its result put into the agent's context.
+ */
+export type DeliveredCall = {
+    /**
+     * Agent
+     *
+     * The hook event's agent_id; empty in the main session.
+     */
+    agent?: string;
+    /**
+     * Files
+     *
+     * The memories, as the open named them.
+     */
+    files: Array<string>;
+    /**
+     * Session
+     */
+    session: string;
+};
+
+/**
  * Discarded
  */
 export type Discarded = {
@@ -1024,7 +1060,7 @@ export type FrameCall = {
     /**
      * Agent
      *
-     * The hook event's agent_id; empty in the main session.
+     * The hook event's agent_id; empty in the main session, `unknown` from a client without.
      */
     agent?: string;
     /**
@@ -1775,6 +1811,12 @@ export type MemoryRoots = {
  * MemorySave
  */
 export type MemorySave = {
+    /**
+     * Base
+     *
+     * The version of the memory this change was made to, as its note, an open or the last save named it. When the file has changed since, the save is refused with 409 and the current version and text; when it is gone (deleted or moved), with 409 and neither. Nothing saved in between is overwritten. Left out for a new memory.
+     */
+    base?: string | null;
     /**
      * Content
      *
@@ -2623,7 +2665,7 @@ export type RecallIndexed = {
     /**
      * Part
      *
-     * The part this answer carries.
+     * The part this answer carries; the last one for a changed answer.
      */
     part: number;
     /**
@@ -2635,7 +2677,7 @@ export type RecallIndexed = {
     /**
      * Sections
      *
-     * None when `known` matched an index this session got since its last compaction.
+     * None when `known` matched an index this session got since its last compaction, or when the answer holds only the lines that changed since that index.
      */
     sections: Array<IndexSection> | null;
     /**
@@ -2645,7 +2687,7 @@ export type RecallIndexed = {
     /**
      * Text
      *
-     * The part, or the unchanged line, as memory-recall prints it.
+     * The part, the unchanged line or the changed lines, as memory-recall prints it.
      */
     text: string;
     /**
@@ -2706,6 +2748,12 @@ export type RecallOpened = {
      * Trigger
      */
     trigger: string | null;
+    /**
+     * Version
+     *
+     * The file's version: the base of a save that changes it.
+     */
+    version: string;
 };
 
 /**
@@ -3072,6 +3120,12 @@ export type SavedMemory = {
      */
     path: string;
     /**
+     * Version
+     *
+     * The saved file's version: the base of its next change.
+     */
+    version?: string | null;
+    /**
      * Warnings
      */
     warnings: Array<string>;
@@ -3144,6 +3198,18 @@ export type SeenCall = {
      * Session
      */
     session: string;
+    /**
+     * Since
+     *
+     * For a changed answer: the index it changed from.
+     */
+    since?: string | null;
+    /**
+     * Since Parts
+     *
+     * How many parts that index has.
+     */
+    since_parts?: number | null;
     /**
      * Unchanged
      */
@@ -4537,6 +4603,31 @@ export type OutcomeRecordResponses = {
 };
 
 export type OutcomeRecordResponse = OutcomeRecordResponses[keyof OutcomeRecordResponses];
+
+export type RecallDeliveredData = {
+    body: DeliveredCall;
+    path?: never;
+    query?: never;
+    url: '/api/v1/memory/recall/delivered';
+};
+
+export type RecallDeliveredErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RecallDeliveredError = RecallDeliveredErrors[keyof RecallDeliveredErrors];
+
+export type RecallDeliveredResponses = {
+    /**
+     * Successful Response
+     */
+    200: Delivered;
+};
+
+export type RecallDeliveredResponse = RecallDeliveredResponses[keyof RecallDeliveredResponses];
 
 export type RecallDumpData = {
     body: RecallDump;

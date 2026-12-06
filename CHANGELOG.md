@@ -2,6 +2,42 @@
 
 What changed in each version of Ownpast (called Whaat before 0.6). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, a new minor version (0.2, 0.3) may change the API, the CLI or the file formats.
 
+## 0.7.0 (2026-12-06)
+
+### Added
+
+- **`unjudged`, an outcome for a recalled memory the agent cannot judge.** `ownpast memory record unjudged <paths>`, and `memory_record` over MCP, record that the agent weighed the memory and could not tell whether it held, misled or was irrelevant. It changes no score and does not show in the memory's held, misled and irrelevant counts. The end of a task now asks for an outcome on every recall, so a memory the agent weighed is told apart from one it skipped.
+- **Three MCP tools for the steps that wait for you: `decisions_save`, `decisions_wait` and `memory_migration_wait`.** A client without the Claude Code skills can put a decisions page in front of you and get your answer, and wait while you choose on a migration plan's page. A wait asks for a set time, 50 seconds unless the call says otherwise and 120 at most, then answers that you have not acted yet, and the agent calls it again: how long a client lets one tool call run is up to the client. The tools tell the agent that you may take many minutes, so it is told to keep waiting rather than give up after a few calls. A plan you sent while no wait was asking, or whose send went to a wait the client had given up on, still reaches the next wait. A server that restarts, drops the connection or times out during a wait only delays it; one that stays down until the wait ends is reported as an error.
+- **An index that changed since the agent read it answers with only the lines that changed.** An agent that passes `known=` with the digest of an index it read in full gets the lines that came, changed or went, and the new index counts as read only for an agent that read the old one. The whole index comes again, in parts, when its layers differ, when it moved to another repo, when the change does not fit in one part, or when the old index is no longer kept (Ownpast keeps the 20 newest, and none from before 0.7).
+
+### Changed
+
+- **The README and the command-line page name `npm install -g ownpast`** as a way to install: the `ownpast` command npm puts on the path installs Ownpast with uv on its first run, as `npx ownpast` does.
+- **The README says where the MCP configuration goes**: how to find the `ownpast` command's path, and which file Claude Code and Gemini CLI read the server from.
+- **The README says what of Self Journey works today**, where it called it a concept: an identity's private distillate of its transcripts, drawn by the memory page's Analysis view and faintly in the brain. The distillate is made outside Ownpast for now.
+- **The README puts Getting started right after its introduction**, with what `ownpast connect` writes next to the step that runs it, and its pictures show the current app, without the terminal the app no longer has. It says that a release also tests the server and publishes to npm, and that native Windows is not supported yet.
+- **`scripts/ownpast-app` starts the app from a clone.** `scripts/whaat-app` still works as a second name until 1.0.
+- **The recall skill asks for one index part per call**, since several parts in one call outgrow what a client shows whole, and says to keep the output of `index` and `open` as it comes: the hook counts the parts read from it and puts the memory in from its `opened:` line.
+- **A memory's note and an open name its version**, the base of a save that changes it.
+- **The memory's scores are worked out again only when the memory changed**, no longer after a journal entry, report or decisions page was committed beside it, and once per note rather than once per memory in it.
+- In the API: `POST /api/v1/memory/recall/delivered` is new; a save takes `base`, and a save's and an open's answer carry `version`; a refused save's 409 detail is `{message, version, content}`; and a memory's `outcomes` may now count `unjudged`.
+- **A release checks every place that names its version.** `scripts/check-versions` also reads `server/uv.lock`, the README's three version lines and the CHANGELOG's latest heading; the release runs the tests from the lock file, so a stale lock stops it before anything is published; the install test checks the package's links; and the npm package names its homepage.
+- Bumped the project version to 0.7.0.
+
+### Fixed
+
+- **A save that names the version it is based on no longer overwrites a change made since.** The save skill now sends that version as `base`; when the memory changed since, the save is refused (409) with the current text and version, and when the memory was deleted or moved, without a version. A save without `base` writes as before. A save reads its new version before another save can run.
+- **A memory moved after the agent opened it can be given an outcome.** `ownpast memory reads` lists it under the path it has now, with the path it was opened at, and `ownpast memory record` takes either path. A new memory saved at the old path stays a memory of its own.
+- **Over MCP, a helper agent's `memory_open` no longer counts as the main agent's.** Claude Code tells an MCP server nothing about which agent calls it, so such an open was logged as the main agent's, and the main agent's next open of that memory through the skill was told it already held it. The open is now logged under an unknown agent, and the plugin's hook names the agent that made the call.
+- **A memory rewritten on the day it was scored shows its new score**: the day's scores are worked out again once the memory's history has moved on.
+- **An index line reads its trigger after a dash or a colon alike**, in recall, in the links of an opened memory, in lint and in the scores.
+- **An index read outside a repo says that the project and repo layers are left out.**
+- **A folder named like a memory file (`….md`)** is refused as a save target, left out of the core and of a migration plan's layer counts, and a memory already in such a folder is still listed and can be deleted.
+- **A memory with Windows line endings** is opened and put in with plain ones, and one that is not valid UTF-8 is left out of the note instead of failing the hook.
+- **A memory in a folder whose name has a quote or a non-ASCII letter keeps its commit days**, so its score and its outcome counts are worked out like any other's; before, it had no dates.
+- **The migration's origins file is written readable only by you**, and memories, journal entries, reports, migration plans, settings and preferences are written through one atomic writer.
+- **The npm package carries the README and the LICENSE** also when it is published by hand.
+
 ## 0.6.0 (2026-11-29)
 
 ### Added

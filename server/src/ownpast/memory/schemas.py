@@ -6,6 +6,7 @@ from ownpast.reports.types.base import Strict
 
 MemoryPath = Annotated[str, StringConstraints(pattern=r"^[^\n]+\.md$")]
 Line = Annotated[str, StringConstraints(min_length=1, pattern=r"^[^\r\n]+$")]
+Version = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{12}$")]
 
 
 class MemorySave(Strict):
@@ -22,6 +23,13 @@ class MemorySave(Strict):
     )
     reason: Line | None = Field(
         default=None, description="Why it is saved, changed or removed, in one line; the commit message carries it."
+    )
+    base: Version | None = Field(
+        default=None,
+        description="The version of the memory this change was made to, as its note, an open or the last save named"
+        " it. When the file has changed since, the save is refused with 409 and the current version and text; when"
+        " it is gone (deleted or moved), with 409 and neither. Nothing saved in between is overwritten. Left out for"
+        " a new memory.",
     )
 
 
@@ -50,6 +58,7 @@ class SavedMemory(BaseModel):
     created: bool
     commit: str | None
     warnings: list[str]
+    version: str | None = Field(default=None, description="The saved file's version: the base of its next change.")
 
 
 class MemoryRoots(BaseModel):
@@ -107,16 +116,17 @@ class RecallIndexed(BaseModel):
     digest: str = Field(
         description="Of the whole index; pass it back as `known` while every part stays in the context."
     )
-    part: int = Field(description="The part this answer carries.")
+    part: int = Field(description="The part this answer carries; the last one for a changed answer.")
     parts: int = Field(description="How many parts the index has.")
     sections: list[IndexSection] | None = Field(
-        description="None when `known` matched an index this session got since its last compaction."
+        description="None when `known` matched an index this session got since its last compaction, or when the"
+        " answer holds only the lines that changed since that index."
     )
     unchanged_since: str | None = Field(description="When this session got that same index; None with sections.")
     missing: list[int] = Field(
         default_factory=list, description="On the last part: the parts this session has not read since its compaction."
     )
-    text: str = Field(description="The part, or the unchanged line, as memory-recall prints it.")
+    text: str = Field(description="The part, the unchanged line or the changed lines, as memory-recall prints it.")
     footer: str = Field(description="memory-recall's last line: the next part, the parts still missing, or the end.")
 
 
@@ -126,6 +136,7 @@ class RecallOpened(BaseModel):
     trigger: str | None
     purpose: str
     text: str | None = Field(description="None for recall and load: the hook puts the memory in, not the output.")
+    version: str = Field(description="The file's version: the base of a save that changes it.")
 
 
 class DumpedFile(BaseModel):
@@ -179,12 +190,26 @@ class FrameCall(Strict):
     """A memory-frame PostToolUse call: the `opened:` lines a recall or load printed, and who ran it."""
 
     session: str
-    agent: str = Field(default="", description="The hook event's agent_id; empty in the main session.")
+    agent: str = Field(
+        default="", description="The hook event's agent_id; empty in the main session, `unknown` from a client without."
+    )
     opened: list[OpenedLine]
     force: bool = False
     uncapped: bool = Field(
         default=False, description="Put every block in, past the hook's size cap; for a caller without that cap."
     )
+
+
+class DeliveredCall(Strict):
+    """A PostToolUse hook's call after an MCP memory_open: the memories its result put into the agent's context."""
+
+    session: str
+    agent: str = Field(default="", description="The hook event's agent_id; empty in the main session.")
+    files: list[str] = Field(min_length=1, description="The memories, as the open named them.")
+
+
+class Delivered(BaseModel):
+    files: list[str] = Field(description="The memories logged as put in; one that is no memory is left out.")
 
 
 class SeenCall(Strict):
@@ -198,6 +223,8 @@ class SeenCall(Strict):
     )
     parts: int = Field(ge=1, le=1000, description="How many parts the index has.")
     unchanged: bool = False
+    since: str | None = Field(default=None, description="For a changed answer: the index it changed from.")
+    since_parts: int | None = Field(default=None, ge=1, le=1000, description="How many parts that index has.")
 
 
 class Seen(BaseModel):

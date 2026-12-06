@@ -1,8 +1,9 @@
 {
   "name": "ownpast",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Ownpast: not just an agent, an agent with a past. Installs the ownpast CLI with uv and runs it.",
   "license": "BUSL-1.1",
+  "homepage": "https://ownpast.com",
   "author": "robert.kovacs <robert.kovacs.ut@gmail.com>",
   "repository": {
     "type": "git",
@@ -18,6 +19,7 @@
     "node": ">=18"
   },
   "scripts": {
+    "prepack": "node -e \"for (const f of ['README.md', 'LICENSE']) require('node:fs').copyFileSync('../' + f, f)\"",
     "test": "node --test"
   }
 }

@@ -14,13 +14,68 @@ The agent decides what to remember and writes it; Ownpast saves it, puts the rig
 
 ![The memory drawn as a brain](https://raw.githubusercontent.com/chekiboy/ownpast/main/docs/screenshots/memory-brain.png)
 
+## Getting started
+
+### Requirements
+
+- macOS, or Linux (tested in a container, not yet on a desktop).
+- [uv](https://docs.astral.sh/uv/), which installs the Python (3.11 or newer) the server needs.
+- Node.js and [pnpm](https://pnpm.io/), only to run Ownpast from a clone of this repository: the package from PyPI carries the built UI. Node.js 18 or newer alone is enough for `npm install -g ownpast` or `npx ownpast`.
+- git.
+- [Claude Code](https://docs.claude.com/en/docs/claude-code) 2.1.139 or newer for the plugin, whose hooks need it, or any client that runs MCP servers over stdio for the MCP layer.
+
+### Install
+
+1. Install Ownpast with uv:
+   ```
+   uv tool install ownpast
+   ```
+   uv puts the `ownpast` command into its tool folder, `~/.local/bin` by default. If your shell does not find the command, run `uv tool update-shell` and open a new terminal.
+
+   Or install it with npm, which needs Node.js 18 or newer:
+   ```
+   npm install -g ownpast
+   ```
+   The `ownpast` command that npm puts on your path installs Ownpast with uv on its first run, into the same tool folder.
+
+   With Node.js you can also skip this step and run each command below as `npx ownpast …`, such as `npx ownpast app`. The first one installs Ownpast with uv, which puts the `ownpast` command into the same tool folder; uv is needed either way.
+2. Start the server and open the app:
+   ```
+   ownpast app
+   ```
+   The server listens on `127.0.0.1:1111`, and `http://ownpast.localhost:1111/ui/` opens in an app window of Chrome, Chromium, Edge or Brave (the default browser when none is installed). `ownpast ensure` starts the server in the background without a window.
+3. Connect Claude Code from your project folder. Pick a name for the identity your agent works as: an identity is one agent's own memory, journal and reports, and one is enough to start.
+   ```
+   cd /path/to/your/project
+   ownpast connect <name>
+   ```
+   The command starts the server if it is not running, creates the identity if it is new, and prints a line that starts with `connected:`.
+4. Start `claude` in that folder. The plugin starts the server when it first needs it.
+5. Bring existing memory in, if you have some: open the identity's page from the home page or from Settings › Identities, and start the migration.
+
+To update, run `uv tool upgrade ownpast`, also after an install through npm or `npx`, then restart the server with the ↻ button in the UI, and start the open Claude Code sessions again.
+
+### From a clone of this repository
+
+To run the code you have checked out, build the UI first with `cd ui && pnpm install && pnpm build`. Then run each `ownpast` command through uv: `uv run ownpast …` in the `server` folder, or `uv run --project /path/to/ownpast/server ownpast …` from anywhere else. `connect` then registers the clone's own plugin folder, so the plugin always matches the code you run.
+
+The plugin's skills run as `/ownpast:<name>`: `memory` (save), `memory-recall`, `memory-curation`, `memory-migrate`, `journal`, `decisions`, `session-end` and `skill-proposals`. The agent calls most of them by itself when the work fits.
+
+### What `connect` writes
+
+- **The identity's token** goes into the project's `.claude/settings.local.json` and is never printed. If git does not ignore that file, the command tells you to add it to `.gitignore`.
+- **Ownpast's plugin**, which brings the skills and the hooks, goes into your Claude Code `settings.json` as a folder in its `env` value `CLAUDE_CODE_PLUGIN_DIRS`, because Claude Code does not load plugin folders from a project's settings. Claude Code loads it, and with it the hooks, when a session starts. It takes the place of another checkout's Ownpast plugin in that value; other plugins and keys stay. An Ownpast installed with uv registers a copy of its plugin in its state folder; `connect` and every server start keep that copy at the installed version, so an upgrade does not move it.
+- **With `--global`** the token goes into your Claude Code `settings.json` instead, so the agent works as this identity in every project.
+- **Ownpast's recall rule** goes at the top of the same config's `CLAUDE.md`, between `<memory_handling>` tags, because a plugin cannot bring a `CLAUDE.md` and an agent only recalls on its own when one asks it to. Every project of that config reads it; connecting again replaces only Ownpast's block.
+- **A settings file that is not a JSON object**, or a `CLAUDE.md` that cannot be read or written, is left as it is, and nothing is written.
+
 ## Quick facts
 
 | | |
 |---|---|
 | Category | AI Identity Runtime: persistent AI memory and identity continuity for AI agents |
-| Version | 0.6.0, early software: the API, the CLI and the file formats may change before 1.0 |
-| Platform | macOS; Linux tested in a container, not yet on a desktop; WSL2 and Windows not tried yet |
+| Version | 0.7.0, early software: the API, the CLI and the file formats may change before 1.0 |
+| Platform | macOS; Linux tested in a container, not yet on a desktop; WSL2 not tried yet; native Windows not supported yet |
 | Integrations | Claude Code (plugin with skills and hooks); any MCP client that runs servers over stdio |
 | Storage | Local and file-based: markdown memories and JSON reports, one Git repository per identity |
 | Interfaces | An app (in a browser or its own window), the `ownpast` command line, a JSON API on 127.0.0.1, an MCP server |
@@ -39,7 +94,7 @@ The system is built around five connected concerns:
 - **Memory — what does it remember?** Layered knowledge that can be recalled, used, evaluated and maintained.
 - **Session lifecycle — what happened?** A repeatable flow from session start through work to session-end reflection and journaling.
 - **Curation — how reliable is its memory?** Review and maintenance that can propose corrections, merges, moves and other changes for approval.
-- **Self Journey — how does the identity change over time?** The longer-term direction for reflecting on decisions, commitments, recurring patterns and changes in self-understanding. This is a conceptual direction, not a claim that the complete Self Journey capability is already implemented.
+- **Self Journey — how does the identity change over time?** Reflecting across sessions on decisions, commitments, recurring patterns and changes in self-understanding. It is in progress: the app draws an identity's private distillate of its transcripts, but the distillate is made outside Ownpast for now.
 
 These concerns are related, but they are not interchangeable. Session end closes and records a working session. Curation maintains memory quality. Self Journey looks across sessions for longer-term development.
 
@@ -140,58 +195,11 @@ The pictures show generated sample data.
 
 ## Status: what works, what is planned
 
-Version 0.6.0: early software. Until 1.0, the API, the CLI and the file formats may change from one version to the next. The app shows the running version in its status bar. What changed in each version is in [`CHANGELOG.md`](https://github.com/chekiboy/ownpast/blob/main/CHANGELOG.md).
+Version 0.7.0: early software. Until 1.0, the API, the CLI and the file formats may change from one version to the next. The app shows the running version in its status bar. What changed in each version is in [`CHANGELOG.md`](https://github.com/chekiboy/ownpast/blob/main/CHANGELOG.md).
 
 - **Works today:** layered memory with recall and scoring, saving through the agent, curation, migration, the journal and session reports, several identities, the Claude Code plugin, the MCP layer and the app.
-- **Concept only:** Self Journey.
-- **Platform:** macOS, in daily use. Linux tested in a Debian container: the server, the app window and real Claude Code sessions through the plugin; not yet on a Linux desktop. WSL2 and native Windows not tried yet.
-
-## Requirements
-
-- macOS, or Linux (tested in a container, not yet on a desktop).
-- [uv](https://docs.astral.sh/uv/), which installs the Python (3.11 or newer) the server needs.
-- Node.js and [pnpm](https://pnpm.io/), only to run Ownpast from a clone of this repository: the package from PyPI carries the built UI. Node.js 18 or newer alone is enough for `npx ownpast`.
-- git.
-- [Claude Code](https://docs.claude.com/en/docs/claude-code) 2.1.139 or newer for the plugin, whose hooks need it, or any client that runs MCP servers over stdio for the MCP layer.
-
-## Getting started
-
-1. Install Ownpast with uv:
-   ```
-   uv tool install ownpast
-   ```
-   uv puts the `ownpast` command into its tool folder, `~/.local/bin` by default. If your shell does not find the command, run `uv tool update-shell` and open a new terminal.
-
-   With Node.js you can skip this step and run each command below as `npx ownpast …`, such as `npx ownpast app`. The first one installs Ownpast with uv, which puts the `ownpast` command into the same tool folder; uv is needed either way.
-2. Start the server and open the app:
-   ```
-   ownpast app
-   ```
-   The server listens on `127.0.0.1:1111`, and `http://ownpast.localhost:1111/ui/` opens in an app window of Chrome, Chromium, Edge or Brave (the default browser when none is installed). `ownpast ensure` starts the server in the background without a window.
-3. Connect Claude Code from your project folder. Pick a name for the identity your agent works as: an identity is one agent's own memory, journal and reports, and one is enough to start.
-   ```
-   cd /path/to/your/project
-   ownpast connect <name>
-   ```
-   The command starts the server if it is not running, creates the identity if it is new, and prints a line that starts with `connected:`.
-4. Start `claude` in that folder. The plugin starts the server when it first needs it.
-5. Bring existing memory in, if you have some: open the identity's page from the home page or from Settings › Identities, and start the migration.
-
-To update, run `uv tool upgrade ownpast`, also after an install through `npx`, then restart the server with the ↻ button in the UI, and start the open Claude Code sessions again.
-
-### From a clone of this repository
-
-To run the code you have checked out, build the UI first with `cd ui && pnpm install && pnpm build`. Then run each `ownpast` command through uv: `uv run ownpast …` in the `server` folder, or `uv run --project /path/to/ownpast/server ownpast …` from anywhere else. `connect` then registers the clone's own plugin folder, so the plugin always matches the code you run.
-
-The plugin's skills run as `/ownpast:<name>`: `memory` (save), `memory-recall`, `memory-curation`, `memory-migrate`, `journal`, `decisions`, `session-end` and `skill-proposals`. The agent calls most of them by itself when the work fits.
-
-## What `connect` writes
-
-- **The identity's token** goes into the project's `.claude/settings.local.json` and is never printed. If git does not ignore that file, the command tells you to add it to `.gitignore`.
-- **Ownpast's plugin** goes into your Claude Code `settings.json`, because Claude Code does not load plugin folders from a project's settings. It takes the place of another checkout's Ownpast plugin there; other plugins and keys stay. An Ownpast installed with uv registers a copy of its plugin in its state folder; `connect` and every server start keep that copy at the installed version, so an upgrade does not move it.
-- **With `--global`** the token goes into your Claude Code `settings.json` instead, so the agent works as this identity in every project.
-- **Ownpast's recall rule** goes at the top of the same config's `CLAUDE.md`, between `<memory_handling>` tags, because a plugin cannot bring a `CLAUDE.md` and an agent only recalls on its own when one asks it to. Every project of that config reads it; connecting again replaces only Ownpast's block.
-- **A settings file that is not a JSON object**, or a `CLAUDE.md` that cannot be read or written, is left as it is, and nothing is written.
+- **In progress:** Self Journey. An identity can keep a private distillate of its transcripts (its self-image, its relationship with you, its lexicon and its gotchas) in its own folder; the distillate is made outside Ownpast for now. The memory page's Analysis view draws it. The view shows an arc of growth; a heatmap of recurring failures across the batches, with the distillate's verdict on whether each failure really changed or only stopped coming up; the autonomy ladder of what you trusted the agent with and when; the superseded views; and the hub sessions. The brain view draws the distillate faintly, linked to the live memories it names.
+- **Platform:** macOS, in daily use. Linux tested in a Debian container: the server, the app window and real Claude Code sessions through the plugin; not yet on a Linux desktop. WSL2 not tried yet. Native Windows is not supported yet.
 
 ## Upgrading from Whaat
 
@@ -245,7 +253,8 @@ If your project lives inside your home folder, Claude Code can also load `~/.cla
    ```
    ownpast identity add <name>
    ```
-2. Add it as a stdio server to an MCP configuration:
+2. Find the full path of the `ownpast` command: it is the `ownpast` file in the folder that `uv tool dir --bin` prints. From a clone, use `/path/to/ownpast/connectors/claude_code/scripts/ownpast`.
+3. Write the server into your client's MCP configuration, as a stdio server with that path and the token:
    ```json
    {
      "mcpServers": {
@@ -257,8 +266,16 @@ If your project lives inside your home folder, Claude Code can also load `~/.cla
      }
    }
    ```
-   `uv tool dir --bin` prints the folder that holds the `ownpast` command; from a clone, use `/path/to/ownpast/connectors/claude_code/scripts/ownpast`. Keep that file readable only by you: the token writes in the identity's name.
-3. Start the client. `ownpast mcp` starts the Ownpast server if it is not running. A server that already runs keeps its version: after updating Ownpast, restart it, or the new calls are refused.
+   Where the block goes depends on the client:
+
+   | Client | File | How the client reads it |
+   |---|---|---|
+   | Claude Code | A file of your own, for example `~/ownpast-mcp.json`, holding the block above | Start it with `claude --mcp-config ~/ownpast-mcp.json` |
+   | Gemini CLI | `.gemini/settings.json` in the folder you start `gemini` in; put the `mcpServers` key next to the settings already there | Read at start; in a folder Gemini does not trust yet, start it with `gemini --skip-trust`. In a project folder, keep that file out of git: it holds the token |
+   | Another client | The file its documentation names for MCP servers | Give it the same `command`, `args` and `env` |
+
+   Make the file readable only by you, for example with `chmod 600 ~/ownpast-mcp.json`: the token writes in the identity's name.
+4. Start the client. `ownpast mcp` starts the Ownpast server if it is not running. A server that already runs keeps its version: after updating Ownpast, restart it, or the new calls are refused.
 
 What the agent gets:
 - **One identity, chosen by the token.** The admin token names no identity, so the memory and journal calls refuse it.
@@ -295,12 +312,12 @@ MCP client ──> ownpast mcp ───┘
 - `ui/`: the web UI (React, Vite, TanStack), a client of the API. Development: [`ui/README.md`](https://github.com/chekiboy/ownpast/blob/main/ui/README.md).
 - `connectors/claude_code/`: the Claude Code plugin, its skills, hooks and the `ownpast` wrapper script.
 - `docs/`: one page per module, in plain words: [`docs/README.md`](https://github.com/chekiboy/ownpast/blob/main/docs/README.md).
-- `scripts/`: `whaat-app` opens the app; `macos/build-app` builds a double-clickable `Ownpast.app`.
+- `scripts/`: `ownpast-app` opens the app; `macos/build-app` builds a double-clickable `Ownpast.app`.
 - `openapi.json`: the API contract.
 
 ## Working on Ownpast
 
-Every check runs locally before a push. CI runs only for a release tag: it builds the package, installs it on Linux and macOS as a user would, and publishes it to PyPI. The commands are in [`server/README.md`](https://github.com/chekiboy/ownpast/blob/main/server/README.md) and [`ui/README.md`](https://github.com/chekiboy/ownpast/blob/main/ui/README.md).
+Every check runs locally before a push. CI runs only for a release tag: it runs the server's tests and lint, builds the package, installs it on Linux and macOS as a user would, and publishes it to PyPI and npm. The commands are in [`server/README.md`](https://github.com/chekiboy/ownpast/blob/main/server/README.md) and [`ui/README.md`](https://github.com/chekiboy/ownpast/blob/main/ui/README.md).
 
 ## Frequently asked questions
 
@@ -326,10 +343,10 @@ For the agent that works through Ownpast, yes: a hook declines writes into Claud
 Yes. The migration reads a memory store, a personal memory folder, Claude Code's auto-memory and a subagent's memory, and imports the groups you choose. It never changes the sources. See [Migration](https://github.com/chekiboy/ownpast/blob/main/docs/migration.md).
 
 ### Which operating systems are supported?
-macOS, which is where it is used every day. Linux has been tested in a Debian container, with the server, the app window and real Claude Code sessions, but not yet on a Linux desktop. WSL2 and native Windows have groundwork in the code and have not been tried yet. The Claude Code plugin's hooks are POSIX-only: they expect `/`-separated paths.
+macOS, which is where it is used every day. Linux has been tested in a Debian container, with the server, the app window and real Claude Code sessions, but not yet on a Linux desktop. WSL2 has groundwork in the code and has not been tried yet. Native Windows is not supported yet. The Claude Code plugin's hooks are POSIX-only: they expect `/`-separated paths.
 
 ### What license does Ownpast use?
-Version 0.2.0 and later, including 0.6.0, are licensed under the Business Source License 1.1, which makes the code source-available, not open source. Release 0.1.0 remains under the Apache License 2.0. See [License](#license).
+Version 0.2.0 and later, including 0.7.0, are licensed under the Business Source License 1.1, which makes the code source-available, not open source. Release 0.1.0 remains under the Apache License 2.0. See [License](#license).
 
 ## Author
 

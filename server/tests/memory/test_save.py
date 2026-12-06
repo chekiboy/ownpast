@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ownpast.config import Settings
+from ownpast.memory import recall
 from tests.conftest import TOKEN, write
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
@@ -159,10 +160,11 @@ def test_a_personal_path_as_recall_names_it_saves_supersedes_and_deletes_in_the_
         {"path": "../outside.md"},
         {"path": "acme/shop/MEMORY.md"},
         {"path": "acme/shop/feedback_x.txt"},
+        {"path": "acme/x.md/feedback_y.md"},
         {"trigger": "two\nlines"},
         {"unindex": ["../../journal/x.md"]},
     ],
-    ids=["outside", "an-index", "not-md", "multiline-trigger", "unindex-outside"],
+    ids=["outside", "an-index", "not-md", "a-dir-named-md", "multiline-trigger", "unindex-outside"],
 )
 def test_a_path_or_trigger_that_is_not_a_memory_is_refused(
     client: TestClient, trial: dict[str, str], memory: dict[str, Any]
@@ -283,3 +285,85 @@ def test_a_lint_that_fails_after_the_commit_is_a_warning_not_a_failed_save(
     assert response.status_code == 201
     assert response.json()["warnings"] == ["memory-lint did not run: disk went away"]
     assert (root(settings) / PATH).exists()
+
+
+def test_a_save_based_on_the_current_version_writes_and_one_based_on_an_older_is_refused_with_the_current_text(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    base = recall.version_of((root(settings) / PATH).read_bytes())
+    first = CONTENT + "Session A's addition.\n"
+
+    saved = save(client, trial, content=first, base=base)
+    assert (saved.status_code, saved.json()["version"]) == (201, recall.version_of(first.encode()))
+    refused = save(client, trial, content=CONTENT + "Session B's addition.\n", base=base)
+
+    assert refused.status_code == 409
+    detail = refused.json()["detail"]
+    assert (detail["version"], detail["content"]) == (recall.version_of(first.encode()), first)
+    assert (root(settings) / PATH).read_text() == first
+    assert git(settings, "status", "--porcelain") == ""
+
+
+def test_a_save_based_on_a_version_of_a_memory_that_is_gone_is_refused(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    base = recall.version_of((root(settings) / PATH).read_bytes())
+    client.delete(f"/api/v1/memory/memories/{PATH}", headers=trial)
+
+    refused = save(client, trial, base=base)
+
+    assert refused.status_code == 409
+    assert refused.json()["detail"]["version"] is None
+    assert "deleted or moved" in refused.json()["detail"]["message"]
+    assert not (root(settings) / PATH).exists()
+
+
+def test_a_memory_left_in_a_folder_named_md_is_listed_around_and_can_be_deleted(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    write(root(settings) / "acme/x.md/feedback_y.md", CONTENT)
+
+    dumped = client.post(
+        "/api/v1/memory/recall/dump",
+        json={"session": "abcd1234", "dir": "acme", "because": "curating acme", "purpose": "curate"},
+        headers=trial,
+    )
+
+    assert client.get("/api/v1/memory/browse", headers=trial).status_code == 200
+    assert dumped.status_code == 200
+    assert client.delete("/api/v1/memory/memories/acme/x.md", headers=trial).status_code == 422
+    assert client.delete("/api/v1/memory/memories/acme/x.md/feedback_y.md", headers=trial).status_code == 200
+
+
+def test_a_refusal_gives_the_current_text_of_a_memory_with_windows_newlines_with_plain_newlines(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    (root(settings) / PATH).write_bytes(CONTENT.replace("\n", "\r\n").encode())
+
+    refused = save(client, trial, base="0" * 12)
+
+    assert refused.status_code == 409
+    assert refused.json()["detail"]["content"] == CONTENT
+    assert refused.json()["detail"]["version"] == recall.version_of((root(settings) / PATH).read_bytes())
+
+
+def test_a_save_reads_its_new_version_before_another_save_can_run(
+    client: TestClient, settings: Settings, trial: dict[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service = client.app.state.memory_service  # type: ignore[attr-defined]
+    original = recall.version_of
+    held: list[bool] = []
+
+    def version_of(content: bytes) -> str:
+        held.append(service.lock.locked())
+        return original(content)
+
+    monkeypatch.setattr(recall, "version_of", version_of)
+    save(client, trial)
+    save(client, trial, content=CONTENT + "More.\n", base=original(CONTENT.encode()))
+
+    assert held and all(held)

@@ -4,13 +4,12 @@ A plan belongs to one identity and lives in its state dir (`state/migrations/<id
 own commits are the record that lasts.
 """
 
-import os
 import re
 from datetime import datetime
 from pathlib import Path
 
 from ownpast.identities.registry import STATE_DIR_NAME
-from ownpast.memory.layout import DIR_MODE, FILE_MODE, INDEX_NAME, MEMORY_DIR
+from ownpast.memory.layout import DIR_MODE, FILE_MODE, INDEX_NAME, MEMORY_DIR, memory_files
 from ownpast.memory.schemas import (
     MigrationCall,
     MigrationDecisions,
@@ -21,6 +20,7 @@ from ownpast.memory.schemas import (
     MigrationSource,
 )
 from ownpast.memory.service import layer_of
+from ownpast.platform.files import write_atomic
 
 PLANS_DIR = "migrations"
 PLAN_ID = re.compile(r"^\d{8}-\d{6}(-[A-Za-z0-9]{1,16})?$")
@@ -70,11 +70,7 @@ def load(folder: Path, plan_id: str) -> MigrationPlan:
 def save(folder: Path, plan: MigrationPlan) -> None:
     path = _path(folder, plan.id)
     path.parent.mkdir(mode=DIR_MODE, parents=True, exist_ok=True)
-    partial = path.with_name(f".{path.name}.partial")
-    descriptor = os.open(partial, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, FILE_MODE)
-    with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
-        handle.write(plan.model_dump_json(indent=1) + "\n")
-    partial.replace(path)
+    write_atomic(path, plan.model_dump_json(indent=1) + "\n", FILE_MODE)
 
 
 def summaries(folder: Path) -> list[MigrationPlanSummary]:
@@ -124,9 +120,7 @@ def mark_sent(folder: Path, plan: MigrationPlan) -> None:
 def layers_now(folder: Path) -> dict[str, int]:
     root = folder / MEMORY_DIR
     counts = {layer: 0 for layer in ("core", "personal", "global", "project", "repo")}
-    for path in root.rglob("*.md") if root.is_dir() else []:
-        rel = path.relative_to(root)
-        if path.name == INDEX_NAME or any(part.startswith(".") for part in rel.parts):
-            continue
-        counts[layer_of(rel)] += 1
+    for path in memory_files(root):
+        if path.name != INDEX_NAME:
+            counts[layer_of(path.relative_to(root))] += 1
     return counts

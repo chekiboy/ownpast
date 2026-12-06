@@ -206,3 +206,16 @@ def test_the_subagent_hook_names_an_open_call_for_each_core_file_the_server_s_te
 
     assert "open file=personal:core/e_tone.md " in last
     assert "open file=personal:core/a_self.md " not in last
+
+
+def test_a_folder_named_like_a_core_file_is_left_out_of_the_core(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    core = folder / "memory/personal/core"
+    write(core / "watch_list.md", EVERY_AGENT)
+    write(core / "x.md/inside.md", "Inside.\n")
+
+    text = client.get("/api/v1/memory/recall/subagent-core", headers=trial).json()["text"]
+
+    assert text.startswith("## Personal core for every agent\n(personal:core/watch_list.md)\nWatch.\n\n")
+    assert "x.md" not in text

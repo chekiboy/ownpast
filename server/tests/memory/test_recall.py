@@ -11,6 +11,7 @@ from typer.testing import CliRunner
 
 import ownpast.cli.main as cli
 from ownpast.config import Settings
+from ownpast.memory import recall
 from tests.conftest import TOKEN, write
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
@@ -109,8 +110,14 @@ def test_a_long_index_comes_in_parts_and_counts_as_known_only_once_every_part_wa
     assert early["sections"] is not None
     assert first["text"].startswith(f"store {memory.resolve()}\nindex {digest} part 1/{parts} ")
     assert "Open a memory only through: ownpast memory open" in first["text"]
-    assert first["footer"] == f"Part 1 of {parts}: run index again with part=2 for the next part.\n"
+    assert first["footer"] == (
+        f"Part 1 of {parts}: run index again with part=2 for the next part, in a call of its own: several parts in one"
+        " call outgrow what the client shows whole.\n"
+    )
     assert skipped["footer"].startswith("Not complete yet: this session has not read part 2,")
+    assert skipped["footer"].endswith("each in a call of its own.\n")
+    assert "## project and repo: left out\n" in first["text"]
+    assert all("left out" not in page["text"] for page in rest)
     assert rest[-1]["footer"] == f"That was the last part ({parts} of {parts}).\n"
     assert f"index {digest} unchanged since " in known["text"] and f"({parts} parts)" in known["text"]
     assert skipped["missing"] == list(range(2, parts))
@@ -136,8 +143,15 @@ def test_a_known_index_comes_back_as_unchanged_only_in_the_session_that_got_it_a
     with log.open("a") as handle:
         handle.write(json.dumps({"at": "2026-11-17T12:00:00", "session": "abcd1234", "op": "compact"}) + "\n")
     compacted = call(client, trial, "index", task="another task", cwd="/x", known=digest).json()
-    write(memory / "MEMORY.md", "- feedback_g.md — When g changes\n")
+    write(memory / "MEMORY.md", "- feedback_g.md — When g changes\n- feedback_n.md — When n\n")
     changed = call(client, trial, "index", task="another task", cwd="/x", known=digest).json()
+    after = call(client, trial, "index", task="another task", cwd="/x", known=changed["digest"]).json()
+    odd = call(client, trial, "index", task="another task", cwd="/x", known="../x").json()
+    unread = client.post(
+        "/api/v1/memory/recall/index",
+        json={"session": "eeee0000", "task": "another task", "cwd": "/x", "known": digest},
+        headers=trial,
+    ).json()
 
     assert first["sections"] is not None
     assert again["sections"] is None
@@ -146,8 +160,13 @@ def test_a_known_index_comes_back_as_unchanged_only_in_the_session_that_got_it_a
     assert stale["sections"] == first["sections"]
     assert elsewhere["sections"] == first["sections"]
     assert compacted["sections"] == first["sections"]
-    assert changed["sections"] is not None
+    assert changed["sections"] is None
     assert changed["digest"] != digest
+    assert changed["text"].startswith(f"index {changed['digest']} (1 parts) changed since index {digest} (1 parts): ")
+    assert changed["text"].endswith("\n+ feedback_n.md — When n\n~ feedback_g.md — When g changes\n")
+    assert after["unchanged_since"] is not None
+    assert odd["sections"] is not None
+    assert unread["sections"] is not None
 
 
 def test_index_needs_a_task_and_a_repo_that_is_a_store_dir(
@@ -175,6 +194,7 @@ def test_a_recall_open_returns_no_text_and_logs_the_trigger_and_why(
         "trigger": "- core/claude_self.md — Who I am",
         "purpose": "recall",
         "text": None,
+        "version": recall.version_of((memory / "personal/core/claude_self.md").read_bytes()),
     }
     [line] = logged(settings)
     assert {k: v for k, v in line.items() if k != "at"} == {
@@ -241,8 +261,10 @@ def test_frame_puts_a_memory_in_once_per_agent_unless_forced(
     forced = frame(client, trial, memory, "feedback_g.md", force=True).json()["context"]
     subagent = frame(client, trial, memory, "feedback_g.md", agent="a1").json()["context"]
 
+    version = recall.version_of((memory / "feedback_g.md").read_bytes())
     assert first == (
-        "Memory: feedback_g.md · Truthness: unset; held 0, misled 0, irrelevant 0 · Validity: undated\n\nG.\n"
+        "Memory: feedback_g.md · Truthness: unset; held 0, misled 0, irrelevant 0 · Validity: undated"
+        f" · version {version}\n\nG.\n"
     )
     assert again.startswith("[memory] feedback_g.md is already in your context (put in at ")
     assert forced == subagent == first
@@ -266,8 +288,10 @@ def test_the_core_load_counts_for_the_main_agent_until_a_compaction(
     after_compaction = frame(client, trial, memory, "personal:core/claude_self.md").json()["context"]
 
     assert "already in your context (put in at 09:00)" in loaded
+    version = recall.version_of((memory / "personal/core/claude_self.md").read_bytes())
     assert after_compaction == (
-        "Memory: personal:core/claude_self.md · Truthness: unset · Validity: not scored (personal)\n\nSelf.\n"
+        "Memory: personal:core/claude_self.md · Truthness: unset · Validity: not scored (personal)"
+        f" · version {version}\n\nSelf.\n"
     )
 
 
@@ -430,6 +454,7 @@ def test_an_index_answer_is_corrected_for_an_agent_that_did_not_read_the_parts_i
     assert told_unchanged["sections"] is None and told_complete["missing"] == []
     assert unchanged is not None and "has not read every part" in unchanged
     assert jumped is not None and f"has not read part {', '.join(str(n) for n in range(2, parts))} of index" in jumped
+    assert jumped.endswith("each in a call of its own.")
     assert main is None
     assert alone["missing"] == list(range(2, parts)) and named is None
     assert beyond.status_code == 422
@@ -477,3 +502,125 @@ def test_the_frame_hook_reads_the_digest_and_parts_from_every_index_answer_heade
     assert parts > 1
     assert hook.PART.findall(first["text"] + first["footer"]) == [(digest, "1", str(parts))]
     assert hook.UNCHANGED.findall(known["text"] + known["footer"]) == [(digest, str(parts))]
+
+
+def test_a_memory_with_windows_newlines_is_framed_and_opened_with_plain_newlines(
+    client: TestClient, trial: dict[str, str], memory: Path
+) -> None:
+    (memory / "feedback_c.md").write_bytes(b"---\r\nname: feedback_c\r\ntype: feedback\r\n---\r\nC.\r\n")
+
+    note = frame(client, trial, memory, "feedback_c.md").json()["context"]
+    opened = call(client, trial, "open", file="feedback_c.md", because="updating c", purpose="save").json()
+
+    assert note.startswith("Memory: feedback_c.md (feedback) · ")
+    assert f" · version {recall.version_of((memory / 'feedback_c.md').read_bytes())}\n" in note
+    assert note.endswith("\n\nC.\n")
+    assert opened["text"] == "---\nname: feedback_c\ntype: feedback\n---\nC.\n"
+    (memory / "feedback_c.md").write_bytes(b"---\rname: feedback_c\rtype: feedback\r---\rC.\r")
+    reopened = call(client, trial, "open", file="feedback_c.md", because="updating c", purpose="save").json()
+    assert reopened["text"] == opened["text"]
+    assert reopened["version"] == recall.version_of((memory / "feedback_c.md").read_bytes())
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "- feedback_d.md - When d",
+        "- feedback_d.md \u2013 When d",
+        "- feedback_d.md: When d",
+        "- [feedback_d.md](feedback_d.md) — When d",
+    ],
+)
+def test_an_index_line_gives_its_trigger_after_any_dash_or_colon(
+    client: TestClient, trial: dict[str, str], memory: Path, line: str
+) -> None:
+    write(memory / "MEMORY.md", f"- feedback_g.md — When g\n{line}\n")
+
+    text = call(client, trial, "index", task="review the shop", cwd="/x").json()["text"]
+
+    assert "- feedback_d.md — When d\n" in text
+
+
+def test_an_index_outside_a_repo_says_the_project_and_repo_layers_are_left_out(
+    client: TestClient, trial: dict[str, str], memory: Path
+) -> None:
+    outside = call(client, trial, "index", task="review the shop", cwd="/x").json()["text"]
+    inside = call(client, trial, "index", task="review the shop", cwd="/x", repo="acme/shop").json()["text"]
+    project = call(client, trial, "index", task="review the shop", cwd="/x", repo="acme").json()["text"]
+
+    assert "## project and repo: left out\n" in outside
+    assert "left out" not in inside and "left out" not in project
+
+
+def test_an_opened_memory_names_the_trigger_of_a_linked_memory_whatever_its_separator(
+    client: TestClient, trial: dict[str, str], memory: Path
+) -> None:
+    write(memory / "MEMORY.md", "- feedback_g.md — When g\n- feedback_d.md: When d\n")
+    write(memory / "feedback_g.md", "G. See [[feedback_d]].\n")
+    write(memory / "feedback_d.md", "D.\n")
+
+    note = frame(client, trial, memory, "feedback_g.md").json()["context"]
+
+    assert "- feedback_d.md — When d" in note
+
+
+def test_a_changed_index_counts_as_read_only_for_an_agent_that_read_the_old_one(
+    client: TestClient, trial: dict[str, str], memory: Path
+) -> None:
+    def seen(agent: str, **body: Any) -> Any:
+        payload = {"session": "abcd1234", "agent": agent, **body}
+        return client.post("/api/v1/memory/recall/seen", json=payload, headers=trial).json()["note"]
+
+    assert seen("", digest="a" * 12, part=1, parts=1) is None
+    main = seen("", digest="b" * 12, parts=1, since="a" * 12, since_parts=1)
+    sub = seen("sub1", digest="b" * 12, parts=1, since="a" * 12, since_parts=1)
+    again = seen("", digest="b" * 12, parts=1, unchanged=True)
+
+    assert main is None and again is None
+    assert sub is not None and "has not read every part of index aaaaaaaaaaaa itself" in sub
+
+
+def test_the_changed_lines_name_what_came_what_changed_and_what_went() -> None:
+    def index(*entries: tuple[str, str]) -> list[dict[str, Any]]:
+        return [{"label": "global", "prefix": "", "entries": [{"file": f, "trigger": t} for f, t in entries]}]
+
+    old = index(("a.md", "When a"), ("b.md", "When b"), ("c.md", "When c"))
+    new = index(("a.md", "When a"), ("b.md", "When b now"), ("d.md", "When d"))
+
+    assert recall.changes(old, new) == "+ d.md — When d\n~ b.md — When b now\n- c.md (no longer in the index)\n"
+    assert recall.changes(old, old) == "(no index line differs)\n"
+
+
+def test_a_changed_index_comes_whole_when_its_layers_differ(
+    client: TestClient, trial: dict[str, str], memory: Path
+) -> None:
+    first = call(client, trial, "index", task="review the shop", cwd="/x").json()
+    other = call(
+        client, trial, "index", task="review the shop", cwd="/x", repo="acme/shop", known=first["digest"]
+    ).json()
+
+    assert other["sections"] is not None
+
+
+def test_a_changed_index_comes_whole_when_it_moved_to_another_repo_or_the_change_outgrows_a_part(
+    client: TestClient, trial: dict[str, str], memory: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write(memory / "acme/web/MEMORY.md", "- feedback_w.md — When w\n")
+    shop = call(client, trial, "index", task="review the shop", cwd="/x", repo="acme/shop").json()
+    web = call(client, trial, "index", task="review the web", cwd="/x", repo="acme/web", known=shop["digest"]).json()
+    first = call(client, trial, "index", task="review the shop", cwd="/x").json()
+    write(memory / "MEMORY.md", "".join(f"- feedback_{n}.md — When {n} " + "x" * 80 + "\n" for n in range(120)))
+    grown = call(client, trial, "index", task="review the shop", cwd="/x", known=first["digest"]).json()
+
+    assert web["sections"] is not None
+    assert grown["sections"] is not None
+
+
+def test_a_snapshot_that_cannot_be_kept_leaves_the_index_answer_as_it_is(
+    client: TestClient, settings: Settings, trial: dict[str, str], memory: Path
+) -> None:
+    write(settings.state_dir / "identities" / "trial" / "state" / "index-snapshots", "not a folder")
+
+    answer = call(client, trial, "index", task="review the shop", cwd="/x")
+
+    assert answer.status_code == 200 and answer.json()["sections"] is not None

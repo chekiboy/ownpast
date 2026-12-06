@@ -23,12 +23,14 @@ from ownpast.memory import (
     session_start,
     validity,
 )
-from ownpast.memory.exceptions import InvalidMemoryPathError, MemoryMoveError, MemoryNotFoundError
+from ownpast.memory.exceptions import InvalidMemoryPathError, MemoryChangedError, MemoryMoveError, MemoryNotFoundError
 from ownpast.memory.labels import Language
 from ownpast.memory.layout import MEMORY_DIR
 from ownpast.memory.schemas import (
     CurationBriefCall,
     CurationRefuteCall,
+    Delivered,
+    DeliveredCall,
     FidelityCall,
     FrameCall,
     Framed,
@@ -91,11 +93,15 @@ IdentityDep = Annotated[str, Depends(require_identity)]
 @router.post("/memories", response_model=SavedMemory, status_code=status.HTTP_201_CREATED)
 def save_memory(request: Request, memory: MemorySave, service: MemoryServiceDep, identity: IdentityDep) -> SavedMemory:
     """Write the memory and its index line exactly as given, drop the index lines it supersedes, commit those paths;
-    the warnings add what memory-lint finds in the saved file."""
+    the warnings add what memory-lint finds in the saved file. 409 when `base` is no longer the file's version: the
+    detail names the current version and text (both null when the file is gone), and nothing was written."""
     try:
         saved = service.save(identity, memory)
     except InvalidMemoryPathError as err:
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(err)) from err
+    except MemoryChangedError as err:
+        detail = {"message": str(err), "version": err.version, "content": err.content}
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=detail) from err
     try:
         scan = lint.scan(service.roots(identity), list(request.app.state.settings.memory_repo_roots))
     except Exception as err:  # the memory is saved and committed by now: a lint failure must not read as a failed save
@@ -193,9 +199,7 @@ def recall_dump(call: RecallDump, service: MemoryServiceDep, identity: IdentityD
 @router.post("/recall/seen", response_model=Seen)
 def recall_seen(call: SeenCall, service: MemoryServiceDep, identity: IdentityDep) -> Seen:
     """memory-frame: an index answer checked against the parts this agent itself read."""
-    roots = service.roots(identity)
-    note = recall.record_seen(roots, call.session, call.agent, call.digest, call.part, call.parts, call.unchanged)
-    return Seen(note=note)
+    return Seen(note=recall.record_seen(service.roots(identity), **call.model_dump()))
 
 
 @router.post("/recall/frame", response_model=Framed)
@@ -203,16 +207,24 @@ def recall_frame(call: FrameCall, service: MemoryServiceDep, identity: IdentityD
     """memory-frame: the opened memories as a hook note, each once per agent, logged as inject."""
     opened = [(line.file, line.path) for line in call.opened]
     roots = service.roots(identity)
+    scores = validity.load(roots)
     context = recall.frame(
         roots,
         call.session,
         call.agent,
         opened,
         call.force,
-        describe=lambda rel: validity.quality(roots, rel),
+        describe=lambda rel: validity.quality(roots, rel, scores),
         uncapped=call.uncapped,
     )
     return Framed(context=context)
+
+
+@router.post("/recall/delivered", response_model=Delivered)
+def recall_delivered(call: DeliveredCall, service: MemoryServiceDep, identity: IdentityDep) -> Delivered:
+    """memory-frame after an MCP memory_open: the memories its result put into this agent's context, logged as inject
+    for that agent, since the MCP server cannot tell which agent called it."""
+    return Delivered(files=recall.delivered(service.roots(identity), call.session, call.agent, call.files))
 
 
 @router.post("/recall/guard", response_model=Guarded)
@@ -258,7 +270,8 @@ def outcome_reads(call: ReadsCall, service: MemoryServiceDep, identity: Identity
 
 @router.post("/outcome/record", response_model=Text)
 def outcome_record(call: RecordCall, service: MemoryServiceDep, identity: IdentityDep) -> Text:
-    """memory-outcome record: held, misled or irrelevant per memory the session read or recalled; rescores at once.
+    """memory-outcome record: held, misled, irrelevant or unjudged per memory the session read or recalled, under the
+    path it has now when a move took it away since; rescores at once.
     When a codebase fact or recipe without a `source` holds, it gets `source: measured` and today's `confirmed`,
     unless it misled since its last change."""
     roots = service.roots(identity)
@@ -268,7 +281,7 @@ def outcome_record(call: RecordCall, service: MemoryServiceDep, identity: Identi
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(err)) from err
     marked = service.mark_measured(identity, accepted) if call.outcome == "held" else []
     recorded = validity.record(roots, call.session, call.outcome, accepted)
-    if accepted:
+    if accepted and call.outcome != validity.UNJUDGED:
         validity.refresh(roots)
     return Text(text="\n".join([*skipped, recorded, *marked]))
 

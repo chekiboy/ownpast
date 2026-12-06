@@ -11,14 +11,20 @@ import os
 import re
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
-from ownpast.memory.layout import DIR_MODE, HOOK_CAP, INDEX_NAME, MEMORY_MAP, PERSONAL
+from ownpast.memory.layout import DIR_MODE, FILE_MODE, HOOK_CAP, INDEX_NAME, MEMORY_MAP, PERSONAL
+from ownpast.platform.files import write_atomic
 
 PURPOSES = ("recall", "save", "curate", "review", "load")
 DUMP_PURPOSES = ("save", "curate", "review")
+RECALL_PURPOSES = ("recall", "load")  # the opens whose text the hook, not the output, puts into the context
 LOG_NAME = "memory-recall.log"
+# the agent of a call that cannot say which agent made it (an MCP client sends no agent id): never the main agent's
+UNKNOWN_AGENT = "unknown"
 PART_BUDGET = 8000
+SNAPSHOTS_DIR = "index-snapshots"
+SNAPSHOTS_KEPT = 20
 
 
 class RecallError(ValueError):
@@ -67,6 +73,24 @@ def index_line(store: str, rel: str) -> str | None:
 def index_match(line: str, name: str) -> re.Match[str] | None:
     """The match of an index line that lists `name`; its group is what stands before the name."""
     return re.match(rf"(\s*-\s*\[?){re.escape(name)}\b", line)
+
+
+INDEX_ENTRY = re.compile(r"\s*-\s*\[?([\w.-]+(?:/[\w.-]+)*\.md)")
+
+
+class IndexEntry(NamedTuple):
+    file: str
+    trigger: str
+
+
+def index_entry(line: str) -> IndexEntry | None:
+    """An index line's file, as the line names it, and its trigger: what follows the name and its link target, past
+    dashes, en dashes or a colon. Recall, lint, the scores and the curation view read a memory's line through this, so
+    they agree on what is indexed."""
+    m = INDEX_ENTRY.match(line)
+    if not m:
+        return None
+    return IndexEntry(m.group(1), re.sub(r"^\]?(?:\([^)]*\))?\s*[\u2014\u2013:-]*\s*", "", line[m.end() :]).strip())
 
 
 def reason(because: str, what: str) -> str:
@@ -133,21 +157,40 @@ def index(
         if os.path.exists(idx):
             entries = []
             for line in Path(idx).read_text(encoding="utf-8").splitlines(keepends=True):
-                m = re.match(r"\s*-\s*\[?([\w.-]+(?:/[\w.-]+)*\.md)", line)
-                if m:
-                    trigger = line.split("—", 1)[-1].strip() if "—" in line else line.strip()
-                    entries.append({"file": prefix + m.group(1), "trigger": trigger})
+                if entry := index_entry(line):
+                    entries.append({"file": prefix + entry.file, "trigger": entry.trigger})
         sections.append({"label": label, "prefix": prefix, "entries": entries})
     digest = hashlib.sha256(json.dumps(sections, sort_keys=True).encode("utf-8")).hexdigest()[:12]
     pages = in_parts(sections)
     if not 1 <= part <= len(pages):
         raise RecallError(f"memory-recall index: part={part} is out of range; this index has {len(pages)} part(s)")
+    events = log_events(roots)
+    changed = changed_lines(roots, session, known, sections, events) if known and known != digest else None
+    keep_snapshot(roots, digest, len(pages), sections)  # after the old snapshot is read: keeping one may prune it
     every = set(range(1, len(pages) + 1))
-    got, first = parts_given(roots, session, digest, len(pages))
+    got, first = parts_given(roots, session, digest, len(pages), events)
     since = first if known == digest and got >= every else None
     event = {"op": "index", "task": task, "cwd": cwd, "repo": repo, "digest": digest}
-    log(roots, session, {**event, "part": part, "parts": len(pages), "unchanged": bool(since)})
     answer = {"store": store, "digest": digest, "part": part, "parts": len(pages)}
+    if changed:
+        diff, old_parts = changed
+        log(roots, session, {**event, "unchanged": False, "changed_from": known})
+        text = (
+            f"index {digest} ({len(pages)} parts) changed since index {known} ({old_parts} parts): + is new, ~ has"
+            " a new trigger, - is gone; open from your copy with these lines and pass known="
+            f"{digest} next time. If your copy is no longer in your context, run index again without known=.\n"
+            f"{OPEN_LINE}\n{diff}"
+        )
+        return {
+            **answer,
+            "part": len(pages),
+            "sections": None,
+            "unchanged_since": None,
+            "missing": [],
+            "text": text,
+            "footer": "",
+        }
+    log(roots, session, {**event, "part": part, "parts": len(pages), "unchanged": bool(since)})
     if since:
         text = (
             f"index {digest} unchanged since {since[11:16]} ({len(pages)} parts): it is above in your context, open"
@@ -155,7 +198,8 @@ def index(
         )
         return {**answer, "sections": None, "unchanged_since": since, "missing": [], "text": text, "footer": ""}
     missing = sorted(every - got - {part}) if part == len(pages) else []
-    text = part_text(store, digest, part, len(pages), pages[part - 1])
+    no_repo = part == 1 and not found and not project_only
+    text = part_text(store, digest, part, len(pages), pages[part - 1], no_repo)
     footer = index_footer(part, len(pages), missing)
     return {
         **answer,
@@ -167,16 +211,81 @@ def index(
     }
 
 
+def changed_lines(
+    roots: Roots, session: str, known: str, sections: list[dict[str, Any]], events: list[dict[str, object]]
+) -> tuple[str, int] | None:
+    """What changed since the index `known` and how many parts it had, when this session read every part of it, its
+    layers are those of `sections` and the change fits in one part; else None, and the index comes whole."""
+    old = snapshot(roots, known)
+    if not old or layers(old["sections"]) != layers(sections):
+        return None
+    if not parts_given(roots, session, known, old["parts"], events)[0] >= set(range(1, old["parts"] + 1)):
+        return None
+    diff = changes(old["sections"], sections)
+    return (diff, old["parts"]) if len(diff) <= PART_BUDGET else None
+
+
+def keep_snapshot(roots: Roots, digest: str, parts: int, sections: list[dict[str, Any]]) -> None:
+    """The index as it was, kept under its digest so a later `known=` of it can be answered with what changed; only
+    the newest ones are kept."""
+    folder = roots.state / SNAPSHOTS_DIR
+    path = folder / f"{digest}.json"
+    try:  # a lost snapshot only means a later answer is the whole index
+        if path.exists():
+            return
+        folder.mkdir(mode=DIR_MODE, parents=True, exist_ok=True)
+        write_atomic(path, json.dumps({"parts": parts, "sections": sections}), FILE_MODE)
+        for stale in sorted(folder.glob("*.json"), key=lambda p: p.stat().st_mtime)[:-SNAPSHOTS_KEPT]:
+            stale.unlink(missing_ok=True)
+    except OSError:
+        return
+
+
+def snapshot(roots: Roots, digest: str) -> dict[str, Any] | None:
+    if not re.fullmatch(r"[0-9a-f]{12}", digest):
+        return None
+    try:
+        found = json.loads((roots.state / SNAPSHOTS_DIR / f"{digest}.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    shaped = isinstance(found, dict) and isinstance(found.get("parts"), int) and isinstance(found.get("sections"), list)
+    return found if shaped else None
+
+
+def layers(sections: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    return [(str(s["label"]), str(s["prefix"])) for s in sections]
+
+
+def changes(old: list[dict[str, Any]], new: list[dict[str, Any]]) -> str:
+    """The index lines that differ: + added, ~ trigger changed, - gone."""
+
+    def lines(sections: list[dict[str, Any]]) -> dict[str, str]:
+        return {e["file"]: e["trigger"] for s in sections for e in s.get("entries") or []}
+
+    before, after = lines(old), lines(new)
+    out = [f"+ {f} — {t}" for f, t in after.items() if f not in before]
+    out += [f"~ {f} — {t}" for f, t in after.items() if f in before and before[f] != t]
+    out += [f"- {f} (no longer in the index)" for f in before if f not in after]
+    return "\n".join(out or ["(no index line differs)"]) + "\n"
+
+
 OPEN_LINE = 'Open a memory only through: ownpast memory open file=<path below> because="<trigger words that match>"'
 
 
-def part_text(store: str, digest: str, part: int, parts: int, sections: list[dict[str, Any]]) -> str:
+def part_text(store: str, digest: str, part: int, parts: int, sections: list[dict[str, Any]], no_repo: bool) -> str:
     lines = [
         f"store {store}",
         f"index {digest} part {part}/{parts} (once you have read every part, pass known={digest} next time)",
         OPEN_LINE,
         "",
     ]
+    if no_repo:
+        lines += [
+            "## project and repo: left out",
+            "(no git repo here: for work in a repo of the memory map, run index again with repo=<group>/<repo>; for"
+            " other work nothing is missing)",
+            "",
+        ]
     for section in sections:
         lines.append(f"## {section['label']}: {section['prefix'] or '(store root)'}")
         if section["entries"] is None:
@@ -189,12 +298,15 @@ def part_text(store: str, digest: str, part: int, parts: int, sections: list[dic
 
 def index_footer(part: int, parts: int, missing: list[int]) -> str:
     if part < parts:
-        return f"Part {part} of {parts}: run index again with part={part + 1} for the next part.\n"
+        return (
+            f"Part {part} of {parts}: run index again with part={part + 1} for the next part, in a call of its own:"
+            " several parts in one call outgrow what the client shows whole.\n"
+        )
     if missing:
         gaps = ", ".join(str(n) for n in missing)
         return (
             f"Not complete yet: this session has not read part {gaps}. Run index again with part={missing[0]},"
-            " then each other part named here.\n"
+            " then each other part named here, each in a call of its own.\n"
         )
     return f"That was the last part ({parts} of {parts}).\n"
 
@@ -228,12 +340,29 @@ def in_parts(sections: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
 
 
 def record_seen(
-    roots: Roots, session: str, agent: str, digest: str, part: int | None, parts: int, unchanged: bool
+    roots: Roots,
+    session: str,
+    agent: str,
+    digest: str,
+    part: int | None,
+    parts: int,
+    unchanged: bool,
+    since: str | None = None,
+    since_parts: int | None = None,
 ) -> str | None:
     """memory-frame's check of an index answer against what this agent itself read, since the CLI counts parts per
     session and a subagent runs under its main agent's session: the part logged for this agent, and a correcting
     line where the answer counted parts it did not read."""
     session = session[:8]
+    if since and since_parts:
+        if parts_seen(log_events(roots), session, agent, since) >= set(range(1, since_parts + 1)):
+            for n in range(1, parts + 1):
+                log(roots, session, {"op": "seen", "agent": agent, "digest": digest, "part": n, "parts": parts})
+            return None
+        return (
+            f"[memory] this agent has not read every part of index {since} itself (it shares its session with"
+            " other agents), so the changed lines alone do not give it the index: run index again without known=."
+        )
     if not unchanged and part is not None:
         log(roots, session, {"op": "seen", "agent": agent, "digest": digest, "part": part, "parts": parts})
     events = log_events(roots)
@@ -250,7 +379,7 @@ def record_seen(
             gaps = ", ".join(str(n) for n in missing)
             return (
                 f"[memory] this agent has not read part {gaps} of index {digest} itself: run index again with"
-                f" part={missing[0]}, then each other part named here."
+                f" part={missing[0]}, then each other part named here, each in a call of its own."
             )
     return None
 
@@ -307,8 +436,8 @@ def related(
             lines.append(f"- [[{name}]]: no memory of that name")
             continue
         root, inner, _ = roots.root_of(found)
-        line = index_line(root, inner)
-        trigger = line.split("—", 1)[-1].strip() if line and "—" in line else "(no index line)"
+        entry = index_entry(line) if (line := index_line(root, inner)) else None
+        trigger = entry.trigger if entry else "(no index line)"
         trust = describe(found).splitlines()
         weak = [part for part in trust if part.startswith("⚠")]
         lines.append(f"- {found} — {trigger}" + (f"\n  {trust[0]} {' '.join(weak)}" if weak else ""))
@@ -347,21 +476,69 @@ def parts_given(
     return got, since
 
 
-def open_memory(roots: Roots, session: str, file: str, because: str, purpose: str | None) -> dict[str, object]:
+def version_of(content: bytes) -> str:
+    """A memory file's version: a save based on it is refused once the file no longer has it."""
+    return hashlib.sha256(content).hexdigest()[:12]
+
+
+def text_of(content: bytes) -> str:
+    """A memory file's text with \\n newlines, as a text-mode read gives it on any system."""
+    return content.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
+
+
+class Memory(NamedTuple):
+    name: str  # as an index names it: from the store, or `personal:` and from the personal dir
+    store: str  # the dir it lives in: the store or the personal dir
+    rel: str  # its path from that dir
+    path: str
+
+
+def memory_named(roots: Roots, file: str) -> Memory | None:
+    """The memory file `file` names in the store or the personal dir; None when it names none."""
     store, rel, prefix = roots.root_of(file)
     path = os.path.realpath(os.path.join(store, rel))
     if not rel.endswith(".md") or not roots.inside(store, path) or not os.path.isfile(path):
+        return None
+    rel = os.path.relpath(path, store)
+    return Memory(prefix + rel, store, rel, path)
+
+
+def open_memory(roots: Roots, session: str, file: str, because: str, purpose: str | None) -> dict[str, object]:
+    memory = memory_named(roots, file)
+    if memory is None:
         raise RecallError(f"memory-recall open: {file!r} is not a memory in the store; use a path that `index` printed")
     because, purpose = reason(because, "open"), purpose_of(purpose, PURPOSES)
-    rel = os.path.relpath(path, store)
-    trigger = index_line(store, rel)
-    text = None if purpose in ("recall", "load") else Path(path).read_text(encoding="utf-8")
+    trigger = index_line(memory.store, memory.rel)
+    content = Path(memory.path).read_bytes()
+    text = None if purpose in RECALL_PURPOSES else text_of(content)
     log(
         roots,
         session,
-        {"op": "open", "file": prefix + rel, "trigger": trigger, "because": because, "purpose": purpose},
+        {"op": "open", "file": memory.name, "trigger": trigger, "because": because, "purpose": purpose},
     )
-    return {"file": prefix + rel, "path": path, "trigger": trigger, "purpose": purpose, "text": text}
+    return {
+        "file": memory.name,
+        "path": memory.path,
+        "trigger": trigger,
+        "purpose": purpose,
+        "text": text,
+        "version": version_of(content),
+    }
+
+
+def delivered(roots: Roots, session: str, agent: str, files: list[str]) -> list[str]:
+    """A client hook's word that a tool result put these memories into this agent's context (an MCP open, whose server
+    cannot tell the agent): each memory among them that this session opened to recall or load is logged as put in for
+    that agent, so a hook firing after a refused open logs nothing; the ones logged, as named."""
+    opened = {
+        event.get("file")
+        for event in log_events(roots)
+        if event.get("session") == session[:8] and event.get("op") == "open" and event.get("purpose") in RECALL_PURPOSES
+    }
+    logged = [m.name for file in files if (m := memory_named(roots, file)) and m.name in opened]
+    for file in logged:
+        log(roots, session, {"agent": agent, "op": "inject", "file": file})
+    return logged
 
 
 def dump(roots: Roots, session: str, dir: str, because: str, purpose: str | None) -> dict[str, object]:
@@ -373,7 +550,11 @@ def dump(roots: Roots, session: str, dir: str, because: str, purpose: str | None
         raise RecallError("memory-recall dump: purpose=curate|review|save is required: a whole dir is never a recall")
     purpose, because = purpose_of(purpose, DUMP_PURPOSES), reason(because, "dump")
     names = sorted(
-        n for n in os.listdir(directory) if n.endswith(".md") and not (n == MEMORY_MAP and directory == store)
+        n
+        for n in os.listdir(directory)
+        if n.endswith(".md")
+        and os.path.isfile(os.path.join(directory, n))
+        and not (n == MEMORY_MAP and directory == store)
     )
     rels = [prefix + os.path.relpath(os.path.join(directory, n), store) for n in names]
     files = [
@@ -483,13 +664,14 @@ def frame(
             )
             continue
         try:
-            text = Path(path).read_text(encoding="utf-8").strip()
-        except OSError:
+            content = Path(path).read_bytes()
+            text = text_of(content).strip()
+        except (OSError, UnicodeDecodeError):
             left_out.append(rel)
             continue
         kind, body = without_frontmatter(text)
         trust = describe(rel).splitlines()
-        header = f"Memory: {rel}{kind}" + (f" · {trust[0]}" if trust else "")
+        header = f"Memory: {rel}{kind}" + (f" · {trust[0]}" if trust else "") + f" · version {version_of(content)}"
         block = "\n".join([header, *trust[1:], "", body]) + "\n"
         # Room is kept for the not-put-in line naming every memory still to come, which goes first.
         reserve = len(not_put_in([*left_out, *(later for later, _ in hits[n:])]))
