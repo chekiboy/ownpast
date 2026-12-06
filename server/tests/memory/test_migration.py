@@ -14,6 +14,7 @@ from ownpast.agent import Launch
 from ownpast.config import Settings
 from ownpast.git import GitCommitter
 from ownpast.memory.migration import link_core, unlinked
+from ownpast.memory.migration_plans import layers_now
 from tests.conftest import CLAUDE_TOKEN, TOKEN, write
 
 ADMIN = {"Authorization": f"Bearer {TOKEN}"}
@@ -568,3 +569,11 @@ def test_the_core_links_leave_a_folder_named_like_a_core_file_alone(tmp_path: Pa
     warnings: list[str] = []
 
     assert link_core(tmp_path, GitCommitter(), warnings) == []
+
+
+def test_the_layer_counts_leave_out_a_folder_named_like_a_memory_file(tmp_path: Path) -> None:
+    memory = tmp_path / "memory"
+    write(memory / "acme/shop/feedback_a.md", "---\nname: feedback_a\n---\nA.\n")
+    (memory / "acme/shop/notes.md").mkdir()
+
+    assert layers_now(tmp_path)["repo"] == 1

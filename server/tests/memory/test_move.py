@@ -13,6 +13,7 @@ from ownpast.memory import service as service_module
 from ownpast.memory.validity import commit_times
 from tests.conftest import write
 from tests.memory.test_save import ADMIN, CONTENT, PATH, git, root, save
+from tests.memory.test_validity import post
 
 OLD = "2026-01-05T10:00:00+00:00"
 OLD_DAY = OLD[:10]
@@ -360,8 +361,7 @@ def recall_open(client: TestClient, auth: dict[str, str], file: str) -> None:
 
 
 def outcome(client: TestClient, auth: dict[str, str], endpoint: str, **body: Any) -> str:
-    response = client.post(f"/api/v1/memory/outcome/{endpoint}", json={"session": "abcd1234", **body}, headers=auth)
-    return str(response.json()["text"])
+    return str(post(client, auth, f"outcome/{endpoint}", session="abcd1234", **body).json()["text"])
 
 
 @pytest.mark.parametrize("given", [PATH, "acme/other/feedback_x.md"])
@@ -557,3 +557,14 @@ def test_an_old_path_shared_after_a_read_tool_read_records_the_one_read_later(
 
     assert recorded.splitlines()[0] == "recorded held for 1 memories"
     assert logged(settings) == ["acme/third/feedback_x.md"]
+
+
+def test_a_memory_in_a_folder_with_a_quote_and_a_non_ascii_letter_keeps_its_commit_days(
+    client: TestClient, settings: Settings, trial: dict[str, str]
+) -> None:
+    save(client, trial)
+    backdate(settings)
+
+    move(client, trial, to='acme/sh"öp')
+
+    assert days(settings, 'acme/sh"öp/feedback_x.md') == (OLD_DAY, OLD_DAY)

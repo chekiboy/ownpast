@@ -105,6 +105,8 @@ def http_send(method: str, url: str, data: bytes | None, headers: dict[str, str]
         return err.code, err.read()
     except urllib.error.URLError as err:
         raise UnreachableError(f"ownpast does not answer on {url}: {err.reason}") from err
+    except (ConnectionError, TimeoutError) as err:
+        raise UnreachableError(f"ownpast does not answer on {url}: {err}") from err
 
 
 class Api:
@@ -181,22 +183,20 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
     def text(answer: dict[str, Any]) -> str:
         return answer.get("text") or ""
 
-    def wait_for(path: str, body: dict[str, Any], field: str, seconds: int) -> Any:
-        """POST until the answer's `field` is set, every few seconds, for at most `seconds`; None when it is not."""
+    def wait_for(look: Callable[[], Any], seconds: int) -> Any:
+        """Look every few seconds, for at most `seconds`, until `look` finds what the user did; None when it finds
+        nothing. A server that restarts only delays the wait; one still down at the last look raises."""
         deadline = time.monotonic() + seconds
         while True:
             try:
-                answer, down = api.call("POST", path, body), None
-            except UnreachableError as err:
-                answer, down = {field: None}, err  # a restart only delays the wait
-            if answer[field]:
-                return answer
-            left = deadline - time.monotonic()
-            if left <= 0:
-                if down:
-                    raise down  # down to the last look: not a user who has not acted yet
-                return None
-            time.sleep(min(WAIT_LOOK_SECONDS, left))
+                found = look()
+            except UnreachableError:
+                if time.monotonic() >= deadline:
+                    raise
+            else:
+                if found or time.monotonic() >= deadline:
+                    return found or None
+            time.sleep(max(0.0, min(WAIT_LOOK_SECONDS, deadline - time.monotonic())))
 
     @mcp.tool(annotations=READ_ONLY)
     def identity_load() -> str:
@@ -406,12 +406,16 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
     ) -> str:
         """Wait while the user chooses on the plan's page: the call composed from their send, or a line saying they have
         not sent yet. Call it again at once while they have not, so the page hands the send to this session."""
-        handed = wait_for("/handoff/next", {"kind": "migration", "work": plan}, "call", seconds)
-        if handed is None:
+
+        def sent() -> bool:
+            # The ask marks this session as waiting, so the page hands it the send; the plan itself says whether the
+            # user sent it, also when no wait was asking then or a handed call went to a client that gave up.
+            api.call("POST", "/handoff/next", {"kind": "migration", "work": plan})
             stored = api.call("GET", f"/memory/migration/plans/{urllib.parse.quote(plan)}")["plan"]
-            if stored.get("groups") is None or stored.get("imported_at"):
-                return f"the user has not sent plan {plan} yet: call memory_migration_wait again"
-            # sent, but no wait took the call: none was asking then, or its answer went to a client that gave up
+            return stored.get("groups") is not None and not stored.get("imported_at")
+
+        if wait_for(sent, seconds) is None:
+            return f"the user has not sent plan {plan} yet: call memory_migration_wait again"
         return f"the user sent plan {plan}: import it with memory_import, plan={plan}"
 
     @mcp.tool(annotations=DESTRUCTIVE)
@@ -471,7 +475,7 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
 
     @mcp.tool(annotations=WRITES)
     def journal_save_report(
-        slug: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9-]{0,63}$", description="A few words of the topic.")],
+        slug: Annotated[str, Field(pattern=SLUG_PATTERN, description="A few words of the topic.")],
         report: SessionReportBodyIn,
         session: Session = None,
         tags: Tags = [],  # noqa: B006
@@ -537,7 +541,12 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
     ) -> str:
         """Wait while the user answers a decisions page: their answer, one line per row, or a line saying they have
         not answered yet. Call it again while they have not."""
-        collected = wait_for("/journal/decisions/collect", {"report_id": report_id}, "sent", seconds)
+
+        def answered() -> Any:
+            collected = api.call("POST", "/journal/decisions/collect", {"report_id": report_id})
+            return collected if collected["sent"] else None
+
+        collected = wait_for(answered, seconds)
         if collected is None:
             return f"the user has not answered {report_id} yet: call decisions_wait again"
         return str(collected["text"])

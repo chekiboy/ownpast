@@ -300,9 +300,10 @@ def test_memory_frame_sends_no_changed_fields_for_a_part(monkeypatch: pytest.Mon
         ({"file": "acme/feedback_x.md", "because": "b"}, [["acme/feedback_x.md"]]),
         ({"file": "acme/feedback_x.md", "because": "b", "purpose": "recall"}, [["acme/feedback_x.md"]]),
         ({"file": "acme/feedback_x.md", "because": "b", "purpose": "save"}, []),
+        ({"because": "b"}, []),
     ],
 )
-def test_memory_frame_names_the_agent_of_an_mcp_recall_open_and_puts_no_text_in_again(
+def test_memory_frame_names_the_agent_of_an_mcp_open_and_puts_no_text_in_again(
     monkeypatch: pytest.MonkeyPatch, given: dict[str, str], sent: list[list[str]]
 ) -> None:
     frame = load_hook(monkeypatch, "memory-frame")

@@ -1,6 +1,7 @@
 import datetime
 import json
 import subprocess
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -13,8 +14,10 @@ from ownpast.memory.validity import (
     OUTCOMES_LOG,
     anchor_day,
     index_entries,
+    load,
     quality,
     recall_outcomes,
+    refresh,
     session_memories,
     source_weight,
 )
@@ -158,13 +161,13 @@ def test_a_full_session_id_finds_what_its_first_8_characters_logged(
     client.post("/api/v1/memory/recall/open", json=body, headers=trial)
 
     reads = post(client, trial, "outcome/reads", session="abcd1234ef").json()["text"]
-    recalled = session_memories(Roots(memory, memory / "personal", folder / "state"), "abcd1234ef")
+    recalled = session_memories(Roots(memory, memory / "personal", folder / "state"), "abcd1234ef", [])
 
     assert reads.splitlines() == [
         "acme/shop/feedback_new.md",
         "acme/shop/feedback_old.md — recall, because: the task matches",
     ]
-    assert {now for now, _ in recalled} == {"acme/shop/feedback_new.md", "acme/shop/feedback_old.md"}
+    assert {r.now for r in recalled} == {"acme/shop/feedback_new.md", "acme/shop/feedback_old.md"}
 
 
 def test_record_keeps_memories_the_session_read_or_recalled_and_a_held_one_is_rescored_at_once(
@@ -359,7 +362,9 @@ def test_unjudged_is_recorded_but_neither_moves_the_anchor_nor_shows_in_the_tall
     assert "held" not in aged["anchors"]
     assert aged["score"] == expected(0.9, confirmed)
     roots = Roots(memory, memory / "personal", folder / "state")
-    assert quality(roots, "acme/shop/feedback_aged.md").startswith("Truthness: unset; held 0, misled 0, irrelevant 0 ·")
+    assert quality(roots, "acme/shop/feedback_aged.md", load(roots)).startswith(
+        "Truthness: unset; held 0, misled 0, irrelevant 0 ·"
+    )
 
 
 def test_unjudged_leaves_a_codebase_fact_without_a_source_unmarked(
@@ -550,3 +555,44 @@ def test_lint_and_the_scores_read_an_index_line_as_recall_does(tmp_path: Path, s
     )
 
     assert index_entries(str(index)) == {"feedback_x.md": "When x", "feedback_y.md": "When y"}
+
+
+def test_the_scores_stay_after_a_commit_beside_the_store_and_are_redone_after_one_of_a_memory(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    roots = Roots(folder / "memory", folder / "memory/personal", folder / "state")
+    scores = folder / "state" / "memory-validity.json"
+    load(roots)
+    kept = scores.read_text()
+    write(folder / "journal/2026/12/entry.json", "{}\n")
+    subprocess.run(["git", "add", "journal"], cwd=folder, check=True)
+    subprocess.run(["git", "commit", "-qm", "journal"], cwd=folder, check=True)
+
+    load(roots)
+    after_journal = scores.read_text()
+    post(
+        client,
+        trial,
+        "memories",
+        path="acme/shop/feedback_b.md",
+        content=memory_file("feedback_b"),
+        trigger="When b",
+    )
+    after_memory = load(roots)
+
+    assert after_journal == kept
+    assert "acme/shop/feedback_b.md" in after_memory["memories"]  # type: ignore[operator]
+
+
+def test_rescores_running_at_once_each_write_the_scores_whole(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    roots = Roots(folder / "memory", folder / "memory/personal", folder / "state")
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        done = [pool.submit(refresh, roots) for _ in range(24)]
+    errors = [future.exception() for future in done if future.exception()]
+
+    assert errors == []
+    assert json.loads((folder / "state/memory-validity.json").read_text())["memories"]
+    assert oct((folder / "state/memory-validity.json").stat().st_mode & 0o777) == "0o600"
