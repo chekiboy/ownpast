@@ -12,7 +12,7 @@ from mcp.client import Client
 from mcp.server.mcpserver.exceptions import ToolError
 
 from ownpast.config import Settings
-from ownpast.mcp_server import IDENTITY_FIRST, INSTRUCTIONS, INSTRUCTIONS_BUDGET, build, start_body
+from ownpast.mcp_server import IDENTITY_FIRST, INSTRUCTIONS, INSTRUCTIONS_BUDGET, UnreachableError, build, start_body
 from tests.conftest import TOKEN, write
 from tests.journal.samples import BLOCK
 from tests.journal.samples import REPORT as SESSION_REPORT
@@ -22,6 +22,8 @@ SESSION = "0123abcd"
 ENV = {"CLAUDE_CODE_SESSION_ID": SESSION + "-4567-89ab-cdef-0123456789ab"}
 CONTENT = "---\nname: feedback_x\ndescription: When x\ntype: feedback\n---\nDo x.\n"
 SKILL_CALLS = {
+    "decisions_save": ("POST", "/api/v1/journal/decisions"),
+    "decisions_wait": ("POST", "/api/v1/journal/decisions/collect"),
     "identity_load": ("POST", "/api/v1/memory/recall/start"),
     "journal_discarded": ("GET", "/api/v1/curation/discarded"),
     "journal_save": ("POST", "/api/v1/journal/entries"),
@@ -46,6 +48,7 @@ SKILL_CALLS = {
     "memory_save": ("POST", "/api/v1/memory/memories"),
     "memory_where": ("GET", "/api/v1/memory/where"),
     "report_open": ("POST", "/api/v1/reports/{report_id}/open"),
+    "memory_migration_wait": ("POST", "/api/v1/handoff/next"),
 }
 
 SECOND_ROUTES = {("POST", "/api/v1/memory/recall/frame"), ("POST", "/api/v1/memory/migration/plans/{plan_id}/import")}
@@ -528,3 +531,198 @@ def test_a_save_based_on_an_older_version_is_refused_through_mcp_too(
     assert not first.is_error and not second.is_error
     assert stale.is_error
     assert stale.content[0].text.startswith("Error executing tool memory_save: ownpast refused it (409): ")
+
+
+PAGE = {
+    "title": "Phase 3 gate",
+    "summary": "No P1.",
+    "rows": [
+        {
+            "n": 1,
+            "title": "Go on",
+            "explain": "Phase 4 next.",
+            "options": [{"value": "yes", "label": "Yes"}, {"value": "no", "label": "No"}],
+        }
+    ],
+}
+
+
+def test_a_decisions_page_saved_over_mcp_is_waited_for_until_the_user_answers(
+    client: TestClient, settings: Settings, token: str
+) -> None:
+    saved = calls(client, settings, token, ("decisions_save", {"slug": "phase-3-gate", "report": PAGE}))[0]
+    report_id = json.loads(saved.content[0].text)["report_id"]
+
+    waiting = calls(client, settings, token, ("decisions_wait", {"report_id": report_id, "seconds": 1}))[0]
+    answered = client.post(
+        f"/api/v1/reports/{report_id}/answer", json={"rows": [{"n": 1, "choice": "yes"}]}, headers=ADMIN
+    )
+    answer = calls(client, settings, token, ("decisions_wait", {"report_id": report_id, "seconds": 1}))[0]
+
+    assert not saved.is_error and answered.status_code == 200, answered.text
+    assert waiting.content[0].text == f"the user has not answered {report_id} yet: call decisions_wait again"
+    assert "yes" in answer.content[0].text and "not answered" not in answer.content[0].text
+
+
+def test_a_migration_wait_over_mcp_is_handed_the_users_send_and_says_how_to_import_it(
+    client: TestClient, settings: Settings, token: str, tmp_path: Path
+) -> None:
+    source = write(tmp_path / "loose/feedback_y.md", CONTENT.replace("feedback_x", "feedback_y")).parent
+    sources = [{"path": str(source), "kind": "loose", "target": "acme/shop"}]
+    view = json.loads(
+        calls(client, settings, token, ("memory_migration_plan", {"sources": sources}))[0].content[0].text
+    )
+    groups = [group["id"] for group in view["listing"]["groups"]]
+    plan_id = view["plan"]["id"]
+
+    waiting = calls(client, settings, token, ("memory_migration_wait", {"plan": plan_id, "seconds": 1}))[0]
+    sent = client.post(
+        f"/api/v1/memory/migration/plans/{plan_id}/decisions",
+        json={"identity": "trial", "groups": groups},
+        headers=ADMIN,
+    ).json()
+    handed = calls(client, settings, token, ("memory_migration_wait", {"plan": plan_id, "seconds": 1}))[0]
+
+    assert waiting.content[0].text == f"the user has not sent plan {plan_id} yet: call memory_migration_wait again"
+    assert sent["handed"] is True
+    assert handed.content[0].text == (f"the user sent plan {plan_id}: import it with memory_import, plan={plan_id}")
+
+
+def test_a_memory_opened_over_mcp_is_not_counted_as_in_the_main_agents_context(
+    client: TestClient, settings: Settings, token: str
+) -> None:
+    save = {"path": "acme/shop/feedback_x.md", "content": CONTENT, "trigger": "When x"}
+    opened = calls(
+        client,
+        settings,
+        token,
+        ("memory_save", save),
+        ("memory_open", {"file": "acme/shop/feedback_x.md", "because": "the task matches"}),
+    )[1]
+    path = str(settings.state_dir / "identities/trial/memory/acme/shop/feedback_x.md")
+    body = {"session": SESSION, "agent": "", "opened": [{"file": "acme/shop/feedback_x.md", "path": path}]}
+    framed = client.post("/api/v1/memory/recall/frame", json=body, headers={"Authorization": f"Bearer {token}"})
+    log = (settings.state_dir / "identities/trial/state/memory-recall.log").read_text().splitlines()
+    injects = [json.loads(line) for line in log if '"op": "inject"' in line]
+
+    assert not opened.is_error
+    assert "already in your context" not in (framed.json()["context"] or "")
+    assert injects[0]["agent"] == "unknown"
+
+
+def test_the_hooks_word_after_an_mcp_open_puts_the_memory_in_that_agents_context_only(
+    client: TestClient, settings: Settings, token: str
+) -> None:
+    save = {"path": "acme/shop/feedback_x.md", "content": CONTENT, "trigger": "When x"}
+    calls(
+        client,
+        settings,
+        token,
+        ("memory_save", save),
+        ("memory_open", {"file": "acme/shop/feedback_x.md", "because": "the task matches"}),
+    )
+    auth = {"Authorization": f"Bearer {token}"}
+    word = {"session": SESSION, "agent": "a1", "files": ["acme/shop/feedback_x.md", "acme/shop/none.md"]}
+    delivered = client.post("/api/v1/memory/recall/delivered", json=word, headers=auth).json()
+    path = str(settings.state_dir / "identities/trial/memory/acme/shop/feedback_x.md")
+
+    def framed(agent: str) -> str:
+        body = {"session": SESSION, "agent": agent, "opened": [{"file": "acme/shop/feedback_x.md", "path": path}]}
+        return str(client.post("/api/v1/memory/recall/frame", json=body, headers=auth).json()["context"])
+
+    assert delivered == {"files": ["acme/shop/feedback_x.md"]}
+    assert "already in your context" in framed("a1")
+    assert "already in your context" not in framed("")
+
+
+def test_a_sent_plan_whose_handed_call_an_abandoned_wait_took_still_reaches_the_next_wait(
+    client: TestClient, settings: Settings, token: str, tmp_path: Path
+) -> None:
+    source = write(tmp_path / "loose/feedback_y.md", CONTENT.replace("feedback_x", "feedback_y")).parent
+    sources = [{"path": str(source), "kind": "loose", "target": "acme/shop"}]
+    view = json.loads(
+        calls(client, settings, token, ("memory_migration_plan", {"sources": sources}))[0].content[0].text
+    )
+    plan_id = view["plan"]["id"]
+    auth = {"Authorization": f"Bearer {token}"}
+    client.post("/api/v1/handoff/next", json={"kind": "migration", "work": plan_id}, headers=auth)
+    groups = [group["id"] for group in view["listing"]["groups"]]
+    body = {"identity": "trial", "groups": groups}
+    sent = client.post(f"/api/v1/memory/migration/plans/{plan_id}/decisions", json=body, headers=ADMIN).json()
+    taken = client.post("/api/v1/handoff/next", json={"kind": "migration", "work": plan_id}, headers=auth).json()
+
+    handed = calls(client, settings, token, ("memory_migration_wait", {"plan": plan_id, "seconds": 1}))[0]
+
+    assert sent["handed"] is True and taken["call"]
+    assert handed.content[0].text == f"the user sent plan {plan_id}: import it with memory_import, plan={plan_id}"
+
+
+def test_the_hooks_word_logs_only_a_memory_this_session_opened_to_recall(
+    client: TestClient, settings: Settings, token: str
+) -> None:
+    save = {"path": "acme/shop/feedback_x.md", "content": CONTENT, "trigger": "When x"}
+    calls(client, settings, token, ("memory_save", save))
+    word = {"session": SESSION, "agent": "", "files": ["acme/shop/feedback_x.md"]}
+
+    delivered = client.post(
+        "/api/v1/memory/recall/delivered", json=word, headers={"Authorization": f"Bearer {token}"}
+    ).json()
+
+    assert delivered == {"files": []}
+
+
+def test_a_wait_rides_out_a_server_that_does_not_answer_for_a_while(
+    client: TestClient, settings: Settings, token: str
+) -> None:
+    saved = calls(client, settings, token, ("decisions_save", {"slug": "phase-3-gate", "report": PAGE}))[0]
+    report_id = json.loads(saved.content[0].text)["report_id"]
+    client.post(f"/api/v1/reports/{report_id}/answer", json={"rows": [{"n": 1, "choice": "yes"}]}, headers=ADMIN)
+    through = direct(client)
+    refused: list[str] = []
+
+    def restarting(method: str, url: str, data: bytes | None, headers: dict[str, str]) -> tuple[int, bytes]:
+        if url.endswith("/decisions/collect") and not refused:
+            refused.append(url)
+            raise UnreachableError("ownpast does not answer")
+        return through(method, url, data, headers)
+
+    async def run() -> Any:
+        async with Client(build(settings, token, ENV, restarting)) as mcp:
+            return await mcp.call_tool("decisions_wait", {"report_id": report_id, "seconds": 5})
+
+    answer = anyio.run(run)
+
+    assert refused and not answer.is_error and "yes" in answer.content[0].text
+
+
+def test_a_plan_sent_while_no_wait_was_asking_reaches_the_next_wait(
+    client: TestClient, settings: Settings, token: str, tmp_path: Path
+) -> None:
+    source = write(tmp_path / "loose/feedback_y.md", CONTENT.replace("feedback_x", "feedback_y")).parent
+    sources = [{"path": str(source), "kind": "loose", "target": "acme/shop"}]
+    view = json.loads(
+        calls(client, settings, token, ("memory_migration_plan", {"sources": sources}))[0].content[0].text
+    )
+    plan_id = view["plan"]["id"]
+    body = {"identity": "trial", "groups": [group["id"] for group in view["listing"]["groups"]]}
+    sent = client.post(f"/api/v1/memory/migration/plans/{plan_id}/decisions", json=body, headers=ADMIN).json()
+
+    handed = calls(client, settings, token, ("memory_migration_wait", {"plan": plan_id, "seconds": 1}))[0]
+
+    assert sent["handed"] is False
+    assert handed.content[0].text == f"the user sent plan {plan_id}: import it with memory_import, plan={plan_id}"
+
+
+def test_a_wait_whose_server_stays_down_says_so_instead_of_not_answered(
+    client: TestClient, settings: Settings, token: str
+) -> None:
+    def down(method: str, url: str, data: bytes | None, headers: dict[str, str]) -> tuple[int, bytes]:
+        raise UnreachableError("ownpast does not answer")
+
+    async def run() -> Any:
+        async with Client(build(settings, token, ENV, down)) as mcp:
+            return await mcp.call_tool("decisions_wait", {"report_id": "r", "seconds": 1})
+
+    answer = anyio.run(run)
+
+    assert answer.is_error and "does not answer" in answer.content[0].text

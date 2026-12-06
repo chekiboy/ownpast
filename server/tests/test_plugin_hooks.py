@@ -3,6 +3,7 @@ import importlib.util
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import types
@@ -291,3 +292,35 @@ def test_memory_frame_sends_no_changed_fields_for_a_part(monkeypatch: pytest.Mon
     frame.index_notes({"session_id": "s1", "agent_id": ""}, "store /s\nindex cccccccccccc part 1/2 (once you have)\n")
 
     assert sent == [{"session": "s1", "agent": "", "digest": "cccccccccccc", "part": 1, "parts": 2, "unchanged": False}]
+
+
+@pytest.mark.parametrize(
+    ("given", "sent"),
+    [
+        ({"file": "acme/feedback_x.md", "because": "b"}, [["acme/feedback_x.md"]]),
+        ({"file": "acme/feedback_x.md", "because": "b", "purpose": "recall"}, [["acme/feedback_x.md"]]),
+        ({"file": "acme/feedback_x.md", "because": "b", "purpose": "save"}, []),
+    ],
+)
+def test_memory_frame_names_the_agent_of_an_mcp_recall_open_and_puts_no_text_in_again(
+    monkeypatch: pytest.MonkeyPatch, given: dict[str, str], sent: list[list[str]]
+) -> None:
+    frame = load_hook(monkeypatch, "memory-frame")
+    calls: list[tuple[str, dict[str, Any]]] = []
+    monkeypatch.setattr(frame.ownpast_hook, "call", lambda path, body: calls.append((path, body)) or {"files": []})
+    event = {"session_id": "s1", "agent_id": "a1", "tool_name": "mcp__ownpast__memory_open", "tool_input": given}
+
+    output = frame.post_tool_use(event)
+
+    assert output is None
+    assert [body["files"] for _, body in calls] == sent
+    assert all(path == "/api/v1/memory/recall/delivered" and body["agent"] == "a1" for path, body in calls)
+
+
+@pytest.mark.parametrize("tool", ["mcp__ownpast__memory_open", "mcp__plugin_ownpast_ownpast__memory_open"])
+def test_an_mcp_memory_open_runs_memory_frame_after_it(tool: str) -> None:
+    hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["PostToolUse"]
+
+    scripts = [h["args"][6] for g in hooks if re.fullmatch(g["matcher"], tool) for h in g["hooks"]]
+
+    assert scripts == ["${CLAUDE_PLUGIN_ROOT}/hooks/memory-frame"]

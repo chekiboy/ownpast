@@ -18,7 +18,10 @@ from ownpast.platform.files import write_atomic
 
 PURPOSES = ("recall", "save", "curate", "review", "load")
 DUMP_PURPOSES = ("save", "curate", "review")
+RECALL_PURPOSES = ("recall", "load")  # the opens whose text the hook, not the output, puts into the context
 LOG_NAME = "memory-recall.log"
+# the agent of a call that cannot say which agent made it (an MCP client sends no agent id): never the main agent's
+UNKNOWN_AGENT = "unknown"
 PART_BUDGET = 8000
 SNAPSHOTS_DIR = "index-snapshots"
 SNAPSHOTS_KEPT = 20
@@ -474,7 +477,7 @@ def open_memory(roots: Roots, session: str, file: str, because: str, purpose: st
     rel = os.path.relpath(path, store)
     trigger = index_line(store, rel)
     content = Path(path).read_bytes()
-    text = None if purpose in ("recall", "load") else text_of(content)
+    text = None if purpose in RECALL_PURPOSES else text_of(content)
     log(
         roots,
         session,
@@ -488,6 +491,27 @@ def open_memory(roots: Roots, session: str, file: str, because: str, purpose: st
         "text": text,
         "version": version_of(content),
     }
+
+
+def delivered(roots: Roots, session: str, agent: str, files: list[str]) -> list[str]:
+    """A client hook's word that a tool result put these memories into this agent's context (an MCP open, whose server
+    cannot tell the agent): each memory among them that this session opened to recall or load is logged as put in for
+    that agent, so a hook firing after a refused open logs nothing; the ones logged, as named."""
+    opened = {
+        event.get("file")
+        for event in log_events(roots)
+        if event.get("session") == session[:8] and event.get("op") == "open" and event.get("purpose") in RECALL_PURPOSES
+    }
+    logged = []
+    for file in files:
+        store, rel, prefix = roots.root_of(file)
+        path = os.path.realpath(os.path.join(store, rel))
+        named = prefix + os.path.relpath(path, store)
+        if rel.endswith(".md") and roots.inside(store, path) and os.path.isfile(path) and named in opened:
+            logged.append(named)
+    for file in logged:
+        log(roots, session, {"agent": agent, "op": "inject", "file": file})
+    return logged
 
 
 def dump(roots: Roots, session: str, dir: str, because: str, purpose: str | None) -> dict[str, object]:

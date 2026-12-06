@@ -787,6 +787,42 @@ export type DecisionsSent = {
 };
 
 /**
+ * Delivered
+ */
+export type Delivered = {
+    /**
+     * Files
+     *
+     * The memories logged as put in; one that is no memory is left out.
+     */
+    files: Array<string>;
+};
+
+/**
+ * DeliveredCall
+ *
+ * A PostToolUse hook's call after an MCP memory_open: the memories its result put into the agent's context.
+ */
+export type DeliveredCall = {
+    /**
+     * Agent
+     *
+     * The hook event's agent_id; empty in the main session.
+     */
+    agent?: string;
+    /**
+     * Files
+     *
+     * The memories, as the open named them.
+     */
+    files: Array<string>;
+    /**
+     * Session
+     */
+    session: string;
+};
+
+/**
  * Discarded
  */
 export type Discarded = {
@@ -1024,7 +1060,7 @@ export type FrameCall = {
     /**
      * Agent
      *
-     * The hook event's agent_id; empty in the main session.
+     * The hook event's agent_id; empty in the main session, `unknown` from a client without.
      */
     agent?: string;
     /**
@@ -4567,6 +4603,31 @@ export type OutcomeRecordResponses = {
 };
 
 export type OutcomeRecordResponse = OutcomeRecordResponses[keyof OutcomeRecordResponses];
+
+export type RecallDeliveredData = {
+    body: DeliveredCall;
+    path?: never;
+    query?: never;
+    url: '/api/v1/memory/recall/delivered';
+};
+
+export type RecallDeliveredErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type RecallDeliveredError = RecallDeliveredErrors[keyof RecallDeliveredErrors];
+
+export type RecallDeliveredResponses = {
+    /**
+     * Successful Response
+     */
+    200: Delivered;
+};
+
+export type RecallDeliveredResponse = RecallDeliveredResponses[keyof RecallDeliveredResponses];
 
 export type RecallDumpData = {
     body: RecallDump;

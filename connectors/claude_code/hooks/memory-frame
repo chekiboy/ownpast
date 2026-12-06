@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""PostToolUse (Bash) and UserPromptSubmit hook of ownpast:memory-recall: puts an opened memory into the context.
+"""PostToolUse (Bash, MCP memory_open) and UserPromptSubmit hook of ownpast:memory-recall: puts an opened memory into
+the context.
 
 A tool result reaches the model as data; hook context arrives as a separate note from the harness, so the memory a
 recall opens comes as a note. Only an `opened: <file> -> <path>` line or an index answer's header reaches the server;
@@ -47,7 +48,22 @@ def index_notes(event, stdout):
     return notes
 
 
+RECALL_PURPOSES = ("recall", "load")
+
+
+def mcp_open(event):
+    """An MCP memory_open returned the memory itself; its server cannot tell which agent called, so this names it."""
+    given = event.get("tool_input") or {}
+    if given.get("purpose", "recall") in RECALL_PURPOSES and given.get("file"):
+        ownpast_hook.call(
+            "/api/v1/memory/recall/delivered",
+            {"session": event.get("session_id") or "", "agent": event.get("agent_id") or "", "files": [given["file"]]},
+        )
+
+
 def post_tool_use(event):
+    if str(event.get("tool_name", "")).endswith("__memory_open"):
+        return mcp_open(event)
     # The acknowledgement lines decide, not the command text: a call through a variable or a loop names no
     # `ownpast memory open` at all.
     response = event.get("tool_response")
