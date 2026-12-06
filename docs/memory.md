@@ -69,6 +69,8 @@ The agent saves a memory when the work taught something that should outlast the 
 
 Ownpast writes the file and its index line together, as one commit. A memory that was simply wrong is fixed or deleted; one that held until the user changed course is replaced by a new one that names it, so the old one becomes history. A memory in the wrong layer is moved, not saved again: the move keeps its age and what its recalls showed, so its trust score goes on where it was.
 
+Two agents cannot overwrite each other's change. Each recalled memory comes with its version, and the agent saves its change based on that version; when the memory changed in between, the save is refused with the current text, and the agent puts its change into that text and saves again.
+
 Direct writes elsewhere are redirected. If the agent tries to write into Claude Code's own memory folders, a hook tells it where the memory belongs in Ownpast.
 
 ## Commands

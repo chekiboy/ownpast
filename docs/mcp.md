@@ -7,6 +7,7 @@ Use the MCP layer when your agent is not Claude Code, or when you want Ownpast a
 - **One identity per server.** The server works as the identity whose token it gets in `OWNPAST_TOKEN`. The admin token is refused for memory and journal calls, because it is nobody.
 - **The core comes first.** When the client connects, Ownpast's instructions carry an outline of the identity's core and ask the agent to call `identity_load` before its first reply. That call returns the whole core.
 - **Calls are logged under the client's session** when the client names one (Claude Code does); otherwise each `ownpast mcp` process keeps a session of its own.
+- **A client does not say which of its agents calls.** An open over MCP is therefore logged under an unknown agent, so it never counts as already read by your main agent. With the Claude Code plugin installed as well, its hook names the agent after each open.
 - **The procedure is in words only.** Without the plugin's hooks, nothing forces the agent to recall before a task or to run curation in order. The instructions and the tool descriptions explain the steps, and the agent has to follow them.
 
 `ownpast mcp` starts the Ownpast server if it is not running. A server that already runs keeps its version: after updating Ownpast, restart the server, or the new calls are refused. Setup is in the main README, under "MCP layer".
