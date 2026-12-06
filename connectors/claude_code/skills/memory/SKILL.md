@@ -111,4 +111,7 @@ Before reporting a task done:
    - `held`: the work relied on it and it proved right. Only this refreshes its validity; a read alone doesn't.
    - `misled`: it turned out wrong or stale. Fix or supersede it now, through Save.
    - `irrelevant`: its trigger opened it for a task it doesn't fit. Curation retriggers repeat offenders.
-   Only a memory this session read or recalled is recorded. Leave out a memory you can't judge. Personal memories (`personal:…`) are not recorded yet: leave them out.
+   - `unjudged`: you can't tell which of the three it was. It changes no score, but it tells a memory you weighed
+     apart from one nobody looked at, so give every recall an outcome.
+   Only a memory this session read or recalled is recorded. One moved since it was opened is listed and recorded under
+   its new path. Personal memories (`personal:…`) are not recorded yet: leave them out.

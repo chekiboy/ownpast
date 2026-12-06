@@ -272,7 +272,8 @@ def outcome_reads(call: ReadsCall, service: MemoryServiceDep, identity: Identity
 
 @router.post("/outcome/record", response_model=Text)
 def outcome_record(call: RecordCall, service: MemoryServiceDep, identity: IdentityDep) -> Text:
-    """memory-outcome record: held, misled or irrelevant per memory the session read or recalled; rescores at once.
+    """memory-outcome record: held, misled, irrelevant or unjudged per memory the session read or recalled, under the
+    path it has now when a move took it away since; rescores at once.
     When a codebase fact or recipe without a `source` holds, it gets `source: measured` and today's `confirmed`,
     unless it misled since its last change."""
     roots = service.roots(identity)

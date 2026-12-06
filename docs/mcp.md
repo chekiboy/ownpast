@@ -33,7 +33,7 @@ Tools marked **only on request** change or remove memory in commits; the instruc
 | `memory_delete` | Removes a wrong memory and its index line (only on request), with its `reason` in the commit message |
 | `memory_move` | Moves memories into another layer with their index lines, in one commit (only on request); each keeps its name, age and recall history |
 | `memory_reads` | Lists what a session opened |
-| `memory_record` | Records whether recalled memories held, misled or were irrelevant |
+| `memory_record` | Records whether recalled memories held, misled or were irrelevant, or could not be judged |
 
 **Curation**
 

@@ -636,7 +636,7 @@ def outcome_reads(
 
 @memory_app.command("record")
 def outcome_record(
-    outcome: Annotated[str, typer.Argument(help="held | misled | irrelevant")],
+    outcome: Annotated[str, typer.Argument(help="held | misled | irrelevant | unjudged")],
     paths: Annotated[list[str], typer.Argument(help="Memory paths as `reads` prints them.")],
 ) -> None:
     """Record whether memories this session read or recalled held up, as memory-outcome record; rescores at once."""

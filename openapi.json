@@ -7628,7 +7628,7 @@
     },
     "/api/v1/memory/outcome/record": {
       "post": {
-        "description": "memory-outcome record: held, misled or irrelevant per memory the session read or recalled; rescores at once.\nWhen a codebase fact or recipe without a `source` holds, it gets `source: measured` and today's `confirmed`,\nunless it misled since its last change.",
+        "description": "memory-outcome record: held, misled, irrelevant or unjudged per memory the session read or recalled, under the\npath it has now when a move took it away since; rescores at once.\nWhen a codebase fact or recipe without a `source` holds, it gets `source: measured` and today's `confirmed`,\nunless it misled since its last change.",
         "operationId": "outcome_record",
         "requestBody": {
           "content": {

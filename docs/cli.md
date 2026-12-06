@@ -40,7 +40,7 @@ More: [Identities](identities.md), [MCP layer](mcp.md).
 | `ownpast memory delete <path> [--reason <why>]` | Removes a wrong memory and its index line |
 | `ownpast memory move <paths> --to <layer> [--reason <why>]` | Moves memories into another layer with their index lines, in one commit; each keeps its name, age and recall history |
 | `ownpast memory reads` | What this session opened |
-| `ownpast memory record <outcome> <paths>` | Records whether recalled memories held, misled or were irrelevant |
+| `ownpast memory record <outcome> <paths>` | Records whether recalled memories held, misled or were irrelevant, or could not be judged |
 | `ownpast memory validity refresh` | Scores every memory |
 | `ownpast memory validity level <paths>` | The score and level of the named memories |
 | `ownpast memory revert <commits>` | Undoes memory commits |
