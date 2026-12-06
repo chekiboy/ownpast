@@ -570,7 +570,10 @@ def test_a_decisions_page_saved_over_mcp_is_waited_for_until_the_user_answers(
     answer = calls(client, settings, token, ("decisions_wait", {"report_id": report_id, "seconds": 1}))[0]
 
     assert not saved.is_error and answered.status_code == 200, answered.text
-    assert waiting.content[0].text == f"the user has not answered {report_id} yet: call decisions_wait again"
+    assert (
+        waiting.content[0].text == f"the user has not answered {report_id} yet: call decisions_wait again"
+        " without ending your turn; it may take many minutes"
+    )
     assert "yes" in answer.content[0].text and "not answered" not in answer.content[0].text
 
 
@@ -593,7 +596,10 @@ def test_a_migration_wait_over_mcp_is_handed_the_users_send_and_says_how_to_impo
     ).json()
     handed = calls(client, settings, token, ("memory_migration_wait", {"plan": plan_id, "seconds": 1}))[0]
 
-    assert waiting.content[0].text == f"the user has not sent plan {plan_id} yet: call memory_migration_wait again"
+    assert (
+        waiting.content[0].text == f"the user has not sent plan {plan_id} yet: call memory_migration_wait again"
+        " without ending your turn; it may take many minutes"
+    )
     assert sent["handed"] is True
     assert handed.content[0].text == (f"the user sent plan {plan_id}: import it with memory_import, plan={plan_id}")
 

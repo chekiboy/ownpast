@@ -61,7 +61,8 @@ them: memory_save, memory_delete or memory_move, memory_fidelity before committi
 journal_save_applied, and memory_lint again.
 Bringing memory in, only when the user asks: memory_migration_plan keeps the sources as a plan the user chooses from on
 its page, memory_migration_wait until the user sends it, then memory_import with that plan.
-Decisions the user should make on a page: decisions_save, report_open, then decisions_wait until they answer."""
+Decisions the user should make on a page: decisions_save, report_open, then decisions_wait until they answer. A user
+may take many minutes to answer or send: keep calling the wait, and do not end your turn while it waits."""
 INSTRUCTIONS_BUDGET = 3900
 
 MCP_OPEN_LINE = (
@@ -405,7 +406,8 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
         seconds: WaitSeconds = 50,
     ) -> str:
         """Wait while the user chooses on the plan's page: the call composed from their send, or a line saying they have
-        not sent yet. Call it again at once while they have not, so the page hands the send to this session."""
+        not sent yet. Choosing may take the user many minutes: call it again at once each time, without ending your
+        turn, so the page hands the send to this session."""
 
         def sent() -> bool:
             # The ask marks this session as waiting, so the page hands it the send; the plan itself says whether the
@@ -415,7 +417,10 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
             return stored.get("groups") is not None and not stored.get("imported_at")
 
         if wait_for(sent, seconds) is None:
-            return f"the user has not sent plan {plan} yet: call memory_migration_wait again"
+            return (
+                f"the user has not sent plan {plan} yet: call memory_migration_wait again"
+                " without ending your turn; it may take many minutes"
+            )
         return f"the user sent plan {plan}: import it with memory_import, plan={plan}"
 
     @mcp.tool(annotations=DESTRUCTIVE)
@@ -540,7 +545,8 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
         seconds: WaitSeconds = 50,
     ) -> str:
         """Wait while the user answers a decisions page: their answer, one line per row, or a line saying they have
-        not answered yet. Call it again while they have not."""
+        not answered yet. Answering may take the user many minutes: call it again each time, without ending your
+        turn."""
 
         def answered() -> Any:
             collected = api.call("POST", "/journal/decisions/collect", {"report_id": report_id})
@@ -548,7 +554,10 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
 
         collected = wait_for(answered, seconds)
         if collected is None:
-            return f"the user has not answered {report_id} yet: call decisions_wait again"
+            return (
+                f"the user has not answered {report_id} yet: call decisions_wait again"
+                " without ending your turn; it may take many minutes"
+            )
         return str(collected["text"])
 
     @mcp.tool(annotations=WRITES)
