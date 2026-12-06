@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ownpast.identities.registry import STATE_DIR_NAME
-from ownpast.memory.layout import DIR_MODE, FILE_MODE, INDEX_NAME, MEMORY_DIR
+from ownpast.memory.layout import DIR_MODE, FILE_MODE, INDEX_NAME, MEMORY_DIR, memory_files
 from ownpast.memory.schemas import (
     MigrationCall,
     MigrationDecisions,
@@ -120,9 +120,7 @@ def mark_sent(folder: Path, plan: MigrationPlan) -> None:
 def layers_now(folder: Path) -> dict[str, int]:
     root = folder / MEMORY_DIR
     counts = {layer: 0 for layer in ("core", "personal", "global", "project", "repo")}
-    for path in root.rglob("*.md") if root.is_dir() else []:
-        rel = path.relative_to(root)
-        if path.name == INDEX_NAME or any(part.startswith(".") for part in rel.parts):
-            continue
-        counts[layer_of(rel)] += 1
+    for path in memory_files(root):
+        if path.name != INDEX_NAME:
+            counts[layer_of(path.relative_to(root))] += 1
     return counts

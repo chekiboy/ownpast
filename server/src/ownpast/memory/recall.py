@@ -11,7 +11,7 @@ import os
 import re
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from ownpast.memory.layout import DIR_MODE, FILE_MODE, HOOK_CAP, INDEX_NAME, MEMORY_MAP, PERSONAL
 from ownpast.platform.files import write_atomic
@@ -78,14 +78,19 @@ def index_match(line: str, name: str) -> re.Match[str] | None:
 INDEX_ENTRY = re.compile(r"\s*-\s*\[?([\w.-]+(?:/[\w.-]+)*\.md)")
 
 
-def index_entry(line: str) -> tuple[str, str] | None:
+class IndexEntry(NamedTuple):
+    file: str
+    trigger: str
+
+
+def index_entry(line: str) -> IndexEntry | None:
     """An index line's file, as the line names it, and its trigger: what follows the name and its link target, past
     dashes, en dashes or a colon. Recall, lint, the scores and the curation view read a memory's line through this, so
     they agree on what is indexed."""
     m = INDEX_ENTRY.match(line)
     if not m:
         return None
-    return m.group(1), re.sub(r"^\]?(?:\([^)]*\))?\s*[\u2014\u2013:-]*\s*", "", line[m.end() :]).strip()
+    return IndexEntry(m.group(1), re.sub(r"^\]?(?:\([^)]*\))?\s*[\u2014\u2013:-]*\s*", "", line[m.end() :]).strip())
 
 
 def reason(because: str, what: str) -> str:
@@ -153,26 +158,25 @@ def index(
             entries = []
             for line in Path(idx).read_text(encoding="utf-8").splitlines(keepends=True):
                 if entry := index_entry(line):
-                    entries.append({"file": prefix + entry[0], "trigger": entry[1]})
+                    entries.append({"file": prefix + entry.file, "trigger": entry.trigger})
         sections.append({"label": label, "prefix": prefix, "entries": entries})
     digest = hashlib.sha256(json.dumps(sections, sort_keys=True).encode("utf-8")).hexdigest()[:12]
     pages = in_parts(sections)
     if not 1 <= part <= len(pages):
         raise RecallError(f"memory-recall index: part={part} is out of range; this index has {len(pages)} part(s)")
-    old = snapshot(roots, known) if known and known != digest else None
-    keep_snapshot(roots, digest, len(pages), sections)
+    events = log_events(roots)
+    changed = changed_lines(roots, session, known, sections, events) if known and known != digest else None
+    keep_snapshot(roots, digest, len(pages), sections)  # after the old snapshot is read: keeping one may prune it
     every = set(range(1, len(pages) + 1))
-    got, first = parts_given(roots, session, digest, len(pages))
+    got, first = parts_given(roots, session, digest, len(pages), events)
     since = first if known == digest and got >= every else None
     event = {"op": "index", "task": task, "cwd": cwd, "repo": repo, "digest": digest}
     answer = {"store": store, "digest": digest, "part": part, "parts": len(pages)}
-    diff = None
-    if old and parts_given(roots, session, str(known), old["parts"])[0] >= set(range(1, old["parts"] + 1)):
-        diff = changes(old["sections"], sections) if layers(old["sections"]) == layers(sections) else None
-    if old and diff is not None and len(diff) <= PART_BUDGET:
+    if changed:
+        diff, old_parts = changed
         log(roots, session, {**event, "unchanged": False, "changed_from": known})
         text = (
-            f"index {digest} ({len(pages)} parts) changed since index {known} ({old['parts']} parts): + is new, ~ has"
+            f"index {digest} ({len(pages)} parts) changed since index {known} ({old_parts} parts): + is new, ~ has"
             " a new trigger, - is gone; open from your copy with these lines and pass known="
             f"{digest} next time. If your copy is no longer in your context, run index again without known=.\n"
             f"{OPEN_LINE}\n{diff}"
@@ -205,6 +209,20 @@ def index(
         "text": text,
         "footer": footer,
     }
+
+
+def changed_lines(
+    roots: Roots, session: str, known: str, sections: list[dict[str, Any]], events: list[dict[str, object]]
+) -> tuple[str, int] | None:
+    """What changed since the index `known` and how many parts it had, when this session read every part of it, its
+    layers are those of `sections` and the change fits in one part; else None, and the index comes whole."""
+    old = snapshot(roots, known)
+    if not old or layers(old["sections"]) != layers(sections):
+        return None
+    if not parts_given(roots, session, known, old["parts"], events)[0] >= set(range(1, old["parts"] + 1)):
+        return None
+    diff = changes(old["sections"], sections)
+    return (diff, old["parts"]) if len(diff) <= PART_BUDGET else None
 
 
 def keep_snapshot(roots: Roots, digest: str, parts: int, sections: list[dict[str, Any]]) -> None:
@@ -419,7 +437,7 @@ def related(
             continue
         root, inner, _ = roots.root_of(found)
         entry = index_entry(line) if (line := index_line(root, inner)) else None
-        trigger = entry[1] if entry else "(no index line)"
+        trigger = entry.trigger if entry else "(no index line)"
         trust = describe(found).splitlines()
         weak = [part for part in trust if part.startswith("⚠")]
         lines.append(f"- {found} — {trigger}" + (f"\n  {trust[0]} {' '.join(weak)}" if weak else ""))
@@ -468,24 +486,39 @@ def text_of(content: bytes) -> str:
     return content.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
 
 
-def open_memory(roots: Roots, session: str, file: str, because: str, purpose: str | None) -> dict[str, object]:
+class Memory(NamedTuple):
+    name: str  # as an index names it: from the store, or `personal:` and from the personal dir
+    store: str  # the dir it lives in: the store or the personal dir
+    rel: str  # its path from that dir
+    path: str
+
+
+def memory_named(roots: Roots, file: str) -> Memory | None:
+    """The memory file `file` names in the store or the personal dir; None when it names none."""
     store, rel, prefix = roots.root_of(file)
     path = os.path.realpath(os.path.join(store, rel))
     if not rel.endswith(".md") or not roots.inside(store, path) or not os.path.isfile(path):
+        return None
+    rel = os.path.relpath(path, store)
+    return Memory(prefix + rel, store, rel, path)
+
+
+def open_memory(roots: Roots, session: str, file: str, because: str, purpose: str | None) -> dict[str, object]:
+    memory = memory_named(roots, file)
+    if memory is None:
         raise RecallError(f"memory-recall open: {file!r} is not a memory in the store; use a path that `index` printed")
     because, purpose = reason(because, "open"), purpose_of(purpose, PURPOSES)
-    rel = os.path.relpath(path, store)
-    trigger = index_line(store, rel)
-    content = Path(path).read_bytes()
+    trigger = index_line(memory.store, memory.rel)
+    content = Path(memory.path).read_bytes()
     text = None if purpose in RECALL_PURPOSES else text_of(content)
     log(
         roots,
         session,
-        {"op": "open", "file": prefix + rel, "trigger": trigger, "because": because, "purpose": purpose},
+        {"op": "open", "file": memory.name, "trigger": trigger, "because": because, "purpose": purpose},
     )
     return {
-        "file": prefix + rel,
-        "path": path,
+        "file": memory.name,
+        "path": memory.path,
         "trigger": trigger,
         "purpose": purpose,
         "text": text,
@@ -502,13 +535,7 @@ def delivered(roots: Roots, session: str, agent: str, files: list[str]) -> list[
         for event in log_events(roots)
         if event.get("session") == session[:8] and event.get("op") == "open" and event.get("purpose") in RECALL_PURPOSES
     }
-    logged = []
-    for file in files:
-        store, rel, prefix = roots.root_of(file)
-        path = os.path.realpath(os.path.join(store, rel))
-        named = prefix + os.path.relpath(path, store)
-        if rel.endswith(".md") and roots.inside(store, path) and os.path.isfile(path) and named in opened:
-            logged.append(named)
+    logged = [m.name for file in files if (m := memory_named(roots, file)) and m.name in opened]
     for file in logged:
         log(roots, session, {"agent": agent, "op": "inject", "file": file})
     return logged

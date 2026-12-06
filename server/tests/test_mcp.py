@@ -1,5 +1,7 @@
 import json
 import subprocess
+import time
+import urllib.request
 from importlib.metadata import version
 from pathlib import Path
 from typing import Any
@@ -12,7 +14,15 @@ from mcp.client import Client
 from mcp.server.mcpserver.exceptions import ToolError
 
 from ownpast.config import Settings
-from ownpast.mcp_server import IDENTITY_FIRST, INSTRUCTIONS, INSTRUCTIONS_BUDGET, UnreachableError, build, start_body
+from ownpast.mcp_server import (
+    IDENTITY_FIRST,
+    INSTRUCTIONS,
+    INSTRUCTIONS_BUDGET,
+    UnreachableError,
+    build,
+    http_send,
+    start_body,
+)
 from tests.conftest import TOKEN, write
 from tests.journal.samples import BLOCK
 from tests.journal.samples import REPORT as SESSION_REPORT
@@ -726,3 +736,35 @@ def test_a_wait_whose_server_stays_down_says_so_instead_of_not_answered(
     answer = anyio.run(run)
 
     assert answer.is_error and "does not answer" in answer.content[0].text
+
+
+def test_a_migration_wait_answers_as_soon_as_the_plan_is_sent(
+    client: TestClient, settings: Settings, token: str, tmp_path: Path
+) -> None:
+    source = write(tmp_path / "loose/feedback_y.md", CONTENT.replace("feedback_x", "feedback_y")).parent
+    sources = [{"path": str(source), "kind": "loose", "target": "acme/shop"}]
+    view = json.loads(
+        calls(client, settings, token, ("memory_migration_plan", {"sources": sources}))[0].content[0].text
+    )
+    plan_id = view["plan"]["id"]
+    body = {"identity": "trial", "groups": [group["id"] for group in view["listing"]["groups"]]}
+    client.post(f"/api/v1/memory/migration/plans/{plan_id}/decisions", json=body, headers=ADMIN)
+
+    started = time.monotonic()
+    answer = calls(client, settings, token, ("memory_migration_wait", {"plan": plan_id, "seconds": 20}))[0]
+
+    assert time.monotonic() - started < 10
+    assert answer.content[0].text == f"the user sent plan {plan_id}: import it with memory_import, plan={plan_id}"
+
+
+@pytest.mark.parametrize("error", [ConnectionResetError(), TimeoutError()])
+def test_a_dropped_connection_or_a_timeout_counts_as_a_server_that_does_not_answer(
+    monkeypatch: pytest.MonkeyPatch, error: Exception
+) -> None:
+    def refuse(*args: Any, **kwargs: Any) -> Any:
+        raise error
+
+    monkeypatch.setattr(urllib.request, "urlopen", refuse)
+
+    with pytest.raises(UnreachableError):
+        http_send("GET", "http://127.0.0.1:1/api/v1/health", None, {})

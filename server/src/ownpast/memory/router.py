@@ -199,19 +199,7 @@ def recall_dump(call: RecallDump, service: MemoryServiceDep, identity: IdentityD
 @router.post("/recall/seen", response_model=Seen)
 def recall_seen(call: SeenCall, service: MemoryServiceDep, identity: IdentityDep) -> Seen:
     """memory-frame: an index answer checked against the parts this agent itself read."""
-    roots = service.roots(identity)
-    note = recall.record_seen(
-        roots,
-        call.session,
-        call.agent,
-        call.digest,
-        call.part,
-        call.parts,
-        call.unchanged,
-        call.since,
-        call.since_parts,
-    )
-    return Seen(note=note)
+    return Seen(note=recall.record_seen(service.roots(identity), **call.model_dump()))
 
 
 @router.post("/recall/frame", response_model=Framed)
@@ -219,13 +207,14 @@ def recall_frame(call: FrameCall, service: MemoryServiceDep, identity: IdentityD
     """memory-frame: the opened memories as a hook note, each once per agent, logged as inject."""
     opened = [(line.file, line.path) for line in call.opened]
     roots = service.roots(identity)
+    scores = validity.load(roots)
     context = recall.frame(
         roots,
         call.session,
         call.agent,
         opened,
         call.force,
-        describe=lambda rel: validity.quality(roots, rel),
+        describe=lambda rel: validity.quality(roots, rel, scores),
         uncapped=call.uncapped,
     )
     return Framed(context=context)
@@ -292,7 +281,7 @@ def outcome_record(call: RecordCall, service: MemoryServiceDep, identity: Identi
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(err)) from err
     marked = service.mark_measured(identity, accepted) if call.outcome == "held" else []
     recorded = validity.record(roots, call.session, call.outcome, accepted)
-    if accepted:
+    if accepted and call.outcome != validity.UNJUDGED:
         validity.refresh(roots)
     return Text(text="\n".join([*skipped, recorded, *marked]))
 

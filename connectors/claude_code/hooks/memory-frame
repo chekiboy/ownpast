@@ -23,26 +23,20 @@ CHANGED = re.compile(r"^index ([0-9a-f]{12}) \((\d+) parts\) changed since index
 
 def index_notes(event, stdout):
     """Each index answer in this output checked against what this agent itself read, as correcting lines."""
-    answers = [(m.group(1), int(m.group(2)), int(m.group(3)), False, None, None) for m in PART.finditer(stdout)]
-    answers += [(m.group(1), None, int(m.group(2)), True, None, None) for m in UNCHANGED.finditer(stdout)]
+    answers = [
+        {"digest": m[1], "part": int(m[2]), "parts": int(m[3]), "unchanged": False} for m in PART.finditer(stdout)
+    ]
     answers += [
-        (m.group(1), None, int(m.group(2)), False, m.group(3), int(m.group(4))) for m in CHANGED.finditer(stdout)
+        {"digest": m[1], "part": None, "parts": int(m[2]), "unchanged": True} for m in UNCHANGED.finditer(stdout)
+    ]
+    answers += [
+        {"digest": m[1], "part": None, "parts": int(m[2]), "unchanged": False, "since": m[3], "since_parts": int(m[4])}
+        for m in CHANGED.finditer(stdout)
     ]
     notes = []
-    for digest, part, parts, unchanged, since, since_parts in answers:
-        changed = {"since": since, "since_parts": since_parts} if since else {}
-        checked = ownpast_hook.call(
-            "/api/v1/memory/recall/seen",
-            {
-                "session": event.get("session_id") or "",
-                "agent": event.get("agent_id") or "",
-                "digest": digest,
-                "part": part,
-                "parts": parts,
-                "unchanged": unchanged,
-                **changed,
-            },
-        )
+    for answer in answers:
+        who = {"session": event.get("session_id") or "", "agent": event.get("agent_id") or ""}
+        checked = ownpast_hook.call("/api/v1/memory/recall/seen", {**who, **answer})
         if checked and checked.get("note"):
             notes.append(checked["note"])
     return notes
@@ -52,7 +46,8 @@ RECALL_PURPOSES = ("recall", "load")
 
 
 def mcp_open(event):
-    """An MCP memory_open returned the memory itself; its server cannot tell which agent called, so this names it."""
+    """An MCP memory_open returned the memory itself; its server cannot tell which agent called, so this names it. Only
+    an open to recall puts the memory in: the server checks the session's opens, not which one this was."""
     given = event.get("tool_input") or {}
     if given.get("purpose", "recall") in RECALL_PURPOSES and given.get("file"):
         ownpast_hook.call(

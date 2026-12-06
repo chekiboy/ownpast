@@ -107,10 +107,8 @@ def scan_index(store: str) -> dict[File, str]:
             continue
         with open(os.path.join(d, "MEMORY.md"), encoding="utf-8") as handle:
             for line in handle:
-                if entry := index_entry(line):
-                    name, trigger = entry
-                    if trigger and "/" not in name:
-                        index[(rel, name[:-3])] = trigger
+                if (entry := index_entry(line)) and entry.trigger and "/" not in entry.file:
+                    index[(rel, entry.file[:-3])] = entry.trigger
     return index
 
 

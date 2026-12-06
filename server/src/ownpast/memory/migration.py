@@ -39,6 +39,7 @@ from ownpast.memory.layout import (
     MEMORY_DIR,
     MEMORY_MAP,
     PERSONAL_DIR,
+    memory_files,
 )
 from ownpast.memory.schemas import (
     ConvertedFile,
@@ -253,13 +254,7 @@ def link_core(folder: Path, committer: GitCommitter, warnings: list[str]) -> lis
 
 def unlinked(root: Path, brought: list[str]) -> list[str]:
     """The brought memories with no [[link]] to another memory and none from one, so the agent can propose some."""
-    files = [
-        path
-        for path in root.rglob("*.md")
-        if path.is_file()
-        and path.name not in SKIPPED_FILES
-        and not any(part.startswith(".") for part in path.relative_to(root).parts)
-    ]
+    files = [path for path in memory_files(root) if path.name not in SKIPPED_FILES]
     targets: set[str] = set()
     for path in files:
         targets.update(LINK.findall(card_of(root, path).body))
@@ -369,10 +364,9 @@ def _store_dirs(base: Path) -> list[str]:
 
 def _group(gid: str, kind: Kind, base: Path, directory: Path, target: str, *, recursive: bool) -> Group:
     group = Group(id=gid, kind=kind, base=base, source=directory, target=target)
-    found = directory.rglob("*.md") if recursive else directory.glob("*.md")
-    for path in sorted(found):
+    for path in memory_files(directory, recursive):
         inside = path.relative_to(directory)
-        if not path.is_file() or path.name in SKIPPED_FILES or any(p.startswith(".") for p in inside.parts):
+        if path.name in SKIPPED_FILES:
             continue
         target_rel = inside.as_posix() if target == "." else f"{target}/{inside.as_posix()}"
         group.files[target_rel] = (path, path.relative_to(base).as_posix())
