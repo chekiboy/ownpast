@@ -45,7 +45,7 @@ or save; memory_where only names the dirs.
 Save: when the work taught something that should outlive the session, above all a user's correction or decision, use
 memory_save (format in its description) and fix what its warnings name.
 Before reporting a task done: memory_reads lists what this session opened; memory_record whether each recall held,
-misled or was irrelevant (leave personal: ones out).
+misled or was irrelevant, or unjudged when you cannot tell (leave personal: ones out).
 Journal and session report: journal_save and journal_save_report when the user ends the session or asks; report_open
 then shows the report.
 memory_delete, memory_move, memory_revert, memory_import and memory_move_personal change the memory in commits:
@@ -328,12 +328,13 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
 
     @mcp.tool(annotations=WRITES)
     def memory_record(
-        outcome: Literal["held", "misled", "irrelevant"],
+        outcome: Literal["held", "misled", "irrelevant", "unjudged"],
         paths: Annotated[list[str], Field(description="Memory paths, as memory_reads printed them.")],
     ) -> str:
         """Before reporting a task done, record whether the memories it read or recalled held up: held (relied on and
-        right), misled (wrong or stale: fix or supersede it now with memory_save) or irrelevant (its trigger fired for a
-        task it does not fit); each rescores at once. Personal memories are not scored: leave them out."""
+        right), misled (wrong or stale: fix or supersede it now with memory_save), irrelevant (its trigger fired for a
+        task it does not fit) or unjudged (you cannot tell; it changes no score), so that every recall has an outcome;
+        each rescores at once. Personal memories are not scored: leave them out."""
         return text(api.call("POST", "/memory/outcome/record", {"session": this, "outcome": outcome, "paths": paths}))
 
     @mcp.tool(annotations=DESTRUCTIVE)

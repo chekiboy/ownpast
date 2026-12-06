@@ -61,7 +61,7 @@ A memory backed only by an inference is treated as a hypothesis and checked firs
 
 A memory that was replaced by a newer one becomes **history**: it stays in the folder so the change can be traced, but the agent never acts on it. Personal memories are not scored.
 
-At the end of a task the agent records, for each memory it recalled, whether it held, misled or was irrelevant. Only "held" refreshes a memory's score; reading it alone does not. An outcome counts only for a memory the session read or recalled, and each session counts once.
+At the end of a task the agent records, for each memory it recalled, whether it held, misled or was irrelevant. When it cannot tell, it records "unjudged", so a memory it weighed is told apart from one it skipped. Only "held" refreshes a memory's score; reading it alone does not, and "unjudged" changes nothing. An outcome counts only for a memory the session read or recalled, and each session counts once. A memory moved to another layer after it was opened is recorded under its new path.
 
 ## Saving
 
@@ -85,7 +85,7 @@ Through the plugin, the agent uses the `/ownpast:memory` and `/ownpast:memory-re
 | `ownpast memory delete <path> [--reason <why>]` | Removes a wrong memory and its index line |
 | `ownpast memory move <paths> --to <layer> [--reason <why>]` | Moves memories into another layer with their index lines, in one commit; each keeps its name, age and recall history |
 | `ownpast memory reads` | Lists what this session opened |
-| `ownpast memory record <held\|misled\|irrelevant> <paths>` | Records how the recalled memories went |
+| `ownpast memory record <held\|misled\|irrelevant\|unjudged> <paths>` | Records how the recalled memories went |
 | `ownpast memory validity refresh` | Scores every memory |
 | `ownpast memory validity level <paths>` | The score and level of the named memories |
 | `ownpast memory revert <commits>` | Undoes memory commits; a conflict cancels the whole run |

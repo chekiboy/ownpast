@@ -13,6 +13,7 @@ from ownpast.memory.validity import (
     OUTCOMES_LOG,
     anchor_day,
     index_entries,
+    quality,
     recall_outcomes,
     session_memories,
     source_weight,
@@ -163,7 +164,7 @@ def test_a_full_session_id_finds_what_its_first_8_characters_logged(
         "acme/shop/feedback_new.md",
         "acme/shop/feedback_old.md — recall, because: the task matches",
     ]
-    assert recalled == {"acme/shop/feedback_new.md", "acme/shop/feedback_old.md"}
+    assert {now for now, _ in recalled} == {"acme/shop/feedback_new.md", "acme/shop/feedback_old.md"}
 
 
 def test_record_keeps_memories_the_session_read_or_recalled_and_a_held_one_is_rescored_at_once(
@@ -338,12 +339,50 @@ def test_an_unset_source_weighs_less_only_for_a_codebases_fact_or_recipe(
     assert source_weight(rel, fields) == weight
 
 
+def test_unjudged_is_recorded_but_neither_moves_the_anchor_nor_shows_in_the_tally(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    memory = folder / "memory"
+    confirmed = TODAY - datetime.timedelta(days=60)
+    write(memory / "acme/shop/feedback_aged.md", memory_file("feedback_aged", confirmed=str(confirmed)))
+    post(client, trial, "outcome/read", session="abcd1234", path=str(memory / "acme/shop/feedback_aged.md"))
+
+    response = post(
+        client, trial, "outcome/record", session="abcd1234", outcome="unjudged", paths=["acme/shop/feedback_aged.md"]
+    )
+    assert response.status_code == 200, response.text
+    recorded = response.json()["text"]
+    aged = json.loads((folder / "state/memory-validity.json").read_text())["memories"]["acme/shop/feedback_aged.md"]
+
+    assert recorded == "recorded unjudged for 1 memories"
+    assert (folder / "state" / OUTCOMES_LOG).read_text().split("\t")[1] == "unjudged"
+    assert "held" not in aged["anchors"]
+    assert aged["score"] == expected(0.9, confirmed)
+    roots = Roots(memory, memory / "personal", folder / "state")
+    assert quality(roots, "acme/shop/feedback_aged.md").startswith("Truthness: unset; held 0, misled 0, irrelevant 0 ·")
+
+
+def test_unjudged_leaves_a_codebase_fact_without_a_source_unmarked(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    memory = folder / "memory"
+    write(memory / "acme/shop/reference_tool.md", memory_file("reference_tool", type="reference"))
+    post(client, trial, "outcome/read", session="abcd1234", path=str(memory / "acme/shop/reference_tool.md"))
+
+    recorded = post(
+        client, trial, "outcome/record", session="abcd1234", outcome="unjudged", paths=["acme/shop/reference_tool.md"]
+    ).json()["text"]
+
+    assert recorded == "recorded unjudged for 1 memories"
+    assert "source:" not in (memory / "acme/shop/reference_tool.md").read_text()
+
+
 @pytest.mark.parametrize(
     ("body", "message"),
     [
         (
             {"session": "abcd1234", "outcome": "fine", "paths": ["x.md"]},
-            "outcome must be one of held, misled, irrelevant",
+            "outcome must be one of held, misled, irrelevant, unjudged",
         ),
         (
             {"session": "", "outcome": "held", "paths": ["x.md"]},

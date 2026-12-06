@@ -33,6 +33,8 @@ SCORES_FILE = "memory-validity.json"
 READS_LOG = "memory-reads.log"
 OUTCOMES_LOG = "memory-outcomes.log"
 OUTCOMES = ("held", "misled", "irrelevant")
+UNJUDGED = "unjudged"
+RECORDABLE = (*OUTCOMES, UNJUDGED)
 ORIGINS_FILE = "memory-origins.json"
 WEAK_TRUTH = "⚠ Weak truthness: {why}."
 
@@ -421,72 +423,128 @@ def read_note(roots: Roots, session: str, path: str) -> str | None:
     return f"Memory {rel} is {note}."
 
 
-def reads(roots: Roots, session: str) -> str:
-    session = session[:8]
-    seen: list[str] = []
-    path = roots.state / READS_LOG
-    if path.exists():
-        for line in path.read_text(encoding="utf-8").splitlines():
-            parts = line.split("\t")
-            if len(parts) == 4 and parts[3] == session and parts[2] not in seen:
-                seen.append(parts[2])
-    for event in log_events(roots):
-        if event.get("session") != session:
-            continue
-        if event.get("op") == "open":
-            files = [event.get("file")]
-        elif event.get("op") == "dump" and isinstance(dumped := event.get("files"), list):
-            files = dumped
-        else:
-            continue
-        for rel in files:
-            entry = f"{rel} — {event.get('purpose', 'recall')}, because: {event.get('because', '')}"
-            seen = [s for s in seen if s != rel]
-            if entry not in seen:
-                seen.append(entry)
-    return "\n".join(seen) if seen else f"no store reads logged for session {session}"
+Move = tuple[datetime.datetime, str, str]
 
 
-def session_memories(roots: Roots, session: str) -> set[str]:
-    """The store memories this session recalled (opened to recall) or read with the Read tool, leaving out a Read of a
-    file it opened only to save, curate or review, or dumped."""
+def store_moves(store: str) -> list[Move]:
+    """Every move or rename in the store's history, oldest first: when it was committed, from where, to where."""
+    out = git(store, "log", "--relative", "-M", "--reverse", "--diff-filter=R", "--format=@%cI", "-z", "--name-status")
+    moves: list[Move] = []
+    when = None
+    tokens = iter((out or "").split("\0"))
+    for token in tokens:
+        token = token.strip("\n")
+        if token.startswith("@"):
+            when = datetime.datetime.fromisoformat(token[1:])
+        elif when and re.fullmatch(r"R\d+", token):
+            old, new = next(tokens, "").strip("\n"), next(tokens, "").strip("\n")
+            moves.append((when, old, new))
+    return moves
+
+
+def at_time(value: object) -> datetime.datetime | None:
+    """A log line's time, aware: the recall log writes local time without its offset."""
+    try:
+        return datetime.datetime.fromisoformat(str(value)).astimezone()
+    except ValueError:
+        return None
+
+
+def path_now(rel: str, at: datetime.datetime | None, moves: list[Move]) -> str:
+    """Where the file read at `rel` at `at` is now: each move committed since (in the same second counts) takes it
+    along, and a later memory saved at its old path is another file."""
+    for when, old, new in moves:
+        if old == rel and (at is None or when >= at):
+            rel = new
+    return rel
+
+
+def session_reads(
+    roots: Roots, session: str
+) -> tuple[list[tuple[str, datetime.datetime | None]], list[dict[str, object]]]:
+    """A session's Read-tool reads of store memories, each with its time, and its recall log events."""
     session = session[:8]
-    read: set[str] = set()
+    read: list[tuple[str, datetime.datetime | None]] = []
     path = roots.state / READS_LOG
     if path.exists():
         for line in path.read_text(encoding="utf-8").splitlines():
             parts = line.split("\t")
             if len(parts) == 4 and parts[3] == session:
-                read.add(parts[2])
-    recalled: set[str] = set()
+                read.append((parts[2], at_time(parts[0])))
+    return read, [event for event in log_events(roots) if event.get("session") == session]
+
+
+def event_files(event: dict[str, object]) -> list[str]:
+    if event.get("op") == "open":
+        return [str(event.get("file"))]
+    if event.get("op") == "dump" and isinstance(files := event.get("files"), list):
+        return list(map(str, files))
+    return []
+
+
+def reads(roots: Roots, session: str) -> str:
+    """Each store memory the session read, opened or dumped, under the path it has now: one a move took away since is
+    named where it went, with where it was, so its outcome can be recorded."""
+    moves = store_moves(str(roots.store))
+
+    def named(rel: str, at: datetime.datetime | None) -> str:
+        now = path_now(rel, at, moves)
+        return f"{now} (moved from {rel})" if now != rel else rel
+
+    seen: list[str] = []
+    read, events = session_reads(roots, session)
+    for rel, at in read:
+        if (name := named(rel, at)) not in seen:
+            seen.append(name)
+    for event in events:
+        for rel in event_files(event):
+            name = named(rel, at_time(event.get("at")))
+            entry = f"{name} — {event.get('purpose', 'recall')}, because: {event.get('because', '')}"
+            seen = [s for s in seen if s != name]
+            if entry not in seen:
+                seen.append(entry)
+    return "\n".join(seen) if seen else f"no store reads logged for session {session[:8]}"
+
+
+def session_memories(roots: Roots, session: str, moves: list[Move] | None = None) -> list[tuple[str, str]]:
+    """The store memories this session recalled (opened to recall) or read with the Read tool, leaving out a Read of a
+    file it opened only to save, curate or review, or dumped: each as the path it has now and the one it was read at,
+    in the order they were read (a line logged without a time first)."""
+    read, events = session_reads(roots, session)
+    recalled: list[tuple[str, datetime.datetime | None]] = []
     handled: set[str] = set()
-    for event in log_events(roots):
-        if event.get("session") != session:
-            continue
-        if event.get("op") == "open":
-            (recalled if event.get("purpose", "recall") == "recall" else handled).add(str(event.get("file")))
-        elif event.get("op") == "dump" and isinstance(files := event.get("files"), list):
-            handled.update(map(str, files))
-    return recalled | (read - handled)
+    for event in events:
+        if event.get("op") == "open" and event.get("purpose", "recall") == "recall":
+            recalled.append((str(event.get("file")), at_time(event.get("at"))))
+        else:
+            handled.update(event_files(event))
+    moves = moves or []
+    kept = recalled + [(rel, at) for rel, at in read if rel not in handled]
+    kept.sort(key=lambda item: (item[1] is not None, item[1] or datetime.datetime.min))
+    return [(path_now(rel, at, moves), rel) for rel, at in kept]
 
 
 def accept(roots: Roots, session: str, outcome: str, paths: list[str]) -> tuple[list[str], list[str]]:
     """The memories among `paths` that the session read or recalled, as store paths, and a line for each left out."""
-    if outcome not in OUTCOMES:
-        raise OutcomeError(f"outcome must be one of {', '.join(OUTCOMES)}")
+    if outcome not in RECORDABLE:
+        raise OutcomeError(f"outcome must be one of {', '.join(RECORDABLE)}")
     session = session[:8]
     if not session:
         raise OutcomeError("no session id: pass <session8>, or run inside Claude Code")
     lines: list[str] = []
     accepted: list[str] = []
-    seen = session_memories(roots, session)
     store = os.path.realpath(roots.store)
+    pairs = session_memories(roots, session, store_moves(store))
+    seen = {now for now, _ in pairs}
+    moved_from = {was: now for now, was in pairs if was != now}  # an old path two moved memories share: the later read
     for given in paths:
         rel = (
             given
             if given.startswith(PERSONAL)
             else os.path.relpath(os.path.realpath(os.path.join(store, given)), store)
         )
+        if rel not in seen:
+            rel = moved_from.get(rel, rel)
         path = os.path.join(store, rel)
         if rel.startswith(PERSONAL) or is_personal(rel):
             lines.append(f"skipped {given}: personal memories are not scored, so their outcomes are not recorded")
