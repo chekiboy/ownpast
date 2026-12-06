@@ -1,6 +1,6 @@
 # MCP layer
 
-Use the MCP layer when your agent is not Claude Code, or when you want Ownpast as tools rather than skills. It lets that agent work as an Ownpast identity. `ownpast mcp` is an MCP server that offers the same memory, journal and report calls the Claude Code skills make (decisions pages excepted: their answer reaches a session through a waiting command, not a tool call), so any client that runs MCP servers over stdio gets the same memory.
+Use the MCP layer when your agent is not Claude Code, or when you want Ownpast as tools rather than skills. It lets that agent work as an Ownpast identity. `ownpast mcp` is an MCP server that offers the same memory, journal and report calls the Claude Code skills make, so any client that runs MCP servers over stdio gets the same memory. A call that waits for you, such as a decisions page's answer or a migration plan's send, waits a set time and is called again until you act.
 
 ## How it works
 
@@ -53,6 +53,7 @@ Tools marked **only on request** change or remove memory in commits; the instruc
 | Tool | What it does |
 |---|---|
 | `memory_migration_plan` | Keeps the found sources as a plan for the user to choose from |
+| `memory_migration_wait` | Waits up to a set time for the user to send the plan from its page; the agent calls it again until they do |
 | `memory_import` | Imports the chosen groups, one commit each (only on request) |
 | `memory_move_personal` | Moves personal memory at the memory root into the personal layer (only on request) |
 
@@ -63,5 +64,7 @@ Tools marked **only on request** change or remove memory in commits; the instruc
 | `journal_save` | Saves a journal entry |
 | `journal_save_report` | Saves a session report |
 | `report_open` | Opens a report in the app on this machine and returns its address |
+| `decisions_save` | Saves a page of decisions for the user to answer |
+| `decisions_wait` | Waits up to a set time for the user's answer on a decisions page; the agent calls it again until they answer |
 
 What each step means is on the module pages: [Memory](memory.md), [Curation](curation.md), [Migration](migration.md), [Journal](journal.md).

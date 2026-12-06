@@ -190,12 +190,26 @@ class FrameCall(Strict):
     """A memory-frame PostToolUse call: the `opened:` lines a recall or load printed, and who ran it."""
 
     session: str
-    agent: str = Field(default="", description="The hook event's agent_id; empty in the main session.")
+    agent: str = Field(
+        default="", description="The hook event's agent_id; empty in the main session, `unknown` from a client without."
+    )
     opened: list[OpenedLine]
     force: bool = False
     uncapped: bool = Field(
         default=False, description="Put every block in, past the hook's size cap; for a caller without that cap."
     )
+
+
+class DeliveredCall(Strict):
+    """A PostToolUse hook's call after an MCP memory_open: the memories its result put into the agent's context."""
+
+    session: str
+    agent: str = Field(default="", description="The hook event's agent_id; empty in the main session.")
+    files: list[str] = Field(min_length=1, description="The memories, as the open named them.")
+
+
+class Delivered(BaseModel):
+    files: list[str] = Field(description="The memories logged as put in; one that is no memory is left out.")
 
 
 class SeenCall(Strict):

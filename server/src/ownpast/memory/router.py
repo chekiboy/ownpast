@@ -29,6 +29,8 @@ from ownpast.memory.layout import MEMORY_DIR
 from ownpast.memory.schemas import (
     CurationBriefCall,
     CurationRefuteCall,
+    Delivered,
+    DeliveredCall,
     FidelityCall,
     FrameCall,
     Framed,
@@ -227,6 +229,13 @@ def recall_frame(call: FrameCall, service: MemoryServiceDep, identity: IdentityD
         uncapped=call.uncapped,
     )
     return Framed(context=context)
+
+
+@router.post("/recall/delivered", response_model=Delivered)
+def recall_delivered(call: DeliveredCall, service: MemoryServiceDep, identity: IdentityDep) -> Delivered:
+    """memory-frame after an MCP memory_open: the memories its result put into this agent's context, logged as inject
+    for that agent, since the MCP server cannot tell which agent called it."""
+    return Delivered(files=recall.delivered(service.roots(identity), call.session, call.agent, call.files))
 
 
 @router.post("/recall/guard", response_model=Guarded)

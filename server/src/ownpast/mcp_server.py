@@ -1,5 +1,6 @@
-"""ownpast over MCP: the calls the connector's skills make, each one API call with this identity's token. Decisions
-pages are not here: a session gets their answer by running `ownpast decisions wait`, whose exit wakes it.
+"""ownpast over MCP: the calls the connector's skills make, each one API call with this identity's token. A wait for
+the user (a decisions page's answer, a migration page's send) asks in short calls for a bounded time and is called
+again, since how long a client lets one tool call run is the client's.
 
 Only what a skill uses is here; a tool takes what its API route takes. The session is the client's when it names one
 (Claude Code passes CLAUDE_CODE_SESSION_ID to its MCP servers), else this process's own; recall, outcome, journal and
@@ -8,6 +9,7 @@ migration-plan calls are logged under it.
 
 import json
 import os
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -24,10 +26,12 @@ from pydantic import Field
 
 from ownpast import __version__
 from ownpast.config import Settings
-from ownpast.journal.schemas import CurationApplied
-from ownpast.memory.recall import OPEN_LINE
+from ownpast.handoff.store import WAIT_SECONDS
+from ownpast.journal.schemas import SLUG_PATTERN, CurationApplied
+from ownpast.memory.recall import OPEN_LINE, UNKNOWN_AGENT
 from ownpast.memory.schemas import MigrationSource
 from ownpast.platform.repo_key import repo_key
+from ownpast.reports.types.decisions import DecisionsBodyIn
 from ownpast.reports.types.journal import JournalBlockIn
 from ownpast.reports.types.memory_curation import CurationReportBodyIn
 from ownpast.reports.types.session_report import SessionReportBodyIn
@@ -56,7 +60,8 @@ unless changed since; journal_save_curation saves the rows, report_open shows th
 them: memory_save, memory_delete or memory_move, memory_fidelity before committing a merge, split or trim,
 journal_save_applied, and memory_lint again.
 Bringing memory in, only when the user asks: memory_migration_plan keeps the sources as a plan the user chooses from on
-its page, then memory_import with that plan."""
+its page, memory_migration_wait until the user sends it, then memory_import with that plan.
+Decisions the user should make on a page: decisions_save, report_open, then decisions_wait until they answer."""
 INSTRUCTIONS_BUDGET = 3900
 
 MCP_OPEN_LINE = (
@@ -77,10 +82,18 @@ Session = Annotated[
 Tags = Annotated[list[str], Field(description="Topics of the session.")]
 EntryDate = Annotated[date | None, Field(description="The file's day; today when left out.")]
 Purpose = Literal["recall", "save", "curate", "review"]
+WAIT_LOOK_SECONDS = WAIT_SECONDS / 5  # well inside the window in which the handoff store counts a session as waiting
+WaitSeconds = Annotated[
+    int, Field(ge=1, le=120, description="How long to wait in this call; call again while the user has not acted.")
+]
 DumpPurpose = Literal["curate", "review", "save"]
 
 
 Send = Callable[[str, str, bytes | None, dict[str, str]], tuple[int, bytes]]
+
+
+class UnreachableError(ToolError):
+    """The ownpast server did not answer, as during a restart."""
 
 
 def http_send(method: str, url: str, data: bytes | None, headers: dict[str, str]) -> tuple[int, bytes]:
@@ -91,7 +104,7 @@ def http_send(method: str, url: str, data: bytes | None, headers: dict[str, str]
     except urllib.error.HTTPError as err:
         return err.code, err.read()
     except urllib.error.URLError as err:
-        raise ToolError(f"ownpast does not answer on {url}: {err.reason}") from err
+        raise UnreachableError(f"ownpast does not answer on {url}: {err.reason}") from err
 
 
 class Api:
@@ -168,6 +181,23 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
     def text(answer: dict[str, Any]) -> str:
         return answer.get("text") or ""
 
+    def wait_for(path: str, body: dict[str, Any], field: str, seconds: int) -> Any:
+        """POST until the answer's `field` is set, every few seconds, for at most `seconds`; None when it is not."""
+        deadline = time.monotonic() + seconds
+        while True:
+            try:
+                answer, down = api.call("POST", path, body), None
+            except UnreachableError as err:
+                answer, down = {field: None}, err  # a restart only delays the wait
+            if answer[field]:
+                return answer
+            left = deadline - time.monotonic()
+            if left <= 0:
+                if down:
+                    raise down  # down to the last look: not a user who has not acted yet
+                return None
+            time.sleep(min(WAIT_LOOK_SECONDS, left))
+
     @mcp.tool(annotations=READ_ONLY)
     def identity_load() -> str:
         """This identity's personal core in full: who it is and how it works with the user. Call it before your first
@@ -233,6 +263,7 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
             "/memory/recall/frame",
             {
                 "session": this,
+                "agent": UNKNOWN_AGENT,
                 "opened": [{"file": opened["file"], "path": opened["path"]}],
                 "force": True,
                 "uncapped": True,
@@ -368,6 +399,21 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
         body = {"sources": [s.model_dump() for s in sources], "state": state, "session": this}
         return api.call("POST", "/memory/migration/plans", body)
 
+    @mcp.tool(annotations=WRITES)
+    def memory_migration_wait(
+        plan: Annotated[str, Field(min_length=1, description="The plan's id, as memory_migration_plan returned it.")],
+        seconds: WaitSeconds = 50,
+    ) -> str:
+        """Wait while the user chooses on the plan's page: the call composed from their send, or a line saying they have
+        not sent yet. Call it again at once while they have not, so the page hands the send to this session."""
+        handed = wait_for("/handoff/next", {"kind": "migration", "work": plan}, "call", seconds)
+        if handed is None:
+            stored = api.call("GET", f"/memory/migration/plans/{urllib.parse.quote(plan)}")["plan"]
+            if stored.get("groups") is None or stored.get("imported_at"):
+                return f"the user has not sent plan {plan} yet: call memory_migration_wait again"
+            # sent, but no wait took the call: none was asking then, or its answer went to a client that gave up
+        return f"the user sent plan {plan}: import it with memory_import, plan={plan}"
+
     @mcp.tool(annotations=DESTRUCTIVE)
     def memory_move_personal() -> Any:
         """Move the personal memory still at the memory root into personal/, in one commit."""
@@ -462,6 +508,39 @@ def build(settings: Settings, token: str, environ: Mapping[str, str] = os.enviro
     def journal_discarded() -> Any:
         """The proposals the user discarded in this identity's curation reports, and whether each file changed since."""
         return api.call("GET", "/curation/discarded")
+
+    @mcp.tool(annotations=WRITES)
+    def decisions_save(
+        slug: Annotated[str, Field(pattern=SLUG_PATTERN, description="A few words naming the page.")],
+        report: DecisionsBodyIn,
+        ticket: Annotated[str | None, Field(description="The ticket the decisions are about.")] = None,
+        session: Session = None,
+        tags: Tags = [],  # noqa: B006
+        entry_date: EntryDate = None,
+    ) -> Any:
+        """Save a page of decisions for the user; saving the same slug again replaces it until they answered. Open it
+        with report_open and wait for the answer with decisions_wait."""
+        body = {
+            "session": session or this,
+            "slug": slug,
+            "ticket": ticket,
+            "entry_date": entry_date,
+            "tags": tags,
+            "report": report.model_dump(mode="json"),
+        }
+        return api.call("POST", "/journal/decisions", body)
+
+    @mcp.tool(annotations=READ_ONLY)
+    def decisions_wait(
+        report_id: Annotated[str, Field(min_length=1, description="The page's id, as decisions_save returned it.")],
+        seconds: WaitSeconds = 50,
+    ) -> str:
+        """Wait while the user answers a decisions page: their answer, one line per row, or a line saying they have
+        not answered yet. Call it again while they have not."""
+        collected = wait_for("/journal/decisions/collect", {"report_id": report_id}, "sent", seconds)
+        if collected is None:
+            return f"the user has not answered {report_id} yet: call decisions_wait again"
+        return str(collected["text"])
 
     @mcp.tool(annotations=WRITES)
     def report_open(

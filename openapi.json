@@ -1256,6 +1256,54 @@
         "title": "DecisionsSent",
         "type": "object"
       },
+      "Delivered": {
+        "properties": {
+          "files": {
+            "description": "The memories logged as put in; one that is no memory is left out.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "title": "Delivered",
+        "type": "object"
+      },
+      "DeliveredCall": {
+        "additionalProperties": false,
+        "description": "A PostToolUse hook's call after an MCP memory_open: the memories its result put into the agent's context.",
+        "properties": {
+          "agent": {
+            "default": "",
+            "description": "The hook event's agent_id; empty in the main session.",
+            "title": "Agent",
+            "type": "string"
+          },
+          "files": {
+            "description": "The memories, as the open named them.",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Files",
+            "type": "array"
+          },
+          "session": {
+            "title": "Session",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session",
+          "files"
+        ],
+        "title": "DeliveredCall",
+        "type": "object"
+      },
       "Discarded": {
         "properties": {
           "actions": {
@@ -1635,7 +1683,7 @@
         "properties": {
           "agent": {
             "default": "",
-            "description": "The hook event's agent_id; empty in the main session.",
+            "description": "The hook event's agent_id; empty in the main session, `unknown` from a client without.",
             "title": "Agent",
             "type": "string"
           },
@@ -7668,6 +7716,53 @@
           }
         ],
         "summary": "Outcome Record",
+        "tags": [
+          "memory"
+        ]
+      }
+    },
+    "/api/v1/memory/recall/delivered": {
+      "post": {
+        "description": "memory-frame after an MCP memory_open: the memories its result put into this agent's context, logged as inject\nfor that agent, since the MCP server cannot tell which agent called it.",
+        "operationId": "recall_delivered",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeliveredCall"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Delivered"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Recall Delivered",
         "tags": [
           "memory"
         ]
