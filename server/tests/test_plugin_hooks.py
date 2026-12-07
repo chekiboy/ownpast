@@ -1,18 +1,16 @@
-import importlib.machinery
-import importlib.util
 import io
 import json
 import os
 import re
 import subprocess
 import sys
-import types
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from ownpast.memory.layout import HOOK_CAP
+from tests.conftest import load_hook
 
 PLUGIN = Path(__file__).resolve().parents[2] / "connectors" / "claude_code"
 
@@ -53,14 +51,6 @@ def test_the_per_message_note_names_the_skill_tool_call_not_a_shell_command() ->
         ' `index task="<what this message asks for>"`'
     )
     assert "run memory-recall" not in note
-
-
-def load_hook(monkeypatch: pytest.MonkeyPatch, file_name: str) -> types.ModuleType:
-    monkeypatch.syspath_prepend(str(PLUGIN / "hooks"))
-    loader = importlib.machinery.SourceFileLoader(file_name.replace("-", "_"), str(PLUGIN / "hooks" / file_name))
-    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
-    loader.exec_module(module)
-    return module
 
 
 def load_subagent_start(monkeypatch: pytest.MonkeyPatch, text: str) -> Any:

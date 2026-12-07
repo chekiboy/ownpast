@@ -1,25 +1,12 @@
-import importlib.machinery
-import importlib.util
 import io
 import json
 import os
-import types
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-HOOKS = Path(__file__).resolve().parents[2] / "connectors" / "claude_code" / "hooks"
-
-
-def load_hook(monkeypatch: pytest.MonkeyPatch, file_name: str) -> types.ModuleType:
-    monkeypatch.syspath_prepend(str(HOOKS))
-    loader = importlib.machinery.SourceFileLoader(file_name.replace("-", "_"), str(HOOKS / file_name))
-    spec = importlib.util.spec_from_loader(loader.name, loader)
-    assert spec
-    module = importlib.util.module_from_spec(spec)
-    loader.exec_module(module)
-    return module
+from tests.conftest import load_hook
 
 
 @pytest.fixture
@@ -34,15 +21,12 @@ def write_guard(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any:
     return module
 
 
-def run_main(module: Any, monkeypatch: pytest.MonkeyPatch, event: dict[str, Any]) -> str:
+def run_main(module: Any, monkeypatch: pytest.MonkeyPatch, event: dict[str, Any] | str) -> str:
     out = io.StringIO()
-    monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps(event)))
+    monkeypatch.setattr("sys.stdin", io.StringIO(event if isinstance(event, str) else json.dumps(event)))
     monkeypatch.setattr("sys.stdout", out)
     module.main()
     return out.getvalue()
-
-
-# recall-guard: which paths a shell command reads
 
 
 @pytest.mark.parametrize(
@@ -87,6 +71,12 @@ def test_nested_cuts_a_command_at_substitutions_and_groups(recall_guard: Any) ->
     [
         (["cat", "a.md", "b.md"], ["a.md", "b.md"]),
         (["head", "-5", "a.md"], ["a.md"]),
+        (["tail", "a.md"], ["a.md"]),
+        (["less", "a.md"], ["a.md"]),
+        (["more", "a.md"], ["a.md"]),
+        (["bat", "a.md"], ["a.md"]),
+        (["awk", "1", "a.md"], ["1", "a.md"]),
+        (["nl", "a.md"], ["a.md"]),
         (["X=1", "time", "cat", "a.md"], ["a.md"]),
         (["/bin/cat", "a.md"], ["a.md"]),
         (["cat", "a.md", ">", "out.md"], ["a.md"]),
@@ -122,6 +112,7 @@ def test_expand_fills_known_variables_and_home_and_keeps_unknown_ones(recall_gua
         ('cat "a b.md"', ["a b.md"]),
         ("cd notes && cat a.md", ["notes/a.md"]),
         ("pushd notes; cat a.md", ["notes/a.md"]),
+        ("{ cd notes; cat a.md; }", ["notes/a.md"]),
         ("D=notes; cat $D/a.md", ["notes/a.md"]),
         ("export D=notes; cat ${D}/a.md", ["notes/a.md"]),
         ("echo $(cat a.md)", ["a.md"]),
@@ -139,10 +130,20 @@ def test_bash_reads_follows_cds_assignments_and_nesting(
     assert recall_guard.bash_reads(command, cwd, {}) == [os.path.join(cwd, p) for p in read]
 
 
-def test_bash_reads_follows_a_cd_inside_a_group(recall_guard: Any, tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("command", "read"),
+    [
+        ("(cd notes; cat a.md)", "notes/a.md"),
+        ('cat "a(1).md"', "a(1).md"),
+        ("cat a.md 'x", "a.md"),
+    ],
+)
+def test_bash_reads_finds_the_read_among_the_pieces_it_also_returns(
+    recall_guard: Any, tmp_path: Path, command: str, read: str
+) -> None:
     cwd = os.path.realpath(tmp_path)
 
-    assert os.path.join(cwd, "notes", "a.md") in recall_guard.bash_reads("(cd notes; cat a.md)", cwd, {})
+    assert os.path.join(cwd, read) in recall_guard.bash_reads(command, cwd, {})
 
 
 def test_bash_reads_without_a_cd_target_goes_home(recall_guard: Any, tmp_path: Path) -> None:
@@ -164,9 +165,6 @@ def test_bash_reads_takes_variables_from_the_environment_it_is_given(recall_guar
     cwd = os.path.realpath(tmp_path)
 
     assert recall_guard.bash_reads("cat $MEM/a.md", cwd, {"MEM": "store"}) == [os.path.join(cwd, "store", "a.md")]
-
-
-# recall-guard: what main asks the server and answers
 
 
 @pytest.fixture
@@ -195,6 +193,17 @@ def test_a_read_of_a_memory_file_is_asked_about_and_declined(
     answer = json.loads(out)["hookSpecificOutput"]
     assert answer["permissionDecision"] == "deny"
     assert "open file=acme/shop/note.md" in answer["permissionDecisionReason"]
+
+
+def test_a_read_path_under_home_is_asked_about_resolved(
+    recall_guard: Any, guard_calls: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    event = {"cwd": "/", "tool_name": "Read", "tool_input": {"file_path": "~/note.md"}}
+
+    run_main(recall_guard, monkeypatch, event)
+
+    assert guard_calls[0][1]["paths"] == [os.path.join(os.path.realpath(tmp_path), "note.md")]
 
 
 def test_a_bash_read_is_asked_about_with_must_exist(
@@ -248,16 +257,20 @@ def test_a_read_the_server_lets_through_prints_nothing(
 
 
 def test_input_that_is_not_an_event_prints_nothing(recall_guard: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    out = io.StringIO()
-    monkeypatch.setattr("sys.stdin", io.StringIO("not json"))
-    monkeypatch.setattr("sys.stdout", out)
-
-    recall_guard.main()
-
-    assert out.getvalue() == ""
+    assert run_main(recall_guard, monkeypatch, "not json") == ""
 
 
-# memory-write-guard: which paths a shell command writes
+def test_a_command_the_parser_fails_on_prints_nothing_and_asks_nothing(
+    recall_guard: Any, guard_calls: list[tuple[str, Any]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def fail(command: str, cwd: str, env: dict[str, str]) -> list[str]:
+        raise ValueError("embedded null byte")
+
+    monkeypatch.setattr(recall_guard, "bash_reads", fail)
+    event = {"tool_name": "Bash", "tool_input": {"command": "cat a.md"}}
+
+    assert run_main(recall_guard, monkeypatch, event) == ""
+    assert guard_calls == []
 
 
 @pytest.mark.parametrize(
@@ -295,12 +308,8 @@ def test_write_targets_of_an_unbalanced_quote_still_finds_the_redirect(write_gua
     assert write_guard.write_targets("echo 'x > a.md") == ["a.md"]
 
 
-# memory-write-guard: which dirs are guarded
-
-
 def test_guarded_names_the_auto_memory_and_the_agent_memory_dirs(write_guard: Any, tmp_path: Path) -> None:
-    config = os.path.realpath(tmp_path / "config")
-    write_guard.CONFIG = config
+    config = os.path.realpath(write_guard.CONFIG)
     cwd = str(tmp_path)
 
     assert write_guard.guarded(f"{config}/projects/acme-shop/memory/note.md", cwd) == "auto-memory"
@@ -315,11 +324,10 @@ def test_guarded_names_the_auto_memory_and_the_agent_memory_dirs(write_guard: An
 
 
 def test_guarded_follows_the_auto_memory_directory_setting(write_guard: Any, tmp_path: Path) -> None:
-    config = tmp_path / "config"
+    config = Path(write_guard.CONFIG)
     config.mkdir()
     custom = tmp_path / "my-memory"
     (config / "settings.json").write_text(json.dumps({"autoMemoryDirectory": str(custom)}))
-    write_guard.CONFIG = str(config)
 
     assert write_guard.guarded(str(custom / "note.md"), str(tmp_path)) == "auto-memory"
     assert write_guard.guarded(str(custom), str(tmp_path)) == "auto-memory"
@@ -327,15 +335,11 @@ def test_guarded_follows_the_auto_memory_directory_setting(write_guard: Any, tmp
 
 
 def test_guarded_ignores_a_settings_file_it_cannot_read(write_guard: Any, tmp_path: Path) -> None:
-    config = tmp_path / "config"
+    config = Path(write_guard.CONFIG)
     config.mkdir()
     (config / "settings.json").write_text("not json")
-    write_guard.CONFIG = str(config)
 
     assert write_guard.guarded(str(tmp_path / "note.md"), str(tmp_path)) is None
-
-
-# memory-write-guard: what main declines
 
 
 @pytest.fixture
@@ -394,6 +398,18 @@ def test_a_bash_write_into_the_auto_memory_is_answered(
     assert answered == [(path, "auto-memory")]
 
 
+def test_a_bash_write_under_home_into_the_auto_memory_is_answered(
+    write_guard: Any, answered: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setattr(write_guard, "CONFIG", str(tmp_path / ".claude"))
+    command = "echo x > ~/.claude/projects/acme-shop/memory/note.md"
+
+    run_main(write_guard, monkeypatch, {"cwd": "/", "tool_name": "Bash", "tool_input": {"command": command}})
+
+    assert answered == [("~/.claude/projects/acme-shop/memory/note.md", "auto-memory")]
+
+
 @pytest.mark.parametrize(
     "command",
     [
@@ -405,7 +421,7 @@ def test_a_bash_write_into_the_auto_memory_is_answered(
         "echo 'echo hi > {m}' | wc -c",
     ],
 )
-def test_reads_deletes_moves_out_and_heredoc_text_pass(
+def test_a_bash_call_that_writes_nothing_into_the_memory_dirs_passes(
     write_guard: Any, answered: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch, command: str
 ) -> None:
     path = memory_file(write_guard)
@@ -418,11 +434,5 @@ def test_reads_deletes_moves_out_and_heredoc_text_pass(
 def test_the_write_guard_ignores_input_that_is_not_an_event(
     write_guard: Any, answered: list[tuple[str, str]], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    out = io.StringIO()
-    monkeypatch.setattr("sys.stdin", io.StringIO("[]"))
-    monkeypatch.setattr("sys.stdout", out)
-
-    write_guard.main()
-
-    assert out.getvalue() == ""
+    assert run_main(write_guard, monkeypatch, "[]") == ""
     assert answered == []
