@@ -1,5 +1,8 @@
 import hashlib
+import importlib.machinery
+import importlib.util
 import os
+import types
 from pathlib import Path
 
 import pytest
@@ -10,6 +13,17 @@ from ownpast.main import create_app
 
 TOKEN = "test-token"
 CLAUDE_TOKEN = "claude-test-token"
+HOOKS = Path(__file__).resolve().parents[2] / "connectors" / "claude_code" / "hooks"
+
+
+def load_hook(monkeypatch: pytest.MonkeyPatch, file_name: str) -> types.ModuleType:
+    monkeypatch.syspath_prepend(str(HOOKS))
+    loader = importlib.machinery.SourceFileLoader(file_name.replace("-", "_"), str(HOOKS / file_name))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    assert spec
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
 
 
 def write(path: Path, text: str) -> Path:
