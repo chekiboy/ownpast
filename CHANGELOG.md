@@ -10,7 +10,7 @@ What changed in each version of Ownpast (called Whaat before 0.6). The format fo
 
 ### Changed
 
-- **The plugin's hooks start through `ownpast-hook`, with no uv.** The new command runs a hook from the scripts the package itself carries. In an install, `connect` and a server start write its full path into the plugin's copy, so starting a hook needs neither uv nor the command on the path; in a clone, the hooks run the clone's `server/.venv/bin/ownpast-hook`, which the first `ownpast` command or server start through uv puts in place. A session start that finds the server stopped still starts it through uv, as before.
+- **The plugin's hooks start through `ownpast-hook`, with no uv.** The new command runs a hook from the scripts the package itself carries. In an install, `connect` and a server start write its full path into the plugin's copy, so starting a hook needs neither uv nor the command on the path; in a clone, the hooks run the clone's `server/.venv/bin/ownpast-hook`, which the first `ownpast` command or server start through uv puts in place. A session start that finds the server stopped starts it with the install's own `ownpast`, also without uv; in a clone it still starts it through `uv run`, so the clone's environment follows a pull.
 - **A release also runs the UI's checks:** Biome and vitest run in the release job before the build.
 - **The UI's end-to-end tests run only against a test instance.** They stop unless `OWNPAST_INSTANCE` names an instance other than the live one and `OWNPAST_PORT` gives its port, and the instance they start serves a few sample reports, so they no longer read or depend on your own data.
 

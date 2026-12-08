@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import urllib.error
 import urllib.request
 
@@ -82,16 +83,14 @@ def call(path: str, payload: dict[str, object] | None = None) -> dict[str, objec
 
 
 def ownpast_command():
-    """The ownpast CLI as an argv that runs without bash, which a Windows hook may not have."""
+    """The ownpast CLI as an argv that runs without bash, which a Windows hook may not have: a clone's through uv, so
+    its environment follows a pull; an install's beside the Python running this hook, which is that install's own."""
     in_checkout = os.path.basename(os.path.dirname(PLUGIN)) == "connectors" and os.path.isfile(
         os.path.join(SERVER, "pyproject.toml")
     )
     if in_checkout:
         return ["uv", "run", "--quiet", "--project", SERVER, "ownpast"]
-    no_color = {**os.environ, "NO_COLOR": "1"}
-    answer = subprocess.run(["uv", "tool", "dir"], capture_output=True, text=True, timeout=10, check=True, env=no_color)
-    tools = answer.stdout.strip()
-    return [os.path.join(tools, "ownpast", "Scripts" if WINDOWS else "bin", "ownpast")]
+    return [os.path.join(os.path.dirname(sys.executable), "ownpast")]
 
 
 def ensure_server():
