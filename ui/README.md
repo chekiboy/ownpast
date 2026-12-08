@@ -5,7 +5,7 @@ The web UI: React 19, Vite, TanStack Router and Query, Tailwind and shadcn/ui, w
 ```
 pnpm install
 pnpm build        # type-check and build into dist/, which the server serves under /ui
-pnpm dev          # http://localhost:5173, /api proxied to the server (OWNPAST_SERVER, default http://127.0.0.1:1111)
+pnpm dev          # http://localhost:5173, /api proxied to the server (OWNPAST_SERVER, else port OWNPAST_PORT, else 1111)
 pnpm api          # regenerate src/client after the server's openapi.json changed
 pnpm check        # Biome lint and format
 pnpm typecheck
