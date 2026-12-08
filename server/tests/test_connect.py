@@ -30,8 +30,7 @@ from ownpast.git import GitCommitter
 from ownpast.identities.registry import IdentityRegistry
 from ownpast.main import create_app
 from ownpast.security import load_or_create_token
-
-CHECKOUT_RUNNER = "${CLAUDE_PLUGIN_ROOT}/../../server/.venv/bin/ownpast-hook"
+from tests.conftest import CHECKOUT_HOOK_RUNNER
 
 
 def test_the_connector_joins_the_other_plugin_folders_once_and_last() -> None:
@@ -125,7 +124,7 @@ def installed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     (packaged / "scripts").mkdir()
     (packaged / "scripts" / "ownpast").write_text("packaged")
     (packaged / "hooks").mkdir()
-    hook = {"type": "command", "command": CHECKOUT_RUNNER, "args": ["recall-guard"]}
+    hook = {"type": "command", "command": CHECKOUT_HOOK_RUNNER, "args": ["recall-guard"]}
     (packaged / "hooks" / "hooks.json").write_text(json.dumps({"hooks": {"PreToolUse": [{"hooks": [hook]}]}}))
     monkeypatch.setattr(agent, "IN_CHECKOUT", False)
     monkeypatch.setattr(agent, "CONNECTOR", packaged)
@@ -159,7 +158,7 @@ def test_the_copy_s_hooks_run_this_install_s_ownpast_hook_by_its_full_path(
         return [hook["command"] for groups in hooks.values() for group in groups for hook in group["hooks"]]
 
     assert commands(plugin) == [str(runner)]
-    assert commands(installed) == [CHECKOUT_RUNNER]
+    assert commands(installed) == [CHECKOUT_HOOK_RUNNER]
 
 
 def test_the_copy_stays_while_its_version_matches_and_is_replaced_by_another_version(

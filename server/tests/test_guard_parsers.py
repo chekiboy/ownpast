@@ -75,7 +75,6 @@ def test_nested_cuts_a_command_at_substitutions_and_groups(recall_guard: Any) ->
         (["less", "a.md"], ["a.md"]),
         (["more", "a.md"], ["a.md"]),
         (["bat", "a.md"], ["a.md"]),
-        (["awk", "1", "a.md"], ["1", "a.md"]),
         (["nl", "a.md"], ["a.md"]),
         (["X=1", "time", "cat", "a.md"], ["a.md"]),
         (["/bin/cat", "a.md"], ["a.md"]),
@@ -135,6 +134,7 @@ def test_bash_reads_follows_cds_assignments_and_nesting(
     [
         ("(cd notes; cat a.md)", "notes/a.md"),
         ('cat "a(1).md"', "a(1).md"),
+        ("awk 1 a.md", "a.md"),
         ("cat a.md 'x", "a.md"),
     ],
 )

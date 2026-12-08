@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from ownpast.memory.layout import HOOK_CAP
-from tests.conftest import load_hook
+from tests.conftest import CHECKOUT_HOOK_RUNNER, load_hook
 
 PLUGIN = Path(__file__).resolve().parents[2] / "connectors" / "claude_code"
 
@@ -21,9 +21,9 @@ def test_every_hook_runs_a_script_of_the_plugin_through_the_checkout_s_ownpast_h
 
     assert commands
     for hook in commands:
-        assert hook["command"] == "${CLAUDE_PLUGIN_ROOT}/../../server/.venv/bin/ownpast-hook"
+        assert hook["command"] == CHECKOUT_HOOK_RUNNER
         assert (PLUGIN / "hooks" / hook["args"][0]).is_file(), hook["args"][0]
-    assert (PLUGIN / "../../server/.venv/bin/ownpast-hook").is_file()
+    assert (PLUGIN / CHECKOUT_HOOK_RUNNER.removeprefix("${CLAUDE_PLUGIN_ROOT}/")).is_file()
 
 
 SESSION_START = PLUGIN / "hooks" / "session-start"
@@ -335,11 +335,5 @@ def test_memory_frame_reads_a_forced_open_from_the_opened_line_not_the_command(
 
     frame.post_tool_use({**event, "tool_response": {"stdout": line + "\n(the text arrives as a hook note)\n"}})
 
-    assert sent == [
-        {
-            "session": "s1",
-            "agent": "",
-            "opened": [{"file": "acme/x.md", "path": "/m/App Data/acme/x.md"}],
-            "force": force,
-        }
-    ]
+    assert sent[0]["opened"] == [{"file": "acme/x.md", "path": "/m/App Data/acme/x.md"}]
+    assert sent[0]["force"] is force

@@ -17,6 +17,7 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 1111
 OTHER_INSTANCE_PORT = 1112
 TIMEOUT_SECONDS = 2.0
+# the plugin Claude Code loaded, whose scripts/ownpast the hooks name; ownpast-hook runs this file from elsewhere
 PLUGIN = os.environ.get("CLAUDE_PLUGIN_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLI = os.path.join(PLUGIN, "scripts", "ownpast")
 SERVER = os.path.normpath(os.path.join(PLUGIN, "..", "..", "server"))

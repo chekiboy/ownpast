@@ -3,7 +3,8 @@
 the context.
 
 A tool result reaches the model as data; hook context arrives as a separate note from the harness, so the memory a
-recall opens comes as a note. Only an `opened: <file> -> <path>` line or an index answer's header reaches the server;
+recall opens comes as a note, again after `force=1`. Only an `opened: <file> -> <path> [force=1]` line or an index answer's
+header reaches the server;
 any other Bash call costs no request.
 """
 
@@ -15,7 +16,7 @@ import sys
 
 import ownpast_hook
 
-OPENED = re.compile(r"^opened: (\S+) -> (/.+?\.md)( force=1)?$", re.M)
+OPENED = re.compile(r"^opened: (\S+) -> (/.+\.md)( force=1)?$", re.M)
 PART = re.compile(r"^index ([0-9a-f]{12}) part (\d+)/(\d+)\b", re.M)
 UNCHANGED = re.compile(r"^index ([0-9a-f]{12}) unchanged since \S+ \((\d+) parts\)", re.M)
 CHANGED = re.compile(r"^index ([0-9a-f]{12}) \((\d+) parts\) changed since index ([0-9a-f]{12}) \((\d+) parts\)", re.M)
@@ -71,7 +72,7 @@ def post_tool_use(event):
             "session": event.get("session_id") or "",
             "agent": event.get("agent_id") or "",
             "opened": [{"file": rel, "path": path} for rel, path, _ in opened],
-            "force": any(force for *_, force in opened),
+            "force": any(force for _, _, force in opened),
         },
     )
     context = "\n".join([*notes, *([framed["context"]] if framed and framed.get("context") else [])])

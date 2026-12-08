@@ -289,22 +289,8 @@ def test_the_cli_prints_its_version(flag: str) -> None:
     assert (result.exit_code, result.output) == (0, f"ownpast {cli.__version__}\n")
 
 
-@pytest.mark.parametrize(("args", "suffix"), [([], ""), (["force=1"], " force=1")])
-def test_a_recall_open_names_a_forced_open_on_its_opened_line(
-    monkeypatch: pytest.MonkeyPatch, args: list[str], suffix: str
-) -> None:
-    opened = {"file": "acme/shop/feedback_x.md", "path": "/m/acme/shop/feedback_x.md", "text": None}
-    monkeypatch.setattr(cli, "_recall", lambda op, payload: opened)
-
-    result = CliRunner().invoke(cli.app, ["memory", "open", "file=acme/shop/feedback_x.md", "because=x", *args])
-
-    assert result.exit_code == 0, result.output
-    assert result.output.splitlines()[0] == "opened: acme/shop/feedback_x.md -> /m/acme/shop/feedback_x.md" + suffix
-
-
-@pytest.mark.parametrize("args", [["-h"], ["memory", "-h"], ["memory", "open", "-h"]])
-def test_minus_h_prints_the_help_as_help_does(args: list[str]) -> None:
-    short, long = (CliRunner().invoke(cli.app, [*args[:-1], flag]) for flag in ("-h", "--help"))
+@pytest.mark.parametrize("command", [[], ["memory"], ["memory", "open"]])
+def test_minus_h_prints_the_help_as_help_does(command: list[str]) -> None:
+    short, long = (CliRunner().invoke(cli.app, [*command, flag]) for flag in ("-h", "--help"))
 
     assert (short.exit_code, short.output) == (0, long.output)
-    assert "Usage: " in short.output

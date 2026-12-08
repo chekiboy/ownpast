@@ -10,7 +10,7 @@ pnpm api          # regenerate src/client after the server's openapi.json change
 pnpm check        # Biome lint and format
 pnpm typecheck
 pnpm test         # Vitest
-pnpm e2e          # Playwright; starts the Ownpast server and the dev server
+OWNPAST_INSTANCE=e2e OWNPAST_PORT=1113 pnpm e2e   # Playwright on a test instance with sample reports, never the live one
 ```
 
 - **The token.** A built UI holds no token: the server writes its admin token into the `index.html` it serves, so one build works behind any instance. The dev server fills it in itself, from `OWNPAST_TOKEN`, else the `token` file in `OWNPAST_STATE_DIR`, else in the folder `uv run ownpast state-dir` names for this system.
