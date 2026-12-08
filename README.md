@@ -1,5 +1,14 @@
 # Ownpast
 
+[![PyPI downloads](https://img.shields.io/pepy/dt/ownpast?label=PyPI%20downloads)](https://pepy.tech/projects/ownpast)
+[![npm downloads](https://img.shields.io/npm/dm/ownpast?label=npm%20downloads)](https://www.npmjs.com/package/ownpast)
+[![License: BUSL-1.1](https://img.shields.io/badge/license-BUSL--1.1-blue)](https://github.com/chekiboy/ownpast/blob/main/LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://pypi.org/project/ownpast/)
+![Platform: macOS | Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey)
+[![Release](https://img.shields.io/github/actions/workflow/status/chekiboy/ownpast/release.yml?label=release)](https://github.com/chekiboy/ownpast/actions/workflows/release.yml)
+[![Last commit](https://img.shields.io/github/last-commit/chekiboy/ownpast/develop)](https://github.com/chekiboy/ownpast/commits/develop)
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/chekiboy/ownpast)
+
 *Not just an agent. An agent with a past.*
 
 Ownpast, formerly Whaat, is an **AI Identity Runtime**: a local-first system that gives AI agents persistent memory and identity continuity across sessions. It keeps an agent's memory, journal, history and session lifecycle on your own machine, so the identity does not start from zero every time a new session begins. Ownpast is for everyone who works with AI agents over time, developers included: anyone who wants more than a transcript or a pile of notes, and an agent whose past can inform its present while its memories stay inspectable, correctable and under their control. It runs on macOS and has been tested on Linux in a container, connects to Claude Code through a plugin and to any MCP (Model Context Protocol) client through its MCP server, and keeps every memory as a plain markdown file in a local Git repository.
