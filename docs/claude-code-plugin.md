@@ -25,7 +25,7 @@ Details: [Memory](memory.md), [Curation](curation.md), [Migration](migration.md)
 
 ## Hooks
 
-Hooks are small scripts Claude Code runs by itself at fixed moments, such as a session start or a file read. Each runs through uv in exec form (`uv run --no-project --no-config python -B <hook>`), so it needs no shell and no particular name for Python, on any system, and the session repo's Python pins do not reach it. `-B` keeps Python from writing bytecode into the plugin folder, which `connect` replaces while sessions run. Exec-form hooks need Claude Code 2.1.139 or newer. Ownpast's hooks never stop the session: when they decline something, they answer with what to do instead.
+Hooks are small scripts Claude Code runs by itself at fixed moments, such as a session start or a file read. Each runs through the `ownpast-hook` command in exec form (`ownpast-hook <hook>`), so it needs no shell, no uv and no particular name for Python, and the session repo's Python pins do not reach it. In an install, the plugin's copy names the `ownpast-hook` that installed Ownpast put in place, by its full path; in a clone, the clone's `server/.venv`, which the first `ownpast` command or server start through uv creates. `ownpast-hook` runs the hook scripts the package itself carries, not the plugin copy that `connect` replaces while sessions run. Exec-form hooks need Claude Code 2.1.139 or newer. Ownpast's hooks never stop the session: when they decline something, they answer with what to do instead, and a hook that fails, or cannot start at all, lets the session go on.
 
 | Hook | When | What it does |
 |---|---|---|
@@ -41,7 +41,7 @@ Hooks are small scripts Claude Code runs by itself at fixed moments, such as a s
 
 The skills run the `ownpast` commands through the plugin's `scripts/ownpast`: in a clone it runs the clone's code with `uv run`, and in an install it runs the command `uv tool install` put in place. Every command talks to the Ownpast server on `127.0.0.1` and may start it. Inside Claude Code's sandbox that fails: the server is out of reach, and the state folder and uv's cache cannot be written. Allow the `ownpast` commands, either by letting them run outside the sandbox or by allowing the server's port, the state folder and uv's cache (`uv cache dir`) in the sandbox settings (`/sandbox`). A command that can neither reach nor start the server says so and names the port and the state folder; when uv's cache is not writable, uv itself stops first, with its own error.
 
-The hooks run outside the Bash tool, through uv, so the sandbox does not stop them.
+The hooks run outside the Bash tool, so the sandbox does not stop them.
 
 ## Why a recall rule in `CLAUDE.md` too
 

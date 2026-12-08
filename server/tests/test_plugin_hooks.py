@@ -9,24 +9,24 @@ from typing import Any
 
 import pytest
 
+from ownpast.agent import CHECKOUT_HOOK_RUNNER
 from ownpast.memory.layout import HOOK_CAP
 from tests.conftest import load_hook
 
 PLUGIN = Path(__file__).resolve().parents[2] / "connectors" / "claude_code"
 
 
-def test_every_hook_runs_its_script_through_uv_without_the_session_repo_s_python_pins_or_uv_settings() -> None:
+def test_every_hook_runs_a_script_of_the_plugin_through_the_checkout_s_ownpast_hook() -> None:
     hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
     commands = [hook for groups in hooks.values() for group in groups for hook in group["hooks"]]
 
     assert commands
     for hook in commands:
-        assert (hook["command"], hook["args"][:6]) == (
-            "uv",
-            ["run", "--no-project", "--no-config", "--quiet", "python", "-B"],
-        )
-        script = hook["args"][6].replace("${CLAUDE_PLUGIN_ROOT}", str(PLUGIN))
-        assert Path(script).is_file(), script
+        assert hook["command"] == CHECKOUT_HOOK_RUNNER
+        assert (PLUGIN / "hooks" / hook["args"][0]).is_file(), hook["args"][0]
+    assert (PLUGIN / CHECKOUT_HOOK_RUNNER.removeprefix("${CLAUDE_PLUGIN_ROOT}/")).resolve().parent == (
+        PLUGIN.parents[1] / "server" / ".venv" / "bin"
+    )
 
 
 SESSION_START = PLUGIN / "hooks" / "session-start"
@@ -173,7 +173,7 @@ def test_every_subagent_part_with_its_head_and_the_index_call_stays_within_the_h
 def test_session_start_puts_in_the_core_and_the_map_but_no_index_part() -> None:
     hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
 
-    levels = [hook["args"][8:10] for group in hooks["SessionStart"] for hook in group["hooks"]]
+    levels = [hook["args"][2:4] for group in hooks["SessionStart"] for hook in group["hooks"]]
 
     assert levels == [["map", "1/1"], ["personal", "1/3"], ["personal", "2/3"], ["personal", "3/3"]]
 
@@ -312,6 +312,6 @@ def test_memory_frame_names_the_agent_of_an_mcp_open_and_puts_no_text_in_again(
 def test_an_mcp_memory_open_runs_memory_frame_after_it(tool: str) -> None:
     hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["PostToolUse"]
 
-    scripts = [h["args"][6] for g in hooks if re.fullmatch(g["matcher"], tool) for h in g["hooks"]]
+    scripts = [h["args"][0] for g in hooks if re.fullmatch(g["matcher"], tool) for h in g["hooks"]]
 
-    assert scripts == ["${CLAUDE_PLUGIN_ROOT}/hooks/memory-frame"]
+    assert scripts == ["memory-frame"]

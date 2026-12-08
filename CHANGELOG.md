@@ -2,6 +2,16 @@
 
 What changed in each version of Ownpast (called Whaat before 0.6). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, a new minor version (0.2, 0.3) may change the API, the CLI or the file formats.
 
+## Unreleased
+
+### Changed
+
+- **The plugin's hooks run through `ownpast-hook`, with no uv at run time.** The new command runs a hook from the scripts the package itself carries. In an install, `connect` and a server start write its full path into the plugin's copy, so the hooks need neither uv nor the command on the path; in a clone, the hooks run the clone's `server/.venv/bin/ownpast-hook`, which the first `ownpast` command or server start through uv puts in place.
+
+### Fixed
+
+- **A hook that fails no longer blocks the session.** A hook started through uv exited 2 when uv failed or the hook's script was missing, for instance while a plugin refresh replaced the copy, and Claude Code takes exit 2 as a block: every tool call, prompt or compaction was refused until it passed. `ownpast-hook` never exits 2, and a hook that cannot start at all is, by Claude Code's hooks documentation, a non-blocking error.
+
 ## 0.7.0 (2026-12-06)
 
 ### Added

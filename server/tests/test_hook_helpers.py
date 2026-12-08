@@ -157,3 +157,13 @@ def test_the_hooks_look_for_the_server_where_the_server_listens_and_read_its_set
         config.LIVE_INSTANCE,
         config.SETTING_PREFIXES,
     )
+
+
+def test_the_hooks_name_the_plugin_claude_code_runs_them_for_else_their_own_folder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("CLAUDE_PLUGIN_ROOT", str(tmp_path / "state" / "connector"))
+    assert str(tmp_path / "state" / "connector" / "scripts" / "ownpast") == hook().CLI
+
+    monkeypatch.delenv("CLAUDE_PLUGIN_ROOT")
+    assert str(HOOK.parents[1] / "scripts" / "ownpast") == hook().CLI
