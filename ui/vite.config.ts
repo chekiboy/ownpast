@@ -6,11 +6,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
-
-/** A setting under its name, else under its name before 0.6 (read until 1.0), as the server reads them. */
-function setting(name: string): string | undefined {
-  return process.env[`OWNPAST_${name}`] || process.env[`WHAAT_${name}`] || undefined;
-}
+import { setting } from "./settings";
 
 const SERVER = setting("SERVER") ?? `http://127.0.0.1:${setting("PORT") ?? 1111}`;
 

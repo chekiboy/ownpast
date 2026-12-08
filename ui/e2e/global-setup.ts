@@ -1,9 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
+import { setting } from "../settings";
 
 export default function globalSetup() {
-  const instance = process.env.OWNPAST_INSTANCE || process.env.WHAAT_INSTANCE;
-  const port = process.env.OWNPAST_PORT || process.env.WHAAT_PORT;
+  const instance = setting("INSTANCE");
+  const port = setting("PORT");
   if (!instance || instance === "live" || !port) {
     throw new Error(
       "e2e runs against a test instance, never the live one: set OWNPAST_INSTANCE (e.g. e2e) and OWNPAST_PORT (e.g. 1113)",
