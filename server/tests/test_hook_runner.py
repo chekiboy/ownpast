@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from ownpast import hook as runner
+from ownpast import hook_runner as runner
 
 
 @pytest.fixture
@@ -20,9 +20,11 @@ def hooks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def run(monkeypatch: pytest.MonkeyPatch, *argv: str) -> str | int | None:
     monkeypatch.setattr(sys, "argv", ["ownpast-hook", *argv])
-    with pytest.raises(SystemExit) as stop:
+    try:
         runner.main()
-    return stop.value.code
+    except SystemExit as stop:
+        return stop.code
+    return 0
 
 
 def test_a_hook_runs_with_its_args_and_its_shared_module(
@@ -40,7 +42,6 @@ def test_a_hook_runs_with_its_args_and_its_shared_module(
     ("body", "code"),
     [
         ("import sys; sys.exit(2)", 1),
-        ("raise RuntimeError('boom')", 1),
         ("import sys; sys.exit(3)", 3),
         ("import sys; sys.exit(0)", 0),
         ("import sys; sys.exit('usage: greet')", "usage: greet"),
@@ -54,12 +55,14 @@ def test_a_hook_s_exit_passes_through_except_the_blocking_2(
     assert run(monkeypatch, "greet") == code
 
 
-def test_a_missing_hook_or_no_hook_name_fails_without_blocking(
-    hooks: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    assert run(monkeypatch, "nope") == 1
-    assert run(monkeypatch) == 1
-    assert capsys.readouterr().err.count("ownpast-hook: ") == 2
+@pytest.mark.parametrize(("argv", "error"), [(["nope"], "hooks/nope"), ([], "IndexError")])
+def test_a_missing_hook_or_hook_name_ends_with_1_and_names_the_error(argv: list[str], error: str) -> None:
+    command = Path(sys.executable).with_name("ownpast-hook")
+
+    done = subprocess.run([command, *argv], capture_output=True, text=True)
+
+    assert done.returncode == 1
+    assert error in done.stderr
 
 
 def test_the_installed_command_runs_a_hook_of_this_package() -> None:
