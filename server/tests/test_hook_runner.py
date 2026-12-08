@@ -1,0 +1,70 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from ownpast import hook_runner as runner
+from tests.conftest import write
+
+COMMAND = Path(sys.executable).with_name("ownpast-hook")
+
+
+@pytest.fixture
+def hooks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    connector = tmp_path / "connector"
+    write(connector / "hooks" / "shared.py", "GREETING = 'from the shared module'\n")
+    monkeypatch.setattr(runner, "CONNECTOR", connector)
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    return connector / "hooks"
+
+
+def run(monkeypatch: pytest.MonkeyPatch, *argv: str) -> str | int | None:
+    monkeypatch.setattr(sys, "argv", ["ownpast-hook", *argv])
+    try:
+        runner.main()
+    except SystemExit as stop:
+        return stop.code
+    return 0
+
+
+def test_a_hook_runs_with_its_args_and_its_shared_module(
+    hooks: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (hooks / "greet").write_text(
+        "import sys, shared\nprint(shared.GREETING, sys.argv[1:], __file__.endswith('greet'), __name__)\n"
+    )
+
+    assert run(monkeypatch, "greet", "--context", "map") == 0
+    assert capsys.readouterr().out == "from the shared module ['--context', 'map'] True __main__\n"
+
+
+@pytest.mark.parametrize(
+    ("body", "code"),
+    [
+        ("import sys; sys.exit(2)", 1),
+        ("import sys; sys.exit(3)", 3),
+    ],
+)
+def test_a_hook_s_exit_passes_through_except_the_blocking_2(
+    hooks: Path, monkeypatch: pytest.MonkeyPatch, body: str, code: int
+) -> None:
+    (hooks / "greet").write_text(body + "\n")
+
+    assert run(monkeypatch, "greet") == code
+
+
+def test_a_missing_hook_ends_with_1_and_names_it() -> None:
+    done = subprocess.run([COMMAND, "nope"], capture_output=True, text=True)
+
+    assert done.returncode == 1
+    assert "hooks/nope" in done.stderr
+
+
+def test_the_installed_command_runs_a_hook_of_this_package() -> None:
+    event = {"tool_name": "Read", "tool_input": {"file_path": "notes.txt"}, "cwd": "/"}
+
+    done = subprocess.run([COMMAND, "recall-guard"], input=json.dumps(event), capture_output=True, text=True)
+
+    assert (done.returncode, done.stdout, done.stderr) == (0, "", "")

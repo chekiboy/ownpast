@@ -17,7 +17,7 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 1111
 OTHER_INSTANCE_PORT = 1112
 TIMEOUT_SECONDS = 2.0
-PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PLUGIN = os.environ.get("CLAUDE_PLUGIN_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLI = os.path.join(PLUGIN, "scripts", "ownpast")
 SERVER = os.path.normpath(os.path.join(PLUGIN, "..", "..", "server"))
 WINDOWS = os.name == "nt"

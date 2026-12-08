@@ -24,6 +24,7 @@ Changelog = "https://github.com/chekiboy/ownpast/blob/main/CHANGELOG.md"
 
 [project.scripts]
 ownpast = "ownpast:main"
+ownpast-hook = "ownpast.hook_runner:main"
 # the command's name before 0.6, kept until 1.0
 whaat = "ownpast:main"
 
