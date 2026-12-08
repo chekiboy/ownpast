@@ -1,6 +1,6 @@
 """What every ownpast hook shares: where the server is, who calls it, and one HTTP call that never fails a tool call.
 
-Stdlib only, so a hook starts fast under any Python. Settings are read as ownpast's config reads them: the env var,
+Stdlib only, so a hook imports nothing slow. Settings are read as ownpast's config reads them: the env var,
 else the same key in the `env` block of the Claude config's settings.json (CLAUDE_CONFIG_DIR, else ~/.claude).
 """
 
@@ -17,7 +17,8 @@ DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 1111
 OTHER_INSTANCE_PORT = 1112
 TIMEOUT_SECONDS = 2.0
-# the plugin Claude Code loaded, whose scripts/ownpast the hooks name; ownpast-hook runs this file from elsewhere
+# the plugin folder Claude Code loaded, not this file's: ownpast-hook runs the package's copy of this file, whose path
+# names a Python version, while the CLI the hooks name to the agent must stay the plugin's
 PLUGIN = os.environ.get("CLAUDE_PLUGIN_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CLI = os.path.join(PLUGIN, "scripts", "ownpast")
 SERVER = os.path.normpath(os.path.join(PLUGIN, "..", "..", "server"))

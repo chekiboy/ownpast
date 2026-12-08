@@ -9,6 +9,8 @@ export default function globalSetup() {
       "e2e runs against a test instance, never the live one: set OWNPAST_INSTANCE (e.g. e2e) and OWNPAST_PORT (e.g. 1113)",
     );
   }
+  // reports.spec.ts needs a review and a report of another kind; an instance that already runs keeps the reports it
+  // started with
   const reports = { e2e: { path: resolve(import.meta.dirname, "fixtures"), dirs: ["reviews", "investigations"] } };
   execFileSync("uv", ["run", "ownpast", "ensure"], {
     cwd: resolve(import.meta.dirname, "../../server"),

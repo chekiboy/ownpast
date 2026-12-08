@@ -1,4 +1,5 @@
-"""Runs a plugin hook from this package's connector; a hook's exit 2 becomes 1, so a hook never blocks the session.
+"""Runs a plugin hook from this package's connector; a hook's exit 2 becomes 1 and an uncaught error ends with Python's
+own 1, so a hook never blocks the session.
 
 An install's plugin copy contributes only its hooks.json: the hook scripts run from the package, not from the copy.
 """
