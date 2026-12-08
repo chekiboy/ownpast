@@ -471,17 +471,23 @@ def memory_frame(monkeypatch: pytest.MonkeyPatch) -> types.ModuleType:
     return module
 
 
-def test_the_frame_hook_reads_the_file_and_path_from_what_memory_open_prints(
-    client: TestClient, trial: dict[str, str], memory: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize(("args", "force"), [([], ""), (["force=1"], " force=1")])
+def test_the_frame_hook_reads_the_file_path_and_force_from_what_memory_open_prints(
+    client: TestClient,
+    trial: dict[str, str],
+    memory: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    args: list[str],
+    force: str,
 ) -> None:
     hook = memory_frame(monkeypatch)
     opened = call(client, trial, "open", file="acme/shop/feedback_r.md", because="reviewing the shop").json()
     monkeypatch.setattr(cli, "_recall", lambda op, payload: opened)
 
-    printed = CliRunner().invoke(cli.app, ["memory", "open", "file=acme/shop/feedback_r.md", "because=r"]).stdout
+    printed = CliRunner().invoke(cli.app, ["memory", "open", "file=acme/shop/feedback_r.md", "because=r", *args]).stdout
 
     assert hook.OPENED.findall(printed) == [
-        ("acme/shop/feedback_r.md", str((memory / "acme/shop/feedback_r.md").resolve()))
+        ("acme/shop/feedback_r.md", str((memory / "acme/shop/feedback_r.md").resolve()), force)
     ]
 
 

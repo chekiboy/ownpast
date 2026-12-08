@@ -13,7 +13,7 @@ from typing import Annotated, Any, Literal
 import typer
 import uvicorn
 
-from ownpast import agent
+from ownpast import __version__, agent
 from ownpast.config import Settings, claude_settings_file, load_settings
 from ownpast.git import GitCommitter
 from ownpast.handoff.store import WAIT_SECONDS
@@ -33,7 +33,11 @@ SERVER_LOG_NAME = "server.log"
 ENSURE_TIMEOUT_SECONDS = 15.0
 WHERE_PATHS = {"store": "memory", "state": "state", "personal": "personal"}
 
-app = typer.Typer(help="Ownpast: not just an agent, an agent with a past.", no_args_is_help=True)
+app = typer.Typer(
+    help="Ownpast: not just an agent, an agent with a past.",
+    no_args_is_help=True,
+    context_settings={"help_option_names": ["-h", "--help"]},
+)
 journal_app = typer.Typer(
     help="The journal: one file per session in an identity's private folder.", no_args_is_help=True
 )
@@ -47,6 +51,21 @@ decisions_app = typer.Typer(
 )
 app.add_typer(decisions_app, name="decisions")
 app.add_typer(memory_app, name="memory")
+
+
+def _print_version(asked: bool) -> None:
+    if asked:
+        typer.echo(f"ownpast {__version__}")
+        raise typer.Exit()
+
+
+@app.callback()
+def _options(
+    version: Annotated[
+        bool, typer.Option("--version", "-v", callback=_print_version, is_eager=True, help="Print the version.")
+    ] = False,
+) -> None:
+    pass
 
 
 def _health_url(settings: Settings) -> str:
@@ -593,9 +612,11 @@ def recall_open(args: NameValues = None) -> None:
     a = _name_values(args)
     opened = _recall("open", {"file": a.get("file", ""), "because": a.get("because", ""), "purpose": a.get("purpose")})
     if opened["text"] is None:
+        force = " force=1" if a.get("force") == "1" else ""
         typer.echo(
-            f"opened: {opened['file']} -> {opened['path']}\n(the text arrives as a hook note; if none follows, the"
-            " memory-frame hook is not installed: install the ownpast plugin with its hooks)"
+            f"opened: {opened['file']} -> {opened['path']}{force}\n"
+            "(the text arrives as a hook note; if none follows, the memory-frame hook is not installed: install the"
+            " ownpast plugin with its hooks)"
         )
         return
     typer.echo(f"# {opened['file']}\nindex: {opened['trigger'] or '(no index line: history or unindexed)'}")

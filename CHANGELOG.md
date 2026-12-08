@@ -4,6 +4,10 @@ What changed in each version of Ownpast (called Whaat before 0.6). The format fo
 
 ## Unreleased
 
+### Added
+
+- **`ownpast --version` (`-v`) prints the version**, and `-h` works wherever `--help` does.
+
 ### Changed
 
 - **The plugin's hooks start through `ownpast-hook`, with no uv.** The new command runs a hook from the scripts the package itself carries. In an install, `connect` and a server start write its full path into the plugin's copy, so starting a hook needs neither uv nor the command on the path; in a clone, the hooks run the clone's `server/.venv/bin/ownpast-hook`, which the first `ownpast` command or server start through uv puts in place. A session start that finds the server stopped still starts it through uv, as before.
@@ -13,6 +17,7 @@ What changed in each version of Ownpast (called Whaat before 0.6). The format fo
 ### Fixed
 
 - **A hook that fails no longer blocks the session.** A hook started through uv exited 2 when uv failed or the hook's script was missing, for instance while a plugin refresh replaced the copy, and Claude Code takes exit 2 as a block: every tool call, prompt or compaction was refused until it passed. `ownpast-hook` never exits 2, and a hook that cannot start at all is, by Claude Code's hooks documentation, a non-blocking error.
+- **A forced recall open is read from its `opened:` line.** `ownpast memory open … force=1` ends that line with `force=1`, and the plugin's hook puts the memory in again from it; before, the hook looked for `force=1` in the command's text, which a call through a variable or a loop does not show, and which a `because` naming it showed by mistake.
 
 ## 0.7.0 (2026-12-06)
 

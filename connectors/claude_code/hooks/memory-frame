@@ -15,7 +15,7 @@ import sys
 
 import ownpast_hook
 
-OPENED = re.compile(r"^opened: (\S+) -> (/.+\.md)$", re.M)
+OPENED = re.compile(r"^opened: (\S+) -> (/.+?\.md)( force=1)?$", re.M)
 PART = re.compile(r"^index ([0-9a-f]{12}) part (\d+)/(\d+)\b", re.M)
 UNCHANGED = re.compile(r"^index ([0-9a-f]{12}) unchanged since \S+ \((\d+) parts\)", re.M)
 CHANGED = re.compile(r"^index ([0-9a-f]{12}) \((\d+) parts\) changed since index ([0-9a-f]{12}) \((\d+) parts\)", re.M)
@@ -70,8 +70,8 @@ def post_tool_use(event):
         {
             "session": event.get("session_id") or "",
             "agent": event.get("agent_id") or "",
-            "opened": [{"file": rel, "path": path} for rel, path in opened],
-            "force": "force=1" in (event.get("tool_input") or {}).get("command", ""),
+            "opened": [{"file": rel, "path": path} for rel, path, _ in opened],
+            "force": any(force for *_, force in opened),
         },
     )
     context = "\n".join([*notes, *([framed["context"]] if framed and framed.get("context") else [])])

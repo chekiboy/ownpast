@@ -312,3 +312,34 @@ def test_an_mcp_memory_open_runs_memory_frame_after_it(tool: str) -> None:
     scripts = [h["args"][0] for g in hooks if re.fullmatch(g["matcher"], tool) for h in g["hooks"]]
 
     assert scripts == ["memory-frame"]
+
+
+@pytest.mark.parametrize(
+    ("line", "command", "force"),
+    [
+        ("opened: acme/x.md -> /m/App Data/acme/x.md force=1", 'ownpast memory open "$OPEN"', True),
+        (
+            "opened: acme/x.md -> /m/App Data/acme/x.md",
+            'ownpast memory open file=acme/x.md because="no force=1"',
+            False,
+        ),
+    ],
+)
+def test_memory_frame_reads_a_forced_open_from_the_opened_line_not_the_command(
+    monkeypatch: pytest.MonkeyPatch, line: str, command: str, force: bool
+) -> None:
+    frame = load_hook(monkeypatch, "memory-frame")
+    sent: list[dict[str, object]] = []
+    monkeypatch.setattr(frame.ownpast_hook, "call", lambda path, body: sent.append(body) or {"context": None})
+    event = {"session_id": "s1", "tool_name": "Bash", "tool_input": {"command": command}}
+
+    frame.post_tool_use({**event, "tool_response": {"stdout": line + "\n(the text arrives as a hook note)\n"}})
+
+    assert sent == [
+        {
+            "session": "s1",
+            "agent": "",
+            "opened": [{"file": "acme/x.md", "path": "/m/App Data/acme/x.md"}],
+            "force": force,
+        }
+    ]
