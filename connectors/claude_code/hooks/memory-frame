@@ -3,9 +3,8 @@
 the context.
 
 A tool result reaches the model as data; hook context arrives as a separate note from the harness, so the memory a
-recall opens comes as a note, again after `force=1`. Only an `opened: <file> -> <path> [force=1]` line or an index answer's
-header reaches the server;
-any other Bash call costs no request.
+recall opens comes as a note, again after `force=1`. Only an `opened: <file> -> <path> [force=1]` line or an index
+answer's header reaches the server; any other Bash call costs no request.
 """
 
 from __future__ import annotations
