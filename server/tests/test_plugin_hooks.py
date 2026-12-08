@@ -9,7 +9,6 @@ from typing import Any
 
 import pytest
 
-from ownpast.agent import CHECKOUT_HOOK_RUNNER
 from ownpast.memory.layout import HOOK_CAP
 from tests.conftest import load_hook
 
@@ -22,11 +21,9 @@ def test_every_hook_runs_a_script_of_the_plugin_through_the_checkout_s_ownpast_h
 
     assert commands
     for hook in commands:
-        assert hook["command"] == CHECKOUT_HOOK_RUNNER
+        assert hook["command"] == "${CLAUDE_PLUGIN_ROOT}/../../server/.venv/bin/ownpast-hook"
         assert (PLUGIN / "hooks" / hook["args"][0]).is_file(), hook["args"][0]
-    assert (PLUGIN / CHECKOUT_HOOK_RUNNER.removeprefix("${CLAUDE_PLUGIN_ROOT}/")).resolve().parent == (
-        PLUGIN.parents[1] / "server" / ".venv" / "bin"
-    )
+    assert (PLUGIN / "../../server/.venv/bin/ownpast-hook").is_file()
 
 
 SESSION_START = PLUGIN / "hooks" / "session-start"

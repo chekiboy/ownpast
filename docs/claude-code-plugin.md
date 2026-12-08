@@ -25,7 +25,7 @@ Details: [Memory](memory.md), [Curation](curation.md), [Migration](migration.md)
 
 ## Hooks
 
-Hooks are small scripts Claude Code runs by itself at fixed moments, such as a session start or a file read. Each runs through the `ownpast-hook` command in exec form (`ownpast-hook <hook>`), so it needs no shell, no uv and no particular name for Python, and the session repo's Python pins do not reach it. In an install, the plugin's copy names the `ownpast-hook` that installed Ownpast put in place, by its full path; in a clone, the clone's `server/.venv`, which the first `ownpast` command or server start through uv creates. `ownpast-hook` runs the hook scripts the package itself carries, not the plugin copy that `connect` replaces while sessions run. Exec-form hooks need Claude Code 2.1.139 or newer. Ownpast's hooks never stop the session: when they decline something, they answer with what to do instead, and a hook that fails, or cannot start at all, lets the session go on.
+Hooks are small scripts Claude Code runs by itself at fixed moments, such as a session start or a file read. Each runs as `ownpast-hook <hook>` in exec form, with no shell and no uv to start it. In an install, the plugin's copy names the `ownpast-hook` that installed Ownpast put in place, by its full path; in a clone, the clone's `server/.venv`, which the first `ownpast` command or server start through uv creates. Exec-form hooks need Claude Code 2.1.139 or newer. Ownpast's hooks never stop the session: when they decline something, they answer with what to do instead, and a hook that fails, or cannot start at all, lets the session go on.
 
 | Hook | When | What it does |
 |---|---|---|

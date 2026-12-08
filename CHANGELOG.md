@@ -6,7 +6,7 @@ What changed in each version of Ownpast (called Whaat before 0.6). The format fo
 
 ### Changed
 
-- **The plugin's hooks run through `ownpast-hook`, with no uv at run time.** The new command runs a hook from the scripts the package itself carries. In an install, `connect` and a server start write its full path into the plugin's copy, so the hooks need neither uv nor the command on the path; in a clone, the hooks run the clone's `server/.venv/bin/ownpast-hook`, which the first `ownpast` command or server start through uv puts in place.
+- **The plugin's hooks start through `ownpast-hook`, with no uv.** The new command runs a hook from the scripts the package itself carries. In an install, `connect` and a server start write its full path into the plugin's copy, so starting a hook needs neither uv nor the command on the path; in a clone, the hooks run the clone's `server/.venv/bin/ownpast-hook`, which the first `ownpast` command or server start through uv puts in place. A session start that finds the server stopped still starts it through uv, as before.
 
 ### Fixed
 

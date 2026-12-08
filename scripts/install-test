@@ -17,6 +17,7 @@ ln -s "$(command -v uv)" "$SCRATCH/sysbin/uv"
 ln -s "$(command -v git)" "$SCRATCH/sysbin/git"
 printf '[user]\n\tname = install-test\n\temail = install-test@example.invalid\n' > "$SCRATCH/gitconfig"
 PY="$SCRATCH/tools/ownpast/bin/python"
+HOOK_RUNNER="$SCRATCH/tools/ownpast/bin/ownpast-hook"
 URL="http://127.0.0.1:$PORT"
 
 run() {
@@ -144,9 +145,9 @@ run "$PY" -c '
 import json, sys
 hooks = json.load(open(sys.argv[1] + "/hooks/hooks.json"))["hooks"]
 commands = {hook["command"] for groups in hooks.values() for group in groups for hook in group["hooks"]}
-sys.exit(commands != {sys.argv[2]})' "$PLUGIN" "$SCRATCH/tools/ownpast/bin/ownpast-hook" ||
+sys.exit(commands != {sys.argv[2]})' "$PLUGIN" "$HOOK_RUNNER" ||
   fail "the copy's hooks do not run the installed ownpast-hook"
-[ -x "$SCRATCH/tools/ownpast/bin/ownpast-hook" ] || fail "the install put no ownpast-hook in place"
+[ -x "$HOOK_RUNNER" ] || fail "the install put no ownpast-hook in place"
 ok "the copy's hooks run the installed ownpast-hook by its full path"
 TOKEN="$(run "$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["env"]["OWNPAST_TOKEN"])' \
   "$SCRATCH/project/.claude/settings.local.json")"

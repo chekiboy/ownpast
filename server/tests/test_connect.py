@@ -31,6 +31,8 @@ from ownpast.identities.registry import IdentityRegistry
 from ownpast.main import create_app
 from ownpast.security import load_or_create_token
 
+CHECKOUT_RUNNER = "${CLAUDE_PLUGIN_ROOT}/../../server/.venv/bin/ownpast-hook"
+
 
 def test_the_connector_joins_the_other_plugin_folders_once_and_last() -> None:
     joined = with_connector(os.pathsep.join(["/opt/one", "/opt/two"]), CONNECTOR)
@@ -123,7 +125,7 @@ def installed(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     (packaged / "scripts").mkdir()
     (packaged / "scripts" / "ownpast").write_text("packaged")
     (packaged / "hooks").mkdir()
-    hook = {"type": "command", "command": agent.CHECKOUT_HOOK_RUNNER, "args": ["recall-guard"]}
+    hook = {"type": "command", "command": CHECKOUT_RUNNER, "args": ["recall-guard"]}
     (packaged / "hooks" / "hooks.json").write_text(json.dumps({"hooks": {"PreToolUse": [{"hooks": [hook]}]}}))
     monkeypatch.setattr(agent, "IN_CHECKOUT", False)
     monkeypatch.setattr(agent, "CONNECTOR", packaged)
@@ -147,18 +149,17 @@ def test_an_installed_package_registers_a_copy_of_its_connector_in_the_state_fol
 def test_the_copy_s_hooks_run_this_install_s_ownpast_hook_by_its_full_path(
     installed: Path, settings: Settings, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    scripts = tmp_path / "tool" / "bin"
-    monkeypatch.setattr(agent.sysconfig, "get_path", lambda name: str(scripts) if name == "scripts" else "")
+    runner = tmp_path / "tool" / "bin" / "ownpast-hook"
+    monkeypatch.setattr(agent, "HOOK_RUNNER", runner)
 
     plugin = refresh_plugin(settings)
 
-    hooks = json.loads((plugin / "hooks" / "hooks.json").read_text())["hooks"]["PreToolUse"][0]["hooks"]
-    runner = "ownpast-hook.exe" if os.name == "nt" else "ownpast-hook"
-    assert hooks == [{"type": "command", "command": str(scripts / runner), "args": ["recall-guard"]}]
-    assert (
-        json.loads((installed / "hooks" / "hooks.json").read_text())["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
-        == agent.CHECKOUT_HOOK_RUNNER
-    )
+    def commands(connector: Path) -> list[str]:
+        hooks = json.loads((connector / "hooks" / "hooks.json").read_text())["hooks"]
+        return [hook["command"] for groups in hooks.values() for group in groups for hook in group["hooks"]]
+
+    assert commands(plugin) == [str(runner)]
+    assert commands(installed) == [CHECKOUT_RUNNER]
 
 
 def test_the_copy_stays_while_its_version_matches_and_is_replaced_by_another_version(

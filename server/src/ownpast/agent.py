@@ -17,6 +17,7 @@ from typing import Any
 
 from ownpast.config import CONNECTOR, IN_CHECKOUT, SETTING_PREFIXES, Settings
 from ownpast.platform.files import write_atomic
+from ownpast.platform.system import system
 
 RULE_BEGIN = "<memory_handling>"
 RULE_END = "</memory_handling>"
@@ -82,16 +83,18 @@ def _is_ownpast_plugin(folder: str) -> bool:
     return _manifest(Path(folder).expanduser()).get("name") in PLUGIN_NAMES
 
 
-# where the connector's hooks.json runs its hooks from in a checkout: the checkout's own environment
-CHECKOUT_HOOK_RUNNER = "${CLAUDE_PLUGIN_ROOT}/../../server/.venv/bin/ownpast-hook"
+HOOK_RUNNER = Path(sysconfig.get_path("scripts")) / ("ownpast-hook.exe" if system() == "windows" else "ownpast-hook")
 
 
 def _run_hooks_from_this_install(plugin: Path) -> None:
-    """A copy's hooks run this install's `ownpast-hook` by its full path, so they need neither uv nor PATH."""
-    runner = Path(sysconfig.get_path("scripts")) / ("ownpast-hook.exe" if os.name == "nt" else "ownpast-hook")
-    hooks = plugin / "hooks" / "hooks.json"
-    text = hooks.read_text(encoding="utf-8")
-    hooks.write_text(text.replace(CHECKOUT_HOOK_RUNNER, json.dumps(str(runner))[1:-1]), encoding="utf-8")
+    """A copy's hooks start this install's `ownpast-hook` by its full path, without uv or PATH."""
+    file = plugin / "hooks" / "hooks.json"
+    hooks = json.loads(file.read_text(encoding="utf-8"))
+    for groups in hooks["hooks"].values():
+        for group in groups:
+            for hook in group["hooks"]:
+                hook["command"] = str(HOOK_RUNNER)
+    file.write_text(json.dumps(hooks, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def plugin_dir(settings: Settings) -> Path:

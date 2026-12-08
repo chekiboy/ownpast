@@ -1,9 +1,4 @@
-"""`ownpast-hook <hook> [args…]`: runs one of the Claude Code plugin's hooks from the plugin this package carries.
-
-The hook needs no uv at run time, and it never reads a plugin folder that a refresh may be replacing. It never exits
-2, since Claude Code takes that as a block: a hook that fails, even with an uncaught error (which Python ends with
-1), lets the tool call, the prompt or the compaction go on.
-"""
+"""Runs a plugin hook from this package's connector; a hook's exit 2 becomes 1, so a hook never blocks the session."""
 
 import runpy
 import sys
@@ -14,10 +9,11 @@ BLOCKING_EXIT = 2
 
 
 def main() -> None:
+    hooks = CONNECTOR / "hooks"
+    hook = str(hooks / sys.argv[1])
+    sys.argv = [hook, *sys.argv[2:]]
+    sys.path.insert(0, str(hooks))
     try:
-        hook = str(CONNECTOR / "hooks" / sys.argv[1])
-        sys.argv = [hook, *sys.argv[2:]]
-        sys.path.insert(0, str(CONNECTOR / "hooks"))
         runpy.run_path(hook, run_name="__main__")
     except SystemExit as stop:
         sys.exit(1 if stop.code == BLOCKING_EXIT else stop.code)
