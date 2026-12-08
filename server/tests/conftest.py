@@ -14,6 +14,7 @@ from ownpast.main import create_app
 TOKEN = "test-token"
 CLAUDE_TOKEN = "claude-test-token"
 HOOKS = Path(__file__).resolve().parents[2] / "connectors" / "claude_code" / "hooks"
+CHECKOUT_HOOK_RUNNER = "${CLAUDE_PLUGIN_ROOT}/../../server/.venv/bin/ownpast-hook"
 
 
 def load_hook(monkeypatch: pytest.MonkeyPatch, file_name: str) -> types.ModuleType:

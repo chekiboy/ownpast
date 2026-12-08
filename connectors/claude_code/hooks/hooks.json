@@ -1,5 +1,5 @@
 {
-  "description": "ownpast memory hooks: the core and the memory map at session start (SessionStart), the core files for every agent and the map for a subagent (SubagentStart), a recalled memory as a note, and direct reads and writes of memory pointed to ownpast. Each hook runs its stdlib script through ownpast-hook.",
+  "description": "ownpast memory hooks: the core and the memory map at session start (SessionStart), the core files for every agent and the map for a subagent (SubagentStart), a recalled memory as a note, and direct reads and writes of memory pointed to ownpast. Each hook runs its stdlib script through ownpast-hook: in a clone the clone's server/.venv/bin/ownpast-hook, which the first uv run of the server creates; in an install, connect and a server start write that install's ownpast-hook into the plugin's copy.",
   "hooks": {
     "SessionStart": [
       {

@@ -87,7 +87,8 @@ HOOK_RUNNER = Path(sysconfig.get_path("scripts")) / ("ownpast-hook.exe" if syste
 
 
 def _run_hooks_from_this_install(plugin: Path) -> None:
-    """A copy's hooks start this install's `ownpast-hook` by its full path, without uv or PATH."""
+    """A copy's hooks start this install's `ownpast-hook` by its full path, without uv or PATH. Every hook's command
+    is replaced, so every hook in hooks.json must be an `ownpast-hook` launch."""
     file = plugin / "hooks" / "hooks.json"
     hooks = json.loads(file.read_text(encoding="utf-8"))
     for groups in hooks["hooks"].values():
@@ -105,7 +106,8 @@ def plugin_dir(settings: Settings) -> Path:
 
 def refresh_plugin(settings: Settings, force: bool = False) -> Path:
     """So the plugin always comes with the installed server. A server start copies only another version, since
-    running sessions load from that folder; `connect` copies with `force`, because a user asked for it."""
+    running sessions load from that folder; `connect` copies with `force`, because a user asked for it. The copy's
+    hook scripts never run: `ownpast-hook` runs the package's own."""
     if IN_CHECKOUT:
         return CONNECTOR
     target = plugin_dir(settings)

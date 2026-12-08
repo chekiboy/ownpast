@@ -6,13 +6,9 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
+import { setting } from "./settings";
 
-/** A setting under its name, else under its name before 0.6 (read until 1.0), as the server reads them. */
-function setting(name: string): string | undefined {
-  return process.env[`OWNPAST_${name}`] || process.env[`WHAAT_${name}`] || undefined;
-}
-
-const SERVER = setting("SERVER") ?? "http://127.0.0.1:1111";
+const SERVER = setting("SERVER") ?? `http://127.0.0.1:${setting("PORT") ?? 1111}`;
 
 /** The server knows where its state folder is on this system; asking it keeps the rule in one place. */
 function stateDir(): string {
