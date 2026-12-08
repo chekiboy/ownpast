@@ -5,8 +5,6 @@
 [![License: BUSL-1.1](https://img.shields.io/badge/license-BUSL--1.1-blue)](https://github.com/chekiboy/ownpast/blob/main/LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)](https://pypi.org/project/ownpast/)
 ![Platform: macOS | Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey)
-[![Release](https://img.shields.io/github/actions/workflow/status/chekiboy/ownpast/release.yml?label=release)](https://github.com/chekiboy/ownpast/actions/workflows/release.yml)
-[![Last commit](https://img.shields.io/github/last-commit/chekiboy/ownpast/develop)](https://github.com/chekiboy/ownpast/commits/develop)
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/chekiboy/ownpast)
 
 *Not just an agent. An agent with a past.*
