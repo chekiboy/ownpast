@@ -2,7 +2,7 @@
 
 What changed in each version of Ownpast (called Whaat before 0.6). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, a new minor version (0.2, 0.3) may change the API, the CLI or the file formats.
 
-## Unreleased
+## 0.8.0 (2026-12-09)
 
 ### Added
 
@@ -14,6 +14,7 @@ What changed in each version of Ownpast (called Whaat before 0.6). The format fo
 - **The README opens with badges** for downloads, the license, Python, the platforms and DeepWiki.
 - **A release also runs the UI's checks:** Biome and vitest run in the release job before the build.
 - **The UI's end-to-end tests run only against a test instance.** They stop unless `OWNPAST_INSTANCE` names an instance other than the live one and `OWNPAST_PORT` gives its port, and the instance they start serves a few sample reports, so they no longer read or depend on your own data.
+- Bumped the project version to 0.8.0.
 
 ### Fixed
 
