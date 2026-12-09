@@ -1,6 +1,6 @@
 [project]
 name = "ownpast"
-version = "0.7.0"
+version = "0.8.0"
 description = "Ownpast: not just an agent, an agent with a past."
 readme = "README.pypi.md"
 license = "BUSL-1.1"
@@ -24,6 +24,7 @@ Changelog = "https://github.com/chekiboy/ownpast/blob/main/CHANGELOG.md"
 
 [project.scripts]
 ownpast = "ownpast:main"
+ownpast-hook = "ownpast.hook_runner:main"
 # the command's name before 0.6, kept until 1.0
 whaat = "ownpast:main"
 

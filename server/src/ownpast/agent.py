@@ -9,6 +9,7 @@ import os
 import re
 import shutil
 import subprocess
+import sysconfig
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -16,6 +17,7 @@ from typing import Any
 
 from ownpast.config import CONNECTOR, IN_CHECKOUT, SETTING_PREFIXES, Settings
 from ownpast.platform.files import write_atomic
+from ownpast.platform.system import system
 
 RULE_BEGIN = "<memory_handling>"
 RULE_END = "</memory_handling>"
@@ -81,6 +83,21 @@ def _is_ownpast_plugin(folder: str) -> bool:
     return _manifest(Path(folder).expanduser()).get("name") in PLUGIN_NAMES
 
 
+HOOK_RUNNER = Path(sysconfig.get_path("scripts")) / ("ownpast-hook.exe" if system() == "windows" else "ownpast-hook")
+
+
+def _run_hooks_from_this_install(plugin: Path) -> None:
+    """A copy's hooks start this install's `ownpast-hook` by its full path, without uv or PATH. Every hook's command
+    is replaced, so every hook in hooks.json must be an `ownpast-hook` launch."""
+    file = plugin / "hooks" / "hooks.json"
+    hooks = json.loads(file.read_text(encoding="utf-8"))
+    for groups in hooks["hooks"].values():
+        for group in groups:
+            for hook in group["hooks"]:
+                hook["command"] = str(HOOK_RUNNER)
+    file.write_text(json.dumps(hooks, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
 def plugin_dir(settings: Settings) -> Path:
     """The plugin folder Claude Code loads: a checkout's own connector, or for an installed package its copy in the
     state folder, since the package's own path names a Python version that a later upgrade can change."""
@@ -89,7 +106,8 @@ def plugin_dir(settings: Settings) -> Path:
 
 def refresh_plugin(settings: Settings, force: bool = False) -> Path:
     """So the plugin always comes with the installed server. A server start copies only another version, since
-    running sessions load from that folder; `connect` copies with `force`, because a user asked for it."""
+    running sessions load from that folder; `connect` copies with `force`, because a user asked for it. The copy's
+    hook scripts never run: `ownpast-hook` runs the package's own."""
     if IN_CHECKOUT:
         return CONNECTOR
     target = plugin_dir(settings)
@@ -100,6 +118,7 @@ def refresh_plugin(settings: Settings, force: bool = False) -> Path:
     try:
         shutil.rmtree(part, ignore_errors=True)
         shutil.copytree(CONNECTOR, part, ignore=shutil.ignore_patterns("__pycache__"))
+        _run_hooks_from_this_install(part)
         shutil.rmtree(target, ignore_errors=True)
         os.replace(part, target)
     except OSError as err:

@@ -2,6 +2,25 @@
 
 What changed in each version of Ownpast (called Whaat before 0.6). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, a new minor version (0.2, 0.3) may change the API, the CLI or the file formats.
 
+## 0.8.0 (2026-12-09)
+
+### Added
+
+- **`ownpast --version` (`-v`) prints the version**, and `-h` works wherever `--help` does.
+
+### Changed
+
+- **The plugin's hooks start through `ownpast-hook`, with no uv.** The new command runs a hook from the scripts the package itself carries. In an install, `connect` and a server start write its full path into the plugin's copy, so starting a hook needs neither uv nor the command on the path; in a clone, the hooks run the clone's `server/.venv/bin/ownpast-hook`, which the first `ownpast` command or server start through uv puts in place. A session start that finds the server stopped starts it with the install's own `ownpast`, also without uv; in a clone it still starts it through `uv run`, so the clone's environment follows a pull.
+- **The README opens with badges** for downloads, the license, Python, the platforms and DeepWiki.
+- **A release also runs the UI's checks:** Biome and vitest run in the release job before the build.
+- **The UI's end-to-end tests run only against a test instance.** They stop unless `OWNPAST_INSTANCE` names an instance other than the live one and `OWNPAST_PORT` gives its port, and the instance they start serves a few sample reports, so they no longer read or depend on your own data.
+- Bumped the project version to 0.8.0.
+
+### Fixed
+
+- **A hook that fails no longer blocks the session.** A hook started through uv exited 2 when uv failed or the hook's script was missing, for instance while a plugin refresh replaced the copy, and Claude Code takes exit 2 as a block: every tool call, prompt or compaction was refused until it passed. `ownpast-hook` never exits 2, and a hook that cannot start at all is, by Claude Code's hooks documentation, a non-blocking error.
+- **A forced recall open is read from its `opened:` line.** `ownpast memory open … force=1` ends that line with `force=1`, and the plugin's hook puts the memory in again from it; before, the hook looked for `force=1` in the command's text, which a call through a variable or a loop does not show, and which a `because` naming it showed by mistake.
+
 ## 0.7.0 (2026-12-06)
 
 ### Added

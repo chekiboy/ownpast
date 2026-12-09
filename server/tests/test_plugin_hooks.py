@@ -1,34 +1,29 @@
-import importlib.machinery
-import importlib.util
 import io
 import json
 import os
 import re
 import subprocess
 import sys
-import types
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from ownpast.memory.layout import HOOK_CAP
+from tests.conftest import CHECKOUT_HOOK_RUNNER, load_hook
 
 PLUGIN = Path(__file__).resolve().parents[2] / "connectors" / "claude_code"
 
 
-def test_every_hook_runs_its_script_through_uv_without_the_session_repo_s_python_pins_or_uv_settings() -> None:
+def test_every_hook_runs_a_script_of_the_plugin_through_the_checkout_s_ownpast_hook() -> None:
     hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
     commands = [hook for groups in hooks.values() for group in groups for hook in group["hooks"]]
 
     assert commands
     for hook in commands:
-        assert (hook["command"], hook["args"][:6]) == (
-            "uv",
-            ["run", "--no-project", "--no-config", "--quiet", "python", "-B"],
-        )
-        script = hook["args"][6].replace("${CLAUDE_PLUGIN_ROOT}", str(PLUGIN))
-        assert Path(script).is_file(), script
+        assert hook["command"] == CHECKOUT_HOOK_RUNNER
+        assert (PLUGIN / "hooks" / hook["args"][0]).is_file(), hook["args"][0]
+    assert (PLUGIN / CHECKOUT_HOOK_RUNNER.removeprefix("${CLAUDE_PLUGIN_ROOT}/")).is_file()
 
 
 SESSION_START = PLUGIN / "hooks" / "session-start"
@@ -53,14 +48,6 @@ def test_the_per_message_note_names_the_skill_tool_call_not_a_shell_command() ->
         ' `index task="<what this message asks for>"`'
     )
     assert "run memory-recall" not in note
-
-
-def load_hook(monkeypatch: pytest.MonkeyPatch, file_name: str) -> types.ModuleType:
-    monkeypatch.syspath_prepend(str(PLUGIN / "hooks"))
-    loader = importlib.machinery.SourceFileLoader(file_name.replace("-", "_"), str(PLUGIN / "hooks" / file_name))
-    module = importlib.util.module_from_spec(importlib.util.spec_from_loader(loader.name, loader))
-    loader.exec_module(module)
-    return module
 
 
 def load_subagent_start(monkeypatch: pytest.MonkeyPatch, text: str) -> Any:
@@ -183,7 +170,7 @@ def test_every_subagent_part_with_its_head_and_the_index_call_stays_within_the_h
 def test_session_start_puts_in_the_core_and_the_map_but_no_index_part() -> None:
     hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]
 
-    levels = [hook["args"][8:10] for group in hooks["SessionStart"] for hook in group["hooks"]]
+    levels = [hook["args"][2:4] for group in hooks["SessionStart"] for hook in group["hooks"]]
 
     assert levels == [["map", "1/1"], ["personal", "1/3"], ["personal", "2/3"], ["personal", "3/3"]]
 
@@ -322,6 +309,31 @@ def test_memory_frame_names_the_agent_of_an_mcp_open_and_puts_no_text_in_again(
 def test_an_mcp_memory_open_runs_memory_frame_after_it(tool: str) -> None:
     hooks = json.loads((PLUGIN / "hooks" / "hooks.json").read_text(encoding="utf-8"))["hooks"]["PostToolUse"]
 
-    scripts = [h["args"][6] for g in hooks if re.fullmatch(g["matcher"], tool) for h in g["hooks"]]
+    scripts = [h["args"][0] for g in hooks if re.fullmatch(g["matcher"], tool) for h in g["hooks"]]
 
-    assert scripts == ["${CLAUDE_PLUGIN_ROOT}/hooks/memory-frame"]
+    assert scripts == ["memory-frame"]
+
+
+@pytest.mark.parametrize(
+    ("line", "command", "force"),
+    [
+        ("opened: acme/x.md -> /m/App Data/acme/x.md force=1", 'ownpast memory open "$OPEN"', True),
+        (
+            "opened: acme/x.md -> /m/App Data/acme/x.md",
+            'ownpast memory open file=acme/x.md because="no force=1"',
+            False,
+        ),
+    ],
+)
+def test_memory_frame_reads_a_forced_open_from_the_opened_line_not_the_command(
+    monkeypatch: pytest.MonkeyPatch, line: str, command: str, force: bool
+) -> None:
+    frame = load_hook(monkeypatch, "memory-frame")
+    sent: list[dict[str, object]] = []
+    monkeypatch.setattr(frame.ownpast_hook, "call", lambda path, body: sent.append(body) or {"context": None})
+    event = {"session_id": "s1", "tool_name": "Bash", "tool_input": {"command": command}}
+
+    frame.post_tool_use({**event, "tool_response": {"stdout": line + "\n(the text arrives as a hook note)\n"}})
+
+    assert sent[0]["opened"] == [{"file": "acme/x.md", "path": "/m/App Data/acme/x.md"}]
+    assert sent[0]["force"] is force

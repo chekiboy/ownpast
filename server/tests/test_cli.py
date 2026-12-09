@@ -280,3 +280,17 @@ def test_the_committed_api_contract_is_what_the_openapi_command_prints(
     assert result.stdout == (REPO / "openapi.json").read_text(), (
         "openapi.json is behind the code: run `uv run ownpast openapi > ../openapi.json`, then `pnpm api` in ui/"
     )
+
+
+@pytest.mark.parametrize("flag", ["--version", "-v"])
+def test_the_cli_prints_its_version(flag: str) -> None:
+    result = CliRunner().invoke(cli.app, [flag])
+
+    assert (result.exit_code, result.output) == (0, f"ownpast {cli.__version__}\n")
+
+
+@pytest.mark.parametrize("command", [[], ["memory"], ["memory", "open"]])
+def test_minus_h_prints_the_help_as_help_does(command: list[str]) -> None:
+    short, long = (CliRunner().invoke(cli.app, [*command, flag]) for flag in ("-h", "--help"))
+
+    assert (short.exit_code, short.output) == (0, long.output)

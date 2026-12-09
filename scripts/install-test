@@ -17,6 +17,7 @@ ln -s "$(command -v uv)" "$SCRATCH/sysbin/uv"
 ln -s "$(command -v git)" "$SCRATCH/sysbin/git"
 printf '[user]\n\tname = install-test\n\temail = install-test@example.invalid\n' > "$SCRATCH/gitconfig"
 PY="$SCRATCH/tools/ownpast/bin/python"
+HOOK_RUNNER="$SCRATCH/tools/ownpast/bin/ownpast-hook"
 URL="http://127.0.0.1:$PORT"
 
 run() {
@@ -57,8 +58,8 @@ import json, subprocess, sys
 plugin = sys.argv[1]
 groups = json.load(open(plugin + "/hooks/hooks.json"))["hooks"]["SessionStart"]
 hook = next(h for group in groups for h in group["hooks"] if h["args"][-2:] == ["map", "1/1"])
-args = [arg.replace("${CLAUDE_PLUGIN_ROOT}", plugin) for arg in hook["args"]]
-sys.exit(subprocess.run([hook["command"], *args]).returncode)' "$PLUGIN")" || fail "the SessionStart hook failed"
+argv = [arg.replace("${CLAUDE_PLUGIN_ROOT}", plugin) for arg in [hook["command"], *hook["args"]]]
+sys.exit(subprocess.run(argv).returncode)' "$PLUGIN")" || fail "the SessionStart hook failed"
   [ "$(status /api/v1/health)" = 200 ] || fail "the SessionStart hook did not start the server"
   echo "$output" | grep -q '^## Memory map$' || fail "the SessionStart hook printed no memory map: $output"
   echo "$output" | grep -q '^\[memory\] The memory index is not in this context: before your first reply' ||
@@ -140,6 +141,14 @@ PLUGIN="$(run "$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["en
 [ -f "$PLUGIN/.claude-plugin/plugin.json" ] || fail "connect registered $PLUGIN, which holds no plugin"
 [ "$PLUGIN" = "$SCRATCH/state/connector" ] || fail "connect registered $PLUGIN, not the state folder's copy"
 ok "connect registered the plugin's copy in the state folder"
+run "$PY" -c '
+import json, sys
+hooks = json.load(open(sys.argv[1] + "/hooks/hooks.json"))["hooks"]
+commands = {hook["command"] for groups in hooks.values() for group in groups for hook in group["hooks"]}
+sys.exit(commands != {sys.argv[2]})' "$PLUGIN" "$HOOK_RUNNER" ||
+  fail "the copy's hooks do not run the installed ownpast-hook"
+[ -x "$HOOK_RUNNER" ] || fail "the install put no ownpast-hook in place"
+ok "the copy's hooks run the installed ownpast-hook by its full path"
 TOKEN="$(run "$PY" -c 'import json, sys; print(json.load(open(sys.argv[1]))["env"]["OWNPAST_TOKEN"])' \
   "$SCRATCH/project/.claude/settings.local.json")"
 

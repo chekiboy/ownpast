@@ -1,6 +1,5 @@
 import importlib.util
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -36,60 +35,24 @@ def test_the_hook_starts_the_server_through_uv_not_the_bash_launcher(monkeypatch
     assert (Path(module.SERVER) / "pyproject.toml").is_file()
 
 
-def test_the_hook_outside_a_checkout_starts_the_server_through_the_uv_tool_install(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+@pytest.mark.parametrize("plugin_beside_a_server_folder", [False, True])
+def test_the_hook_of_an_install_starts_the_server_with_the_ownpast_beside_its_python_without_uv(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, plugin_beside_a_server_folder: bool
 ) -> None:
     module = hook()
-    monkeypatch.setattr(module, "SERVER", str(tmp_path / "server"))
-    ran: list[list[str]] = []
-
-    def run(argv: list[str], **_: object) -> subprocess.CompletedProcess[str]:
-        ran.append(argv)
-        return subprocess.CompletedProcess(argv, 0, stdout="/opt/uv/tools\n")
-
-    monkeypatch.setattr(module.subprocess, "run", run)
-
-    assert module.ensure_server() is True
-    assert ran == [["uv", "tool", "dir"], ["/opt/uv/tools/ownpast/bin/ownpast", "ensure"]]
-
-
-def test_the_hook_outside_a_checkout_on_windows_runs_the_uv_tool_install_from_its_scripts_folder(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    module = hook()
-    monkeypatch.setattr(module, "SERVER", str(tmp_path / "server"))
-    monkeypatch.setattr(module, "WINDOWS", True)
-    monkeypatch.setattr(
-        module.subprocess, "run", lambda argv, **_: subprocess.CompletedProcess(argv, 0, stdout="/opt/uv/tools\n")
-    )
-
-    assert module.ownpast_command() == [os.path.join("/opt/uv/tools", "ownpast", "Scripts", "ownpast")]
-
-
-def test_the_hook_reads_uvs_tool_folder_without_colour_codes_when_colour_is_forced(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    module = hook()
-    monkeypatch.setattr(module, "SERVER", str(tmp_path / "server"))
-    monkeypatch.setenv("FORCE_COLOR", "1")
-    monkeypatch.setenv("UV_TOOL_DIR", str(tmp_path / "tools"))
-
-    assert module.ownpast_command() == [str(tmp_path / "tools" / "ownpast" / "bin" / "ownpast")]
-
-
-def test_the_hook_of_a_plugin_copy_beside_a_server_folder_still_runs_the_uv_tool_install(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    module = hook()
-    (tmp_path / "server").mkdir()
-    (tmp_path / "server" / "pyproject.toml").write_text("")
+    if plugin_beside_a_server_folder:
+        (tmp_path / "server").mkdir()
+        (tmp_path / "server" / "pyproject.toml").write_text("")
     monkeypatch.setattr(module, "PLUGIN", str(tmp_path / "state" / "connector"))
     monkeypatch.setattr(module, "SERVER", str(tmp_path / "server"))
+    monkeypatch.setattr(module.sys, "executable", str(tmp_path / "tool" / "bin" / "python"))
+    ran: list[list[str]] = []
     monkeypatch.setattr(
-        module.subprocess, "run", lambda argv, **_: subprocess.CompletedProcess(argv, 0, stdout="/opt/uv/tools\n")
+        module.subprocess, "run", lambda argv, **_: ran.append(argv) or subprocess.CompletedProcess(argv, 0)
     )
 
-    assert module.ownpast_command() == ["/opt/uv/tools/ownpast/bin/ownpast"]
+    assert module.ensure_server() is True
+    assert ran == [[str(tmp_path / "tool" / "bin" / "ownpast"), "ensure"]]
 
 
 @pytest.mark.parametrize(
@@ -157,3 +120,13 @@ def test_the_hooks_look_for_the_server_where_the_server_listens_and_read_its_set
         config.LIVE_INSTANCE,
         config.SETTING_PREFIXES,
     )
+
+
+def test_the_hooks_name_the_plugin_claude_code_runs_them_for_else_their_own_folder(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("CLAUDE_PLUGIN_ROOT", str(tmp_path / "state" / "connector"))
+    assert str(tmp_path / "state" / "connector" / "scripts" / "ownpast") == hook().CLI
+
+    monkeypatch.delenv("CLAUDE_PLUGIN_ROOT")
+    assert str(HOOK.parents[1] / "scripts" / "ownpast") == hook().CLI

@@ -3,7 +3,7 @@
 # uv.lock, the plugin's plugin.json, npm/package.json, the LICENSE's Licensed Work, the README's three version lines
 # and the CHANGELOG's latest heading.
 #
-#   scripts/check-versions v0.7.0
+#   scripts/check-versions v0.8.0
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 TAG="${1#v}"
