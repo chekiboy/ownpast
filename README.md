@@ -151,34 +151,43 @@ Ownpast does not just give an agent access to its past. It gives that past struc
 
 ## Measured, not only claimed
 
-We measured these on version 0.3.0 in November 2026, on our own working memory and on throwaway test identities. The samples are small: read them as evidence, not as benchmarks.
+We measured these on version 0.8.0 on 2026-12-09, on our own working memory, which moved into Ownpast on 2026-11-13. The samples are small: read them as evidence, not as benchmarks.
 
-### Our own memory in daily use (since late September 2026)
+### Our own memory in daily use
 
 | Measure | Result |
 |---|---|
-| Memories in the store | 593 |
-| Changes, each one a commit | 513 added, 859 changed, 37 deleted |
-| Recalls | 596 recalls of 214 different memories, in 64 sessions |
-| Recalled memories that held (relied on and right) | 88% of 1,530 judgements on 317 memories |
-| Irrelevant to the task | 11% |
+| Memories in the store | 700 |
+| Recalls since 2026-11-13 | 4,898 recalls of 535 different memories, in 124 sessions |
+| Recalled memories that held (relied on and right) | 88% of 1,512 judgements on 376 memories |
+| Irrelevant to the task | 10% |
 | Misled | 2% |
-| Memories that misled at least once | 25: curation checks that each was fixed |
-| Memories irrelevant two or more times | 29: curation proposes a better trigger for each |
 
-The agent itself records whether a recalled memory held, was irrelevant or misled, at the end of each task. The shares stayed the same after the store moved into Ownpast.
+The agent itself records at the end of each task whether a recalled memory held, was irrelevant or misled.
 
-### Behaviour and speed
+### Why a recall misled or was irrelevant (2026-11-13 to 2026-12-09)
+
+| Outcome | Why | Cases |
+|---|---|---|
+| Misled | a fact that changed after the memory was written | 11 |
+| Misled | a claim that was wrong or too loose when it was written | 12 |
+| Misled | right content, opened for a case it did not cover | 10 |
+| Misled | no fix followed | 3 |
+| Irrelevant | opened ahead for a step the task did not reach or need | 123 |
+| Irrelevant | the trigger's words matched, the situation was another | 18 |
+| Irrelevant | the same memory judged again within one investigation | 4 |
+| Irrelevant | no reason logged | 6 |
+
+We read every misled and irrelevant judgement next to the recall that opened it and the change that followed. The reasons are our reading of those, not an automatic count.
+
+### Speed
 
 | Measure | Result | How |
 |---|---|---|
-| Trust warnings | Named a stale memory's age: 100% with the trust lines, 0% without. With a weakly backed memory, based the decision on evidence in the repository: 80% with, 0% without; without the lines it followed the memory as a rule every time | Headless agent runs on fresh copies, the current build against one without the trust lines; 5 runs per case and build |
-| Contradicting evidence | A likely memory (validity 0.6): followed, with the contradiction named, 100%. An uncertain memory (0.5): put to the user as a question, 100% | Headless agent runs on fresh copies with the current recall rule; the code contradicted the memory; 5 runs per level |
-| Parallel saves | 112 of 112 committed, no warning, clean repository | 28 memory and journal saves sent to one identity at the same moment, four rounds |
-| Recall index | about 4 ms | Server side, on our store of 593 memories (2.6 MB) |
-| Memory graph | about 120 ms | Same store |
-| Report list | about 21 ms | 198 reports |
-| One hook call | about 0.05 s | Python start-up and the call to the running server |
+| Recall index | about 24 ms | Server side, on our store of 700 memories |
+| Memory graph | about 190 ms | Same store: 699 nodes and 1,234 links |
+| Report list | about 40 ms | 396 reports |
+| One hook call | about 0.045 s | A new process per event, as Claude Code starts it, without uv |
 
 ## What it looks like
 
