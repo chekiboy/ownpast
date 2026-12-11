@@ -172,7 +172,13 @@ def test_session_start_puts_in_the_core_and_the_map_but_no_index_part() -> None:
 
     levels = [hook["args"][2:4] for group in hooks["SessionStart"] for hook in group["hooks"]]
 
-    assert levels == [["map", "1/1"], ["personal", "1/3"], ["personal", "2/3"], ["personal", "3/3"]]
+    assert levels == [
+        ["map", "1/1"],
+        ["personal", "1/4"],
+        ["personal", "2/4"],
+        ["personal", "3/4"],
+        ["personal", "4/4"],
+    ]
 
 
 def test_the_map_at_session_start_ends_with_the_skill_tool_call_that_gives_the_index(

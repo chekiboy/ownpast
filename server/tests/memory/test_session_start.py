@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 from typing import Any
 
@@ -129,6 +130,91 @@ def test_a_core_over_the_hooks_ends_with_the_open_commands(
         ' `open file=personal:core/c.md because="session start: core" purpose=load`'
     )
     assert [e["file"] for e in logged(folder)] == ["personal:core/a.md"]
+
+
+def test_a_core_file_too_large_for_one_hook_is_named_and_never_logged_as_loaded(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    write(folder / "memory/personal/core/a.md", "A.\n")
+    write(folder / "memory/personal/core/big.md", "b" * 9_400 + "\n")
+
+    texts = [start(client, trial, "personal", n, 2)["text"] for n in (1, 2)]
+
+    assert texts[1] is None
+    assert "# personal:core/big.md" not in texts[0]
+    assert len(texts[0]) <= 9_500
+    assert re.search(
+        r"\n\[memory\] personal:core/big\.md is too large for one start hook \(9,400 characters, at most [\d,]+\):"
+        " it is not in your context. Before your first reply, read it with this Skill tool call:\n",
+        texts[0],
+    )
+    assert texts[0].endswith(
+        "  call the Skill tool with skill `ownpast:memory-recall` and args"
+        ' `open file=personal:core/big.md because="session start: core file too large for a hook" purpose=review`\n'
+        "  Then tell the user that this core file needs splitting into smaller ones."
+    )
+    assert [e["file"] for e in logged(folder)] == ["personal:core/a.md"]
+
+
+def test_a_core_file_at_the_named_limit_is_put_in_at_startup_and_after_a_compaction_and_one_more_is_not(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    core = folder / "memory/personal/core"
+    write(core / "big.md", "b" * 9_400 + "\n")
+    limit = int(re.search(r"at most ([\d,]+)\)", start(client, trial, "personal", 1, 1)["text"])[1].replace(",", ""))
+
+    write(core / "big.md", "b" * limit + "\n")
+    fits = [start(client, trial, "personal", 1, 1, source=source)["text"] for source in ("startup", "compact")]
+    write(core / "big.md", "b" * (limit + 1) + "\n")
+    over = start(client, trial, "personal", 1, 1)["text"]
+
+    assert all("# personal:core/big.md\n" + "b" * limit + "\n" in text for text in fits)
+    assert "too large for one start hook" in over
+
+
+def test_a_last_part_whose_one_file_leaves_no_room_for_its_closing_lines_cuts_that_file_too(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    write(folder / "memory/personal/core/a.md", "a" * 8_600 + "\n")
+    for name in ("y_big", "z_big"):
+        write(folder / f"memory/personal/core/{name}.md", "z" * 9_400 + "\n")
+
+    texts = [start(client, trial, "personal", n, 4)["text"] for n in (1, 2, 3, 4)]
+
+    assert len(texts[0]) <= 9_500
+    assert texts[1:] == [None, None, None]
+    assert "# personal:core/a.md" not in texts[0]
+    assert '`open file=personal:core/a.md because="session start: core" purpose=load`' in texts[0]
+    assert logged(folder) == []
+
+
+def test_every_core_part_stays_under_the_hook_cap_with_its_closing_lines(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    for n in range(12):
+        write(folder / f"memory/personal/core/f{n:02}.md", "x" * 4_300 + "\n")
+    write(folder / "memory/personal/core/zz_big.md", "z" * 9_400 + "\n")
+
+    texts = [start(client, trial, "personal", n, 4, source="compact")["text"] for n in (1, 2, 3, 4)]
+
+    assert all(len(text) <= 9_500 for text in texts)
+    shown = [line[len("# personal:core/") :] for text in texts for line in text.splitlines() if line.startswith("# ")]
+    cut = [line.split("file=personal:core/")[1].split(" ")[0] for line in texts[3].splitlines() if "file=" in line]
+    assert sorted(shown + cut) == sorted([f"f{n:02}.md" for n in range(12)] + ["zz_big.md"])
+    assert [e["file"] for e in logged(folder)] == [f"personal:core/{name}" for name in shown]
+
+
+def test_a_core_load_through_mcp_is_logged_with_its_own_reason_and_keeps_a_large_file_whole(
+    client: TestClient, trial: dict[str, str], folder: Path
+) -> None:
+    write(folder / "memory/personal/core/big.md", "b" * 9_400 + "\n")
+
+    text = start(client, trial, "personal", 1, 50, source="mcp")["text"]
+
+    assert "# personal:core/big.md\n" + "b" * 9_400 in text
+    assert [(e["file"], e["because"]) for e in logged(folder)] == [
+        ("personal:core/big.md", "identity_load: core (MCP)")
+    ]
 
 
 def test_a_subagent_gets_the_every_agent_files_without_their_frontmatter(

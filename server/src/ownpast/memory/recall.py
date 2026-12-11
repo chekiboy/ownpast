@@ -576,6 +576,7 @@ def dump(roots: Roots, session: str, dir: str, because: str, purpose: str | None
 
 
 CORE_LOAD_BECAUSE = "session start: core (hook)"
+MCP_CORE_LOAD_BECAUSE = "identity_load: core (MCP)"
 
 
 def log_events(roots: Roots) -> list[dict[str, object]]:
@@ -603,7 +604,11 @@ def already_in(roots: Roots, session: str, agent: str, rel: str) -> str | None:
             continue
         mine = (event.get("agent") or "") == agent
         injected = event.get("op") == "inject" and mine
-        core_load = not agent and event.get("op") == "open" and event.get("because") == CORE_LOAD_BECAUSE
+        core_load = (
+            not agent
+            and event.get("op") == "open"
+            and event.get("because") in (CORE_LOAD_BECAUSE, MCP_CORE_LOAD_BECAUSE)
+        )
         if event.get("op") == "compact" and not agent:
             at = None
         elif (injected or core_load) and event.get("file") == rel:

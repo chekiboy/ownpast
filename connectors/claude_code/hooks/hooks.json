@@ -27,7 +27,7 @@
               "session-start",
               "--context",
               "personal",
-              "1/3"
+              "1/4"
             ]
           }
         ]
@@ -42,7 +42,7 @@
               "session-start",
               "--context",
               "personal",
-              "2/3"
+              "2/4"
             ]
           }
         ]
@@ -57,7 +57,22 @@
               "session-start",
               "--context",
               "personal",
-              "3/3"
+              "3/4"
+            ]
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PLUGIN_ROOT}/../../server/.venv/bin/ownpast-hook",
+            "statusMessage": "Loading personal memory...",
+            "args": [
+              "session-start",
+              "--context",
+              "personal",
+              "4/4"
             ]
           }
         ]
