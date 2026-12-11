@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """SubagentStart hook: a subagent gets the identity's `reach: every-agent` core files and memory map as
-additionalContext, and then the Skill tool call that gives the index.
+additionalContext, and then the Skill tool call that gives the index; an agent type without the Skill tool gets the
+text without such calls.
 
 This is the only start event a subagent runs. The text is split on line ends across several hook commands (part N of
 M), each under CAP. The index is not put in: the recall skill gives all of it. Without a token or a server it prints
@@ -24,6 +25,8 @@ ROOM = CAP - len(HEAD.format(part=99, shown=99)) - len("\n" + ownpast_hook.INDEX
 # each every-agent core file starts on a line of its own path; the memory map follows the last one
 CORE_FILE = re.compile(r"^\(personal:core/(.+\.md)\)$", re.M)
 MAP_HEAD = "## Memory map\n"
+# built-in agent types whose tool set has no Skill tool
+WITHOUT_SKILL_TOOL = {"claude-code-guide", "statusline-setup"}
 
 
 def parts(text: str, size: int) -> list[str]:
@@ -67,6 +70,15 @@ def with_cut_off(text: str, chunk: str, before: int) -> str:
         lines.pop()
 
 
+def agent_type() -> str:
+    """The hook event's agent type, the name the agent was spawned as."""
+    try:
+        event = json.load(sys.stdin)
+    except ValueError:
+        return ""
+    return str(event.get("agent_type") or "") if isinstance(event, dict) else ""
+
+
 def main():
     try:
         part, total = (int(n) for n in sys.argv[1].split("/"))
@@ -76,14 +88,18 @@ def main():
     text = core and core.get("text")
     if not text:
         return
+    skill = agent_type() not in WITHOUT_SKILL_TOOL
+    if not skill and (map_at := text.rfind(MAP_HEAD)) >= 0:
+        lines = text[map_at:].splitlines(keepends=True)
+        text = text[:map_at] + "".join(line for line in lines if "call the Skill tool" not in line)
     chunks = parts(text, ROOM)
     shown = min(len(chunks), total)
     if part > shown:
         return
     chunk = chunks[part - 1]
-    if part == shown and len(chunks) > shown:
-        chunk = with_cut_off(text, chunk, sum(len(c) for c in chunks[: shown - 1]))
-    if part == shown:
+    if skill and part == shown:
+        if len(chunks) > shown:
+            chunk = with_cut_off(text, chunk, sum(len(c) for c in chunks[: shown - 1]))
         chunk += "\n" + ownpast_hook.INDEX_CALL
     head = HEAD.format(part=part, shown=shown)
     print(json.dumps({"hookSpecificOutput": {"hookEventName": "SubagentStart", "additionalContext": head + chunk}},
