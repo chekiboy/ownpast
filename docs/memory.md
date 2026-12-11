@@ -52,7 +52,7 @@ A recalled memory arrives with one line that tells the agent how much to rely on
 
 | Level | Score | What the agent does |
 |---|---|---|
-| certain | 0.8 and above | Follows it |
+| certain | 0.8 and above | Follows it; where the code, the docs or another memory says otherwise, it names the difference |
 | likely | 0.6 to 0.8 | Follows it; where the code, the docs or another memory says otherwise, it names the difference. The home page lists it as getting old |
 | uncertain | 0.4 to 0.6 | Where something says otherwise, asks you before acting on it; where nothing does, follows it and names its age. The home page lists it to check |
 | stale | below 0.4 | Checks it against the code first, then asks you or follows it as for uncertain; curation asks whether it still holds |
