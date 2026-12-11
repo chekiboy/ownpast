@@ -316,7 +316,7 @@ MCP client ──> ownpast mcp ───┘
 
 ## Security and privacy
 
-- **Local only.** The server listens on 127.0.0.1, and every memory, journal and report is a file on your machine. The server calls no outside service and never pushes a Git repository. The one outside request is the app loading its fonts from Google Fonts.
+- **Local only.** The server listens on 127.0.0.1, and every memory, journal and report is a file on your machine. The server calls no outside service on its own and never pushes a Git repository: it asks PyPI for the latest release only when you press check for updates in the status bar. The app also loads its fonts from Google Fonts.
 - **One token per identity.** An identity's token reads and writes only that identity's folder. The admin token sees every identity but names none, so it cannot write anyone's memory or journal.
 - **Tokens stay out of the memory.** The server checks a SHA-256 digest of each token. Tokens are kept in the state folder, never in an identity's Git repository, and `connect` writes them into settings files without printing them.
 - **Private files.** Memory files are readable only by you (folders 700, files 600).
@@ -347,7 +347,7 @@ No. Ownpast is not a language model and runs no model. It provides the identity,
 Ownpast keeps the identity apart from the model: nothing in it depends on which model the agent runs on. It connects to Claude Code through its plugin and to other agents through its MCP server; which models those clients can use depends on the client.
 
 ### Does Ownpast store data in the cloud?
-No. Memories, journals and reports stay on your machine, in plain files and local Git repositories, and the server calls no outside service; the app only loads its fonts from Google Fonts. See [Security and privacy](#security-and-privacy).
+No. Memories, journals and reports stay on your machine, in plain files and local Git repositories, and the server calls no outside service on its own: it asks PyPI for the latest release only when you press check for updates. The app loads its fonts from Google Fonts. See [Security and privacy](#security-and-privacy).
 
 ### Does it support MCP?
 Yes. `ownpast mcp` is an MCP (Model Context Protocol) server over stdio that offers the memory, journal and report calls as tools. Without the Claude Code plugin's hooks, recall is not enforced; the tool descriptions explain the steps.

@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 
 from ownpast import __version__
 from ownpast.config import REPO_ROOT
+from ownpast.health.release import changelog_url, fetch_latest, is_newer
 from ownpast.identities.registry import Principal
 from ownpast.platform.repo_key import git_output
 from ownpast.security import require_admin
@@ -57,6 +58,19 @@ def get_health(request: Request) -> Health:
         instance=request.app.state.settings.instance,
         started=request.app.state.started,
     )
+
+
+class Release(BaseModel):
+    latest: str | None = Field(description="The latest version on PyPI; null when PyPI did not answer.")
+    newer: bool = Field(description="Whether it is a later release than the one this server runs.")
+    changelog: str | None = Field(description="The changelog link the installed package names.")
+
+
+@router.post("/release", response_model=Release)
+def check_release(_: Annotated[Principal, Depends(require_admin)]) -> Release:
+    """Ask PyPI for the latest release."""
+    latest = fetch_latest()
+    return Release(latest=latest, newer=bool(latest and is_newer(latest, __version__)), changelog=changelog_url())
 
 
 class Restart(BaseModel):
