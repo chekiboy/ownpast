@@ -56,9 +56,13 @@ def load_subagent_start(monkeypatch: pytest.MonkeyPatch, text: str) -> Any:
     return module
 
 
-def subagent_parts(module: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> list[str]:
+def subagent_parts(
+    module: Any, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], agent_type: str = ""
+) -> list[str]:
     printed = []
     for part in range(1, 5):
+        event = json.dumps({"agent_type": agent_type}) if agent_type else ""
+        monkeypatch.setattr(sys, "stdin", io.StringIO(event))
         monkeypatch.setattr(sys, "argv", ["subagent-start", f"{part}/4"])
         module.main()
         out = capsys.readouterr().out
@@ -86,6 +90,41 @@ def test_a_subagent_s_last_hook_part_ends_with_the_skill_tool_call_that_gives_th
         "",
         "",
     ]
+
+
+@pytest.mark.parametrize("agent_type", ["claude-code-guide", "statusline-setup"])
+def test_an_agent_type_without_the_skill_tool_gets_the_core_and_map_without_skill_tool_calls(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], agent_type: str
+) -> None:
+    text = (
+        "## Personal core for every agent\n(personal:core/watch_list.md)\n"
+        + ("~" * 99 + "\n") * 200
+        + "When unsure, call the Skill tool rather than guess.\n\n## Memory map\n"
+        "For a task in another repo than the current one, read its index: call the Skill tool with skill"
+        ' `ownpast:memory-recall` and args `index task="<what you are doing>" repo=<dir>`.\n'
+    )
+    module = load_subagent_start(monkeypatch, text)
+
+    printed = subagent_parts(module, monkeypatch, capsys, agent_type)
+
+    assert "When unsure, call the Skill tool rather than guess." in "".join(printed)
+    assert "## Memory map" in "".join(printed)
+    assert not any("`ownpast:memory-recall`" in part for part in printed)
+
+
+def test_an_agent_type_with_the_skill_tool_keeps_the_map_s_skill_call_and_the_index_call(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    map_line = (
+        "For a task in another repo than the current one, read its index: call the Skill tool with skill"
+        ' `ownpast:memory-recall` and args `index task="<what you are doing>" repo=<dir>`.\n'
+    )
+    module = load_subagent_start(monkeypatch, "## Personal core for every agent\nWatch.\n\n## Memory map\n" + map_line)
+
+    first = subagent_parts(module, monkeypatch, capsys, "Explore")[0]
+
+    assert map_line in first
+    assert first.endswith(INDEX_CALL)
 
 
 def open_call(name: str) -> str:
