@@ -15,7 +15,7 @@ The app uses the same API as the agents, with the admin token; there is no separ
 | **Bring memory in** | The migration page of one identity, where you choose what to import; see [Migration](migration.md) |
 | **About** | What Ownpast is and where it is heading |
 
-The identity switcher changes which identity the pages show. A link that names an identity opens that one. `⌘K` or Ctrl+K opens a palette that searches the memory and the commands. The status bar shows the running version, and the app can restart or stop the server.
+The identity switcher changes which identity the pages show. A link that names an identity opens that one. `⌘K` or Ctrl+K opens a palette that searches the memory and the commands. The status bar shows the running version and a check for updates button, which asks PyPI whether a newer release is out and links its changelog; the app can also restart or stop the server.
 
 ## Settings
 

@@ -1,8 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Brain, FileText, House, Info, type LucideIcon, PanelLeft, Scale, Search, Settings } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { browseMemoriesOptions, getHealthOptions } from "@/client/@tanstack/react-query.gen";
+import { browseMemoriesOptions, checkReleaseMutation, getHealthOptions } from "@/client/@tanstack/react-query.gen";
 import { CreateIdentity } from "@/components/identities/create-identity";
 import { StartLineModal } from "@/components/start-line";
 import { applyLanguage, LANGUAGES, useLanguage, useTranslation } from "@/i18n";
@@ -239,6 +239,7 @@ function StatusBar({
           {health.commit && ` · ${health.commit}`}
         </span>
       )}
+      <ReleaseCheck />
       <button
         type="button"
         className={`sh-restart ${restart.state}`}
@@ -299,6 +300,39 @@ function StatusBar({
         <kbd>[</kbd> {t("shell.sidebar").toLowerCase()}
       </span>
     </footer>
+  );
+}
+
+function ReleaseCheck() {
+  const { t } = useTranslation();
+  const check = useMutation(checkReleaseMutation());
+  const result = check.data;
+  if (result?.newer) {
+    return (
+      <a className="newer" href={result.changelog ?? undefined} target="_blank" rel="noreferrer">
+        {t("shell.newerRelease", { version: result.latest })}
+      </a>
+    );
+  }
+  const label = check.isPending
+    ? "shell.checking"
+    : check.isError
+      ? "shell.checkFailed"
+      : result?.latest === null
+        ? "shell.noAnswer"
+        : result
+          ? "shell.upToDate"
+          : "shell.checkUpdate";
+  return (
+    <button
+      type="button"
+      className="sh-restart"
+      title={t("shell.checkUpdateTitle")}
+      disabled={check.isPending}
+      onClick={() => check.mutate({})}
+    >
+      ⇡ {t(label)}
+    </button>
   );
 }
 

@@ -4424,6 +4424,46 @@
         "title": "RecordCall",
         "type": "object"
       },
+      "Release": {
+        "properties": {
+          "changelog": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The changelog link the installed package names.",
+            "title": "Changelog"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The latest version on PyPI; null when PyPI did not answer.",
+            "title": "Latest"
+          },
+          "newer": {
+            "description": "Whether it is a later release than the one this server runs.",
+            "title": "Newer",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "latest",
+          "newer",
+          "changelog"
+        ],
+        "title": "Release",
+        "type": "object"
+      },
       "ReportBody": {
         "properties": {
           "format": {
@@ -6101,6 +6141,33 @@
           }
         },
         "summary": "Get Health",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/api/v1/health/release": {
+      "post": {
+        "description": "Ask PyPI for the latest release.",
+        "operationId": "check_release",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Release"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Check Release",
         "tags": [
           "health"
         ]
