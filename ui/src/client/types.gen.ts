@@ -3438,6 +3438,8 @@ export type StartCall = {
     session?: string;
     /**
      * Source
+     *
+     * The hook event's source (`startup`, `resume`, `compact`, …), or `mcp` when the MCP layer loads the core as a tool's answer: then a core file too large for one hook still comes whole.
      */
     source?: string;
 };

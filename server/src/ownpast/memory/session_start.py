@@ -16,9 +16,10 @@ import re
 from pathlib import Path
 
 from ownpast.memory.layout import DIR_MODE, HOOK_CAP, INDEX_NAME, PERSONAL
-from ownpast.memory.recall import CORE_LOAD_BECAUSE, LOG_NAME, Roots
+from ownpast.memory.recall import CORE_LOAD_BECAUSE, LOG_NAME, MCP_CORE_LOAD_BECAUSE, Roots
 
 LEVELS = ("global", "map", "project", "repo", "personal")
+OVERSIZED_BECAUSE = "session start: core file too large for a hook"
 EVERY_AGENT = re.compile(r"\A---\n(?:.*\n)*?reach:\s*every-agent\s*\n(?:.*\n)*?---\n", re.M)
 
 
@@ -134,36 +135,10 @@ def subagent_core(roots: Roots) -> str:
     return "\n".join(parts)
 
 
-def personal_start(roots: Roots, source: str, part: int, parts: int, session: str) -> str | None:
-    """Part `part` of `parts` of the personal core, whole files packed under the cap. Each file put in is logged like
-    a recall open (purpose=load)."""
-    personal, session = roots.personal, session[:8]
-    core = os.path.join(personal, "core")
-    names = core_files(core)
-    if not names:
-        return None
-    when = "The context was just compacted; your" if source == "compact" else "Your"
-    head = (
-        f"[memory] personal dir {personal}\n{when} core, read at every session start"
-        ' (other personal memories are listed by memory-recall index under "personal"):'
-    )
-    chunks: list[list[tuple[str, str]]] = []
-    current: list[tuple[str, str]] = []
-    for name in names:
-        with open(os.path.join(core, name), encoding="utf-8") as handle:
-            text = f"# personal:core/{name}\n{handle.read().strip()}\n"
-        if current and sum(len(t) for _, t in current) + len(text) > HOOK_CAP - len(head) - 400:
-            chunks.append(current)
-            current = []
-        current.append((name, text))
-    chunks.append(current)
-    if part > len(chunks) or part > parts:
-        return None
-    shown = chunks[part - 1]
-    body = "\n".join(text for _, text in shown)
-    if part == parts and len(chunks) > parts:
-        rest = [name for chunk in chunks[parts:] for name, _ in chunk]
-        body += (
+def closing_lines(rest: list[str], too_large: list[tuple[str, int, int]]) -> str:
+    text = ""
+    if rest:
+        text += (
             "\n[memory] core continues beyond the hooks; before your first reply, open each core file it cut,"
             " one Skill tool call per file:\n"
         ) + "\n".join(
@@ -171,6 +146,62 @@ def personal_start(roots: Roots, source: str, part: int, parts: int, session: st
             f' `open file={PERSONAL}core/{name} because="session start: core" purpose=load`'
             for name in rest
         )
+    for name, size, limit in too_large:
+        text += (
+            f"\n[memory] {PERSONAL}core/{name} is too large for one start hook ({size:,} characters, at most"
+            f" {limit:,}): it is not in your context. Before your first reply, read it with this Skill tool call:\n"
+            "  call the Skill tool with skill `ownpast:memory-recall` and args"
+            f' `open file={PERSONAL}core/{name} because="{OVERSIZED_BECAUSE}" purpose=review`\n'
+            "  Then tell the user that this core file needs splitting into smaller ones."
+        )
+    return text
+
+
+def personal_start(roots: Roots, source: str, part: int, parts: int, session: str) -> str | None:
+    """Part `part` of `parts` of the personal core, whole files packed under the cap. Each file put in is logged like
+    a recall open (purpose=load). Through MCP (source `mcp`) the text is a tool's answer, not a hook's, so a large file
+    comes whole."""
+    personal, session = roots.personal, session[:8]
+    core = os.path.join(personal, "core")
+    names = core_files(core)
+    if not names:
+        return None
+    mcp = source == "mcp"
+    heads = [
+        f"[memory] personal dir {personal}\n{when} core, read at every session start"
+        ' (other personal memories are listed by memory-recall index under "personal"):'
+        for when in ("Your", "The context was just compacted; your")
+    ]
+    head = heads[source == "compact"]
+    # one room for every start, so a file that fits at startup still fits after a compaction
+    room = HOOK_CAP - max(map(len, heads)) - 400
+    chunks: list[list[tuple[str, str]]] = []
+    current: list[tuple[str, str]] = []
+    too_large: list[tuple[str, int, int]] = []
+    for name in names:
+        heading = f"# personal:core/{name}\n"
+        with open(os.path.join(core, name), encoding="utf-8") as handle:
+            content = handle.read().strip()
+        text = f"{heading}{content}\n"
+        if len(text) > room and not mcp:
+            too_large.append((name, len(content), room - len(heading) - 1))
+            continue
+        if current and sum(len(t) for _, t in current) + len(text) > room:
+            chunks.append(current)
+            current = []
+        current.append((name, text))
+    chunks.append(current)
+    last = min(len(chunks), parts)
+    if part > last:
+        return None
+    prefix = head + "\n" if part == 1 else f"[memory] personal core, part {part}:\n"
+    shown = chunks[part - 1]
+    rest = [name for chunk in chunks[parts:] for name, _ in chunk]
+    while True:
+        body = "\n".join(text for _, text in shown) + (closing_lines(rest, too_large) if part == last else "")
+        if part < last or len(prefix) + len(body) <= HOOK_CAP or mcp or not shown:
+            break
+        rest.insert(0, shown.pop()[0])
     at = _now()
     _append(
         roots,
@@ -181,13 +212,13 @@ def personal_start(roots: Roots, source: str, part: int, parts: int, session: st
                 "op": "open",
                 "file": f"{PERSONAL}core/{name}",
                 "trigger": None,
-                "because": CORE_LOAD_BECAUSE,
+                "because": MCP_CORE_LOAD_BECAUSE if mcp else CORE_LOAD_BECAUSE,
                 "purpose": "load",
             }
             for name, _ in shown
         ],
     )
-    return (head + "\n" if part == 1 else f"[memory] personal core, part {part}:\n") + body
+    return prefix + body
 
 
 OUTLINE_SENTENCE = 200

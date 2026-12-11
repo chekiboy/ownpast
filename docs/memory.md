@@ -24,7 +24,7 @@ A memory lives at the level it holds for:
 | Repo | What is true for one codebase | Its test setup, its traps |
 | Personal | The user, the agent itself, and how they work together | "The user wants short answers" |
 
-The personal layer has a **core**: a few files read at the start of every session, so the agent knows who it is and who it works with before its first reply. A core file with `reach: every-agent` in its header also reaches every helper agent a session starts.
+The personal layer has a **core**: a few files read at the start of every session, so the agent knows who it is and who it works with before its first reply. A core file with `reach: every-agent` in its header also reaches every helper agent a session starts. Keep each core file under about 8,800 characters: Claude Code caps what one start hook may hand over, so a larger file is not handed over at the start; the agent reads it with a separate call and asks you to split it into smaller core files.
 
 Ownpast finds a repo's layer from its git remote: `…/acme/shop.git` becomes `acme/shop`. A repo without a remote is `local/<its folder name>`, and a clone of a local folder takes that folder's remote. A new project or repo needs no setup; its folder appears with its first memory.
 
