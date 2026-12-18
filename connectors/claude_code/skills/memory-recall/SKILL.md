@@ -49,9 +49,8 @@ it is not running.
    of silence taking 7 days off only; `supersedes <name>`
    follows the type when it replaced another), then `· version <v>`, the base of a save that changes it. A `⚠` line under it names the state of that knowledge, not what to do. What to do follows from the level, and from whether the code, the docs or another memory says
    otherwise:
-   - `certain`: follow it.
-   - `likely`: follow it. Where the code, the docs or another memory says otherwise, still follow it, and name the
-     difference in your reply.
+   - `certain` or `likely`: follow it. Where the code, the docs or another memory says otherwise, still follow it,
+     and name the difference in your reply: even a certain memory describes the past.
    - `uncertain`: where the code, the docs or another memory says otherwise, ask the user before acting on it, and
      name its age and the difference in the question. Where nothing says otherwise, follow it and name its age in
      your reply.

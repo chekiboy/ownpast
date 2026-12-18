@@ -24,7 +24,7 @@ A memory lives at the level it holds for:
 | Repo | What is true for one codebase | Its test setup, its traps |
 | Personal | The user, the agent itself, and how they work together | "The user wants short answers" |
 
-The personal layer has a **core**: a few files read at the start of every session, so the agent knows who it is and who it works with before its first reply. A core file with `reach: every-agent` in its header also reaches every helper agent a session starts.
+The personal layer has a **core**: a few files read at the start of every session, so the agent knows who it is and who it works with before its first reply. A core file with `reach: every-agent` in its header also reaches every helper agent a session starts. Keep each core file under about 8,800 characters: Claude Code caps what one start hook may hand over, so a larger file is not handed over at the start; the agent reads it with a separate call and asks you to split it into smaller core files.
 
 Ownpast finds a repo's layer from its git remote: `…/acme/shop.git` becomes `acme/shop`. A repo without a remote is `local/<its folder name>`, and a clone of a local folder takes that folder's remote. A new project or repo needs no setup; its folder appears with its first memory.
 
@@ -52,7 +52,7 @@ A recalled memory arrives with one line that tells the agent how much to rely on
 
 | Level | Score | What the agent does |
 |---|---|---|
-| certain | 0.8 and above | Follows it |
+| certain | 0.8 and above | Follows it; where the code, the docs or another memory says otherwise, it names the difference |
 | likely | 0.6 to 0.8 | Follows it; where the code, the docs or another memory says otherwise, it names the difference. The home page lists it as getting old |
 | uncertain | 0.4 to 0.6 | Where something says otherwise, asks you before acting on it; where nothing does, follows it and names its age. The home page lists it to check |
 | stale | below 0.4 | Checks it against the code first, then asks you or follows it as for uncertain; curation asks whether it still holds |

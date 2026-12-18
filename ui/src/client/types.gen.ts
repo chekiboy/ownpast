@@ -2775,6 +2775,30 @@ export type RecordCall = {
 };
 
 /**
+ * Release
+ */
+export type Release = {
+    /**
+     * Changelog
+     *
+     * The changelog link the installed package names.
+     */
+    changelog: string | null;
+    /**
+     * Latest
+     *
+     * The latest version on PyPI; null when PyPI did not answer.
+     */
+    latest: string | null;
+    /**
+     * Newer
+     *
+     * Whether it is a later release than the one this server runs.
+     */
+    newer: boolean;
+};
+
+/**
  * ReportBody
  */
 export type ReportBody = {
@@ -3438,6 +3462,8 @@ export type StartCall = {
     session?: string;
     /**
      * Source
+     *
+     * The hook event's source (`startup`, `resume`, `compact`, …), or `mcp` when the MCP layer loads the core as a tool's answer: then a core file too large for one hook still comes whole.
      */
     source?: string;
 };
@@ -3718,6 +3744,22 @@ export type GetHealthResponses = {
 };
 
 export type GetHealthResponse = GetHealthResponses[keyof GetHealthResponses];
+
+export type CheckReleaseData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/health/release';
+};
+
+export type CheckReleaseResponses = {
+    /**
+     * Successful Response
+     */
+    200: Release;
+};
+
+export type CheckReleaseResponse = CheckReleaseResponses[keyof CheckReleaseResponses];
 
 export type RestartServerData = {
     body?: never;

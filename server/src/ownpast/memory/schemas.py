@@ -255,7 +255,11 @@ class StartCall(Strict):
     part: int = Field(ge=1)
     parts: int = Field(ge=1)
     session: str = ""
-    source: str = ""
+    source: str = Field(
+        default="",
+        description="The hook event's source (`startup`, `resume`, `compact`, …), or `mcp` when the MCP layer loads"
+        " the core as a tool's answer: then a core file too large for one hook still comes whole.",
+    )
     key: list[str] | None = Field(default=None, min_length=2, max_length=2)
     cli: str = Field(
         default="",

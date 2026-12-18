@@ -452,6 +452,10 @@
 .sh-status .online {
   color: var(--stripe-teal);
 }
+.sh-status .newer {
+  color: var(--yellow);
+  text-decoration: none;
+}
 .sh-status .online::before {
   content: "● ";
 }

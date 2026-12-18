@@ -295,6 +295,18 @@ def test_the_core_load_counts_for_the_main_agent_until_a_compaction(
     )
 
 
+def test_a_core_load_through_mcp_counts_as_in_context_for_the_main_agent(
+    client: TestClient, settings: Settings, trial: dict[str, str], memory: Path
+) -> None:
+    log = settings.state_dir / "identities" / "trial" / "state" / "memory-recall.log"
+    core = {"at": "2026-11-02T09:00:00", "session": "abcd1234", "op": "open", "file": "personal:core/claude_self.md"}
+    write(log, json.dumps({**core, "because": "identity_load: core (MCP)", "purpose": "load"}) + "\n")
+
+    loaded = frame(client, trial, memory, "personal:core/claude_self.md").json()["context"]
+
+    assert "already in your context (put in at 09:00)" in loaded
+
+
 def test_frame_says_nothing_about_a_file_outside_the_memory(
     client: TestClient, trial: dict[str, str], memory: Path
 ) -> None:
