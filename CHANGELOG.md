@@ -2,6 +2,26 @@
 
 What changed in each version of Ownpast (called Whaat before 0.6). The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Until 1.0, a new minor version (0.2, 0.3) may change the API, the CLI or the file formats.
 
+## 0.9.0 (2026-12-18)
+
+### Added
+
+- **A check for updates button in the status bar.** Pressing it asks PyPI for the latest Ownpast release through a new admin-only `POST /api/v1/health/release`; the button then shows the newer version as a link to the changelog, says the running one is up to date, or says that PyPI did not answer. The server asks PyPI only when the button is pressed: there is no schedule and nothing is asked when the page loads.
+
+### Changed
+
+- **The personal core comes in four start hooks instead of three**, so about 8,800 more characters of core arrive whole at the start of a session.
+- **A built-in helper agent without the Skill tool gets no Skill-tool calls at its start.** For the built-in `claude-code-guide` and `statusline-setup` agents, the SubagentStart hook leaves out the index call, the open calls for cut core files and the memory map's call, which they could not make; their core files and memory map arrive as before. Every other agent type gets the same text as before.
+- **Where the code, the docs or another memory contradict a recalled memory, the agent names the difference at every trust level.** The recall skill now asks the agent to name the difference for a `certain` memory too, as it already did for a `likely` one, since even a certain memory describes the past.
+- **A core load through the MCP `identity_load` tool is logged with its own reason**, apart from the session-start hook's, and still counts as already in the main agent's context.
+- **The README's measured figures were taken again on 0.8.0**, with why the recalls that misled or were irrelevant did so; the behaviour test figures are no longer shown.
+- Bumped the project version to 0.9.0.
+
+### Fixed
+
+- **A core file too large for one start hook is no longer half delivered.** Claude Code cuts a hook's output past 10,000 characters, yet such a file was logged as loaded, so a later open said it was already in context. Now it is not put in: the last start hook names it, gives the call that reads it, and asks the agent to tell you that the file needs splitting into smaller core files. Keep each core file under about 8,800 characters.
+- **The last start hook stays under the cap with its closing lines.** With many core files cut by the hooks, or with files too large for any hook, the last part's open calls and notes could push it past the cap; files that do not fit beside them now move to the cut list.
+
 ## 0.8.0 (2026-12-09)
 
 ### Added
