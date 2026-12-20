@@ -10,7 +10,15 @@ Licensor: Robert Kovács
 Licensed Work: Ownpast v0.9.0
 The Licensed Work is © 2026 Robert Kovács.
 
-Additional Use Grant: None
+Additional Use Grant:
+
+Subject to your compliance with the Business Source License 1.1, the Licensor grants you the right to make production use of the Licensed Work for your own personal purposes and internal business purposes, including developing, testing, modifying, integrating, and operating software applications, AI agents, and other systems for yourself or your organization.
+
+You may also authorize independent developers, contractors, and service providers to use the Licensed Work on your behalf when developing, modifying, or maintaining systems exclusively for your personal or internal business use, provided that such use is authorized by you and the resulting systems are operated exclusively for your own internal purposes.
+
+For clarity, an organization may use the Licensed Work for its internal business operations even if it separately offers products or services to third parties, provided that the Licensed Work is not used to provide functionality to those third parties as part of such products or services.
+
+This Additional Use Grant does not authorize production use of the Licensed Work, or any modified version thereof, as part of a product, application, platform, or service made available to third parties, whether free of charge or for compensation. This includes hosted, managed, cloud-based, SaaS, Memory-as-a-Service, Agent-Identity-as-a-Service, and AI-powered services, whether the Licensed Work is exposed directly or operates in the backend.
 
 Change Date: 2030-11-14
 
