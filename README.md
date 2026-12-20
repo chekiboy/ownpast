@@ -370,4 +370,13 @@ Robert Kovács: [LinkedIn](https://www.linkedin.com/in/robert-kovacs-122512118/)
 
 ## License
 
-Licensed under the [Business Source License 1.1 (BUSL-1.1)](https://github.com/chekiboy/ownpast/blob/main/LICENSE). Copying, modification, redistribution and non-production use are permitted under its terms. Additional Use Grant: None. The Change Date is 2030-11-14 (or the fourth anniversary of first public distribution of this version, whichever comes first), after which the Change License is GPL-2.0-or-later. The previous 0.1.0 release remains under Apache License 2.0.
+Ownpast is licensed under the Business Source License 1.1 (BUSL-1.1) with an Additional Use Grant.
+
+- **Personal use:** You may use, modify, and run Ownpast in production for your own personal purposes.
+- **Internal business use:** You may use, modify, integrate, and run Ownpast in production within your own company or organization, including in internal applications, tools, and AI agents. This remains permitted even if your organization separately offers products or services to third parties, provided Ownpast supports only internal operations and does not provide functionality to those third parties as part of those offerings.
+- **Client development:** Developers, contractors, and service providers may use Ownpast when developing or maintaining systems exclusively for a client's own internal business use. Those systems must not be made available to the client's customers or other third parties as products or services.
+- **Third-party products and services:** The Additional Use Grant does not permit production use of Ownpast (or any modified version) as part of a product, application, platform, or service made available to third parties, whether free or paid. This includes SaaS, hosted or managed services, Memory-as-a-Service, Agent-Identity-as-a-Service, and AI-powered services, whether Ownpast is exposed directly or runs in the backend.
+- **Commercial licensing:** Production use outside the permitted scope requires a separate commercial license from the Licensor.
+- **Change Date:** The Change Date for this version is November 14, 2030, or the fourth anniversary of its first publicly available distribution under BUSL-1.1, whichever comes first. On that date, the Change License is GPL-2.0-or-later. Release 0.1.0 remains under Apache License 2.0.
+
+See [LICENSE](LICENSE) for the complete licensing terms.
